@@ -107,14 +107,50 @@ for (const page of pagesToTest) {
       await popup.setViewportSize({ width: 432, height: 900 });
       await popup.goto(`chrome-extension://${extensionId}/popup.html`);
 
-      for (const section of ['AI-generated images', 'Seller trust', 'Your rights']) {
-        await popup.getByText(section).waitFor({ timeout: 15_000 });
-      }
+      // The popup analyses the current tab as soon as it opens. Read the labels from the
+      // extension's own messages so the same selectors work in Romanian and English.
+      const labels = await popup.evaluate(() => ({
+        analysisOverview: chrome.i18n.getMessage('analysisOverview'),
+        tabImages: chrome.i18n.getMessage('tabImages'),
+        tabSeller: chrome.i18n.getMessage('tabSeller'),
+        tabLegal: chrome.i18n.getMessage('tabLegal'),
+        imageAnalysis: chrome.i18n.getMessage('imageAnalysis'),
+        sellerTrustCheck: chrome.i18n.getMessage('sellerTrustCheck'),
+        legalReport: chrome.i18n.getMessage('legalReport'),
+        openLegislation: chrome.i18n.getMessage('openLegislation'),
+      }));
+
+      await popup
+        .getByRole('heading', { name: labels.analysisOverview, exact: true })
+        .waitFor({ timeout: 75_000 });
+
+      await popup.getByRole('tab', { name: labels.tabImages, exact: true }).click();
+      const imagesPanel = popup.getByRole('tabpanel', { name: labels.tabImages, exact: true });
+      await imagesPanel.getByRole('heading', { name: labels.imageAnalysis, exact: true }).waitFor();
+
+      await popup.getByRole('tab', { name: labels.tabSeller, exact: true }).click();
+      const sellerPanel = popup.getByRole('tabpanel', { name: labels.tabSeller, exact: true });
+      await sellerPanel.getByRole('heading', { name: labels.sellerTrustCheck, exact: true }).waitFor();
+      await sellerPanel.getByText(/^\d+(?:[.,]\d+)?\/100$/).waitFor();
+
+      await popup.getByRole('tab', { name: labels.tabLegal, exact: true }).click();
+      const legalPanel = popup.getByRole('tabpanel', { name: labels.tabLegal, exact: true });
+      await legalPanel.getByRole('heading', { name: labels.legalReport, exact: true }).waitFor();
+      await legalPanel.getByRole('link', { name: labels.openLegislation, exact: true }).first().waitFor();
 
       await popup.screenshot({
         path: path.join(screenshots, `${page.id}-popup.png`),
         fullPage: true,
       });
+
+      // Badges are drawn after the results are shown, so wait for them.
+      await shop
+        .waitForFunction(
+          (count) => document.getElementById('constantae-badges')?.shadowRoot?.children.length === count,
+          page.expectedBadges,
+          { timeout: 10_000 },
+        )
+        .catch(() => undefined); // the assertion below reports what was found instead
 
       const badges = await shop.evaluate(() =>
         [...(document.getElementById('constantae-badges')?.shadowRoot?.children ?? [])].map(
