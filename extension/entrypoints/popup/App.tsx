@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { formatNumber, t } from '@/lib/i18n';
-import examplePage from '../../../shared/example-page.json';
 import { errorMessage, sendToBackground, sendToTab } from '@/lib/messages';
-import { mockAnalysis } from '@/lib/mock';
 import type { AnalysisResponse, PageData } from '@/lib/types';
 import { AnalysisResults, Icon } from './sections';
 
@@ -14,7 +12,9 @@ type State =
   | { kind: 'error'; message: string }
   | { kind: 'done'; result: AnalysisResponse };
 
-const demoPage: PageData = examplePage;
+// The demo mode (sample listing, no backend) only exists in `npm run dev`. A production
+// build always analyses the current tab; use WXT_USE_MOCK=true to try it without a backend.
+const DEMO_AVAILABLE = import.meta.env.DEV;
 const POLL_INTERVAL_MS = 1000;
 const MAX_POLLS = 60;
 const USE_MOCK = import.meta.env.WXT_USE_MOCK === 'true';
@@ -22,12 +22,14 @@ const UNSUPPORTED_PAGE_MESSAGE =
   t('errorUnsupportedPage');
 
 export default function App() {
-  const [mode, setMode] = useState<Mode>('demo');
+  const [mode, setMode] = useState<Mode>('live');
   const [state, setState] = useState<State>({ kind: 'idle' });
-  const [page, setPage] = useState<PageData | null>(demoPage);
+  const [page, setPage] = useState<PageData | null>(null);
   const activeAnalysis = useRef<object | null>(null);
 
   useEffect(() => () => { activeAnalysis.current = null; }, []);
+  // Opening the popup analyses the current tab straight away.
+  useEffect(() => { void analyze(); }, []);
 
   async function analyze() {
     if (activeAnalysis.current) return;
@@ -38,11 +40,12 @@ export default function App() {
     setState({ kind: 'loading', step: mode === 'demo' ? t('loadingSample') : t('extractingListing') });
 
     try {
-      if (mode === 'demo') {
+      if (DEMO_AVAILABLE && mode === 'demo') {
+        const demo = await import('./demo');
         await sleep(900);
         if (!isCurrent()) return;
-        setPage(demoPage);
-        setState({ kind: 'done', result: mockAnalysis(demoPage) });
+        setPage(demo.demoPage);
+        setState({ kind: 'done', result: demo.demoAnalysis() });
         return;
       }
 
@@ -95,22 +98,22 @@ export default function App() {
     activeAnalysis.current = null;
     setMode(nextMode);
     setState({ kind: 'idle' });
-    setPage(nextMode === 'demo' ? demoPage : null);
+    setPage(null);
   }
 
   return (
     <div className="popup-shell">
       <header className="popup-header flex items-center justify-between gap-3">
-        <div className="brand flex items-center gap-2"><span className="brand-mark"><Icon name="scan" size={18}/></span><h1>SafeBuy</h1></div>
+        <div className="brand flex items-center gap-2"><span className="brand-mark"><Icon name="scan" size={18}/></span><h1>ConstantaE</h1></div>
         <span className="header-caption">{t('productReview')}</span>
       </header>
       <main className="popup-main">
         <div className="listing-toolbar flex items-center justify-between gap-3">
           <p className="listing-source">{page ? page.site?.toUpperCase() || t('unknownSite') : t('currentTab')}{mode === 'demo' && <span>{t('demoListing')}</span>}</p>
-          <select className="mode-selector" aria-label={t('analysisMode')} value={mode} onChange={(event) => changeMode(event.currentTarget.value as Mode)}>
+          {DEMO_AVAILABLE && <select className="mode-selector" aria-label={t('analysisMode')} value={mode} onChange={(event) => changeMode(event.currentTarget.value as Mode)}>
             <option value="demo">{t('modeDemo')}</option>
             <option value="live">{t('modeLive')}</option>
-          </select>
+          </select>}
         </div>
         {page && <ProductHeader page={page}/>}
         {state.kind !== 'loading' && state.kind !== 'error' && <button type="button" className="button button-primary" onClick={() => void analyze()}><Icon name={state.kind === 'done' ? 'refresh' : 'scan'} size={16}/><span>{state.kind === 'done' ? t('analyzeAgain') : mode === 'demo' ? t('runDemoAnalysis') : t('analyzeCurrentPage')}</span></button>}
