@@ -8,11 +8,12 @@ import urllib.request
 from types import SimpleNamespace
 
 import pytest
-import torch
 from PIL import Image
 
 from app.ai.vision import detector
 from app.config import REPO_ROOT, get_settings
+
+torch = pytest.importorskip("torch", reason="torch is not installed")
 
 
 class _FakeResponse:
@@ -184,6 +185,65 @@ def test_c2pa_credentials_add_signal_and_raise_probability(
     assert "C2PA content credentials indicate AI generation" in result.signals
     assert result.ai_probability >= detector.METADATA_AI_PROOF_MIN_PROBABILITY
     assert result.ai_probability > 0.12
+
+
+def test_real_photo_with_content_credentials_is_not_scored_as_ai(
+    real_mode: None, stub_low_model_score: None, monkeypatch: pytest.MonkeyPatch
+):
+    """A real phone photo can carry C2PA Content Credentials without any AI marker.
+
+    Such credentials must not force the probability up to the AI-proof minimum; the
+    model score (0.12 here) should stand.
+    """
+    # Genuine C2PA manifest with a real-camera capture action, no AI markers.
+    c2pa_bytes = b"urn:c2pa:aaaa-bbbb c2pa.claim c2pa.actions c2pa.created digitalCapture"
+    img_bytes = _make_jpeg_bytes(make="Apple", model="iPhone 15 Pro", c2pa_payload=c2pa_bytes)
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=10: _FakeResponse(img_bytes),
+    )
+
+    result = detector.detect("https://example.com/phone-with-cr.jpg")
+
+    assert "C2PA content credentials present" in result.signals
+    assert "C2PA content credentials indicate AI generation" not in result.signals
+    assert result.ai_probability == 0.12
+    assert result.ai_probability < detector.METADATA_AI_PROOF_MIN_PROBABILITY
+
+
+def test_ai_tool_names_match_as_whole_words(
+    real_mode: None, stub_low_model_score: None, monkeypatch: pytest.MonkeyPatch
+):
+    """"Imagenomic" (a real noise-reduction plugin) must not match the "imagen" keyword."""
+    img_bytes = _make_jpeg_bytes(software="Imagenomic Portraiture 3")
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=10: _FakeResponse(img_bytes),
+    )
+
+    result = detector.detect("https://example.com/imagenomic.jpg")
+
+    assert not any("EXIF Software names AI tool" in s for s in result.signals)
+    assert result.ai_probability == 0.12
+
+
+def test_jumb_text_in_jpeg_comment_is_not_treated_as_c2pa(
+    real_mode: None, stub_low_model_score: None, monkeypatch: pytest.MonkeyPatch
+):
+    """The bytes "jumb" inside a JPEG comment (e.g. the word "jumbo") are not a JUMBF box."""
+    img_bytes = _make_jpeg_bytes(c2pa_payload=b"jumbo shrimp photo, not a manifest")
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=10: _FakeResponse(img_bytes),
+    )
+
+    result = detector.detect("https://example.com/jumbo.jpg")
+
+    assert not any("C2PA" in s for s in result.signals)
+    assert result.ai_probability == 0.12
 
 
 def test_camera_exif_present_is_reported_in_plain_language(
