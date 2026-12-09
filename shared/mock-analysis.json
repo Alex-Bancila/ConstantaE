@@ -1,6 +1,7 @@
 {
   "analysisId": "mock-0001",
   "status": "done",
+  "photoSummary": "[MOCK] Rezumat al verificării fotografiilor: date de test, nu o analiză reală.",
   "images": [
     {
       "url": "https://example.com/product-1.jpg",

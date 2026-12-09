@@ -7,5 +7,6 @@
   "images": ["https://example.com/product-1.jpg", "https://example.com/product-2.jpg"],
   "seller": { "name": "SC Exemplu SRL", "cui": "RO12345678" },
   "legalLinks": { "anpc": false, "sol": true },
-  "hasReturnPolicy": false
+  "hasReturnPolicy": false,
+  "language": "ro"
 }

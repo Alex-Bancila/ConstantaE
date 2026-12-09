@@ -26,6 +26,7 @@ Starts an analysis of one product page.
 | `legalLinks.anpc` | boolean        | Page links to anpc.ro                                                                                                                                                     |
 | `legalLinks.sol`  | boolean        | Page links to an out-of-court dispute resolution site: the ANPC SAL (`reclamatiisal.anpc.ro`) or the EU online dispute resolution platform (`ec.europa.eu/consumers/odr`) |
 | `hasReturnPolicy` | boolean        | Page shows or links to a return policy                                                                                                                                    |
+| `language`        | `"ro" \| "en"` | Language for user-facing text in the response. Optional, defaults to `"ro"`                                                                                               |
 
 **Response: `AnalysisResponse`**
 
@@ -36,6 +37,7 @@ Starts an analysis of one product page.
 | `images[]`   | `{ url, aiProbability, signals[] }`   | `aiProbability`: 0 = real photo, 1 = AI-generated. `signals`: why      |
 | `trust`      | `{ score, checks[] }` \| null         | `score` 0-100, higher is better. Each check: `{ id, passed, message }` |
 | `legal`      | `{ summary, citations[] }` \| null    | Each citation: `{ law, article, text, link }`                          |
+| `photoSummary` | string \| null                      | One to three sentences explaining the photo verdict for the listing, in the request `language`, built only from the image signals. `null` when there are no photos |
 
 ## `GET /analyze/{analysisId}`
 

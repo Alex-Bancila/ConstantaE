@@ -16,12 +16,14 @@ from dataclasses import dataclass
 
 from app import db
 from app.ai.rag import generate_report
+from app.ai.vision import summary as photo_summary
 from app.ai.vision.detector import FAILURE_SIGNALS
 from app.config import get_settings
 from app.schemas import (
     AnalysisResponse,
     AnalysisStatus,
     ImageResult,
+    Language,
     LegalReport,
     PageData,
     TrustCheck,
@@ -107,9 +109,19 @@ def run_timed(analysis_id: str, page: PageData) -> tuple[AnalysisResponse, Stage
         images=images,
         trust=trust,
         legal=legal,
+        photo_summary=_build_photo_summary(images, page.language),
     )
     db.record(result, page)
     return result, timings
+
+
+def _build_photo_summary(images: list[ImageResult], language: Language) -> str | None:
+    """A fixed sentence in mock mode; otherwise one derived from the image signals."""
+    if not images:
+        return None
+    if get_settings().ai_mode == "mock":
+        return photo_summary.mock_summary(language)
+    return photo_summary.summarize(images, language)
 
 
 def is_failed_image(result: ImageResult) -> bool:
