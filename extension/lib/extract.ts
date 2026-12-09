@@ -116,12 +116,14 @@ export function extractProduct(doc: Document, url: string): Extraction {
     hasReturnPolicy: detectReturnPolicy(doc),
   };
 
+  // A category page can mark its whole list as one Product with an AggregateOffer of many
+  // offers and no single price (or set og:type to product.group); that is a listing.
   // Structured data that says "product" is enough. Without it, a page needs a title, a price
   // with a currency, an image and a buy button, so a category page full of prices does not pass.
+  const listing = price === null && offerCount(offer, microOffer) > 1;
   const structured =
-    product !== undefined ||
-    micro !== undefined ||
-    /^(?:og:)?product/i.test(meta(doc, 'og:type') ?? '') ||
+    ((product !== undefined || micro !== undefined) && !listing) ||
+    /^(?:og:)?product(?!\.group)/i.test(meta(doc, 'og:type') ?? '') ||
     meta(doc, 'product:price:amount') !== null;
   const adapter = (site === 'olx' || site === 'emag') && title !== null && price !== null;
   const heuristic =
@@ -393,6 +395,11 @@ function firstOffer(offers: unknown): JsonObject | undefined {
     : offer;
 }
 
+function offerCount(offer: JsonObject | undefined, microOffer: Element | undefined): number {
+  const raw = offer?.offerCount ?? (microOffer ? microText(microOffer, 'offerCount') : null);
+  return toNumber(raw) ?? 0;
+}
+
 function priceSpecification(offer: JsonObject | undefined): JsonObject | undefined {
   return toList(offer?.priceSpecification).find(isObject);
 }
@@ -413,8 +420,11 @@ function findMicrodataProduct(doc: Document): Element | undefined {
   );
 }
 
+/** Properties of this item only: a nested item's own "name" (a Brand, a Seller) is not ours. */
 function itemprop(scope: Element, name: string): Element[] {
-  return [...scope.querySelectorAll(`[itemprop~="${name}"]`)];
+  return [...scope.querySelectorAll(`[itemprop~="${name}"]`)].filter(
+    (el) => el.parentElement?.closest('[itemscope]') === scope,
+  );
 }
 
 /** The value of a microdata property: `content`, then `src`/`href`, then the text. */

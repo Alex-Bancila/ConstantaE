@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test, { describe } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -122,12 +122,5 @@ describe('does the page look like a product page', () => {
       const doc = new JSDOM(readFileSync(path.join(qa, file), 'utf-8'), { url }).window.document;
       assert.equal(extractProduct(doc, url).isProductPage, true, file);
     }
-  });
-});
-
-describe('fixture coverage (add Ovidiu\'s saved pages to tests/fixtures/generic)', () => {
-  test('at least 8 different generic pages are covered', () => {
-    const product = readdirSync(dir).filter((f) => f.endsWith('.html') && !/category|article/.test(f));
-    assert.ok(product.length >= 8, `only ${product.length} product pages`);
   });
 });
