@@ -179,3 +179,41 @@ def test_partial_failure_in_the_worker_ends_done_not_failed(
     assert len(body["images"]) == len(example_page["images"])
     assert body["trust"] is not None
     assert body["legal"] is None
+
+
+def test_real_mode_adds_listing_match_signals_and_feeds_the_summary(monkeypatch, example_page):
+    """Issue #103: the listing-match verdict becomes signals and reaches the summary."""
+    monkeypatch.setenv("AI_MODE", "real")
+    get_settings.cache_clear()
+
+    def detect(url: str) -> ImageResult:
+        return ImageResult(url=url, ai_probability=0.1, signals=["No camera EXIF data"])
+
+    monkeypatch.setattr("app.ai.vision.detect", detect)
+    monkeypatch.setattr(analysis, "generate_report", lambda page, failed: None)
+    # Avoid real downloads and the real vision call.
+    monkeypatch.setattr(
+        "app.ai.vision.detector._download_image", lambda url, *a, **k: b"\xff\xd8\xffjpegbody"
+    )
+
+    def fake_check_photos(title, downloaded, **kwargs):
+        from app.ai.vision.listing_match import PhotoVerdict
+
+        # First photo: mismatch; second: stock photo.
+        verdicts = {}
+        for index, (url, _bytes) in enumerate(downloaded):
+            verdicts[url] = PhotoVerdict(matches_title=index != 0, is_stock_or_catalogue=index == 1)
+        return verdicts
+
+    monkeypatch.setattr("app.ai.vision.listing_match.check_photos", fake_check_photos)
+
+    result = analysis.run("match-1", PageData.model_validate(example_page))
+
+    first, second = result.images
+    assert "Photo does not match the listing title" in first.signals
+    assert "Looks like a stock or catalogue photo" in second.signals
+    assert result.photo_summary is not None
+    # example_page is Romanian (language defaults to "ro").
+    assert "nu pare să arate produsul din titlu" in result.photo_summary
+    assert "catalog" in result.photo_summary
+    get_settings.cache_clear()
