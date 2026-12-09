@@ -4,7 +4,9 @@ import examplePage from '../../../shared/example-page.json';
 import { mockAnalysis } from '@/lib/mock';
 import type { AnalysisResponse, PageData } from '@/lib/types';
 
-export const demoPage: PageData = examplePage;
+// TypeScript widens the `language` field from the JSON import to `string`; the value
+// is a valid Language, so assert the shape here.
+export const demoPage: PageData = examplePage as PageData;
 
 export function demoAnalysis(): AnalysisResponse {
   return mockAnalysis(demoPage);

@@ -66,7 +66,7 @@
     "message": "Anunțul curent"
   },
   "untitledListing": {
-    "message": "Anunț fără titlu"
+    "message": "Nu a fost găsit un titlu"
   },
   "sellerUnknown": {
     "message": "Vânzător necunoscut"
@@ -75,7 +75,7 @@
     "message": "Se încarcă analiza demonstrativă..."
   },
   "extractingListing": {
-    "message": "Se citesc datele anunțului..."
+    "message": "Se citesc informațiile paginii..."
   },
   "sendingData": {
     "message": "Datele sunt trimise serviciului de analiză..."
@@ -94,10 +94,10 @@
     }
   },
   "errorUnsupportedPage": {
-    "message": "Informațiile despre produs nu au putut fi citite de pe această pagină. Deschide un anunț de produs pe OLX sau eMAG ori pagina demonstrativă de pe localhost și încearcă din nou. Poți folosi și modul Demo."
+    "message": "Pagina nu a putut fi citită. Reîncarc-o, redeschide extensia și încearcă din nou. Unele pagini nu permit accesul extensiilor."
   },
   "errorNoActiveTab": {
-    "message": "Nu a fost găsită nicio filă activă în browser. Deschide un anunț de produs sau folosește modul Demo."
+    "message": "Nu a fost găsită nicio filă activă în browser. Deschide o pagină web și încearcă din nou."
   },
   "errorAnalysisTimeout": {
     "message": "Analiza durează prea mult. Încearcă din nou."
@@ -246,5 +246,15 @@
   },
   "errorNoReply": {
     "message": "Nu s-a primit niciun răspuns de la cealaltă componentă a extensiei."
-  }
+  },
+  "nonProductPage": { "message": "Aceasta nu pare o pagină de produs." },
+  "nonProductDescription": { "message": "Pagina poate să nu conțină informațiile despre produs necesare unei analize fiabile. Poți alege totuși să analizezi informațiile găsite." },
+  "analyzeAnyway": { "message": "Analizează totuși" },
+  "errorInaccessiblePage": { "message": "Extensia nu poate citi această pagină a browserului sau pagină protejată. Deschide o pagină web obișnuită și încearcă din nou." },
+  "partialProductData": { "message": "Unele informații lipsesc" },
+  "extractedFields": { "message": "Informații găsite pe această pagină" },
+  "fieldTitle": { "message": "Titlu" },
+  "fieldPrice": { "message": "Preț" },
+  "fieldFound": { "message": "Găsit" },
+  "fieldMissing": { "message": "Lipsă" }
 }
