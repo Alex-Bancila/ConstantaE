@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { sendToTabInjecting } from '@/lib/inject';
 import { formatImageCount, formatNumber, t } from '@/lib/i18n';
 import { errorMessage, sendToBackground, sendToTab } from '@/lib/messages';
 import type { AnalysisResponse, PageData } from '@/lib/types';
@@ -59,7 +60,7 @@ export default function App() {
 
       let extracted: PageData;
       try {
-        extracted = await sendToTab<PageData>(tabId, { type: 'EXTRACT_PAGE' });
+        extracted = await sendToTabInjecting<PageData>(tabId, { type: 'EXTRACT_PAGE' });
       } catch {
         throw new Error(UNSUPPORTED_PAGE_MESSAGE);
       }

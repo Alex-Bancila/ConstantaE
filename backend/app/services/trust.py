@@ -131,9 +131,9 @@ def check_anpc_link(page: PageData) -> TrustCheck:
 def check_sol_link(page: PageData) -> TrustCheck:
     passed = page.legal_links.sol
     message = (
-        "The SOL (EU online dispute resolution) link is present."
+        "The SAL/SOL (ANPC or EU online dispute resolution) link is present."
         if passed
-        else "The SOL (EU online dispute resolution) link is missing."
+        else "The SAL/SOL (ANPC or EU online dispute resolution) link is missing."
     )
     return TrustCheck(id="sol_link", passed=passed, message=message)
 

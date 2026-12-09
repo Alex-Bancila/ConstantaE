@@ -67,7 +67,7 @@ export function extractPage(doc: Document, url: string): PageData {
     }
   }
 
-  const cui = extractCui(doc.body?.textContent ?? '');
+  const cui = extractPageCui(doc);
 
   return {
     url,
@@ -79,7 +79,7 @@ export function extractPage(doc: Document, url: string): PageData {
     seller: { name: sellerName, cui },
     legalLinks: {
       anpc: hasLinkTo(doc, 'anpc.ro'),
-      sol: hasLinkTo(doc, 'ec.europa.eu/consumers/odr'),
+      sol: hasLinkTo(doc, 'ec.europa.eu/consumers/odr') || hasLinkTo(doc, 'reclamatiisal.anpc.ro'),
     },
     hasReturnPolicy: detectReturnPolicy(doc),
   };
@@ -88,22 +88,22 @@ export function extractPage(doc: Document, url: string): PageData {
 export function detectReturnPolicy(doc: Document): boolean {
   const returnRegex = /politica\s+de\s+retur|drept(?:ul)?\s+de\s+retragere|\bretur\b|returnar/i;
 
-  for (const link of doc.links) {
-    const href = (link.href || link.getAttribute('href') || '').toLowerCase();
-    const text = (link.textContent || '').trim();
-
-    if (href.includes('retur') || href.includes('retragere') || href.includes('return')) {
-      return true;
-    }
-    if (returnRegex.test(text)) {
-      return true;
-    }
-  }
-
   // A sentence that takes the right away ("renunta la orice drept de retur", "nu este
   // returnabil") mentions returns, but it is the opposite of a return policy.
   const waiverRegex =
     /renun[t\u021b\u0163]\w*[^.!?]{0,80}\bretur|\bnu\s+(?:este|se)\s+returnabil|f[a\u0103]r[a\u0103]\s+(?:drept\s+de\s+)?retur|nu\s+se\s+accept[a\u0103]\s+retur/i;
+  for (const link of doc.links) {
+    const href = (link.href || link.getAttribute('href') || '').toLowerCase();
+    const text = (link.textContent || '').trim();
+
+    if (hrefIsReturnPage(href, doc.baseURI)) {
+      return true;
+    }
+    if (returnRegex.test(text) && !waiverRegex.test(text)) {
+      return true;
+    }
+  }
+
   const bodyText = (doc.body?.textContent ?? '')
     .split(/[.!?\n]+/)
     .filter((sentence) => !waiverRegex.test(sentence))
@@ -111,12 +111,52 @@ export function detectReturnPolicy(doc: Document): boolean {
   return returnRegex.test(bodyText);
 }
 
+/**
+ * True when the link path (not the query string or host) has a return/withdrawal
+ * segment: "/politica-de-retur" yes, "/preturi" and "?returnUrl=" no.
+ */
+function hrefIsReturnPage(href: string, base: string): boolean {
+  let pathname: string;
+  try {
+    pathname = new URL(href, base || 'https://localhost/').pathname;
+  } catch {
+    pathname = href.split(/[?#]/)[0] ?? '';
+  }
+  return /(?:^|[/_-])(?:retur|returnare|returns?|retragere)(?:$|[/_.-])/i.test(pathname);
+}
+
+const CUI_LABEL =
+  /\b(?:cod\s+unic\s+de\s+[i\u00ee]nregistrare|cod\s+fiscal|c\.?u\.?i\.?|c\.?i\.?f\.?)[:\s\-]+((?:RO\s*)?\d{2,10})\b/i;
+
 export function extractCui(text: string): string | null {
-  const match = text.match(
-    /(?:cod\s+unic\s+de\s+[iî]nregistrare|cod\s+fiscal|c\.?u\.?i\.?|c\.?i\.?f\.?)[:\s\-]+((?:RO\s*)?\d{2,10})\b/i,
-  );
+  const match = text.match(CUI_LABEL);
   if (!match || !match[1]) return null;
   return match[1].replace(/\s+/g, '').toUpperCase();
+}
+
+const SELLER_BLOCKS = [
+  '[data-testid="user-profile-link"]',
+  '[data-cy="seller-card"]',
+  '[data-testid="seller-card"]',
+  '[data-testid="ad-contact-profile-card"]',
+  '.product-vendor-details',
+  '.seller-info',
+  '[class*="vendor"]',
+].join(', ');
+
+/** Seller block first, then the page without its footer, then the footer (shop-wide company data). */
+function extractPageCui(doc: Document): string | null {
+  for (const block of doc.querySelectorAll(SELLER_BLOCKS)) {
+    const cui = extractCui(block.textContent ?? '');
+    if (cui) return cui;
+  }
+  if (!doc.body) return null;
+  const rest = doc.body.cloneNode(true) as HTMLElement;
+  const footers = [...doc.body.querySelectorAll('footer, [role="contentinfo"]')]
+    .map((footer) => footer.textContent ?? '')
+    .join('\n');
+  for (const footer of rest.querySelectorAll('footer, [role="contentinfo"]')) footer.remove();
+  return extractCui(rest.textContent ?? '') ?? extractCui(footers);
 }
 
 function extractOlxSellerName(doc: Document): string | null {

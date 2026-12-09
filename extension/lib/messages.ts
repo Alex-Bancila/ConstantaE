@@ -36,7 +36,7 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function unwrap<T>(reply: Reply<T> | undefined): T {
+export function unwrap<T>(reply: Reply<T> | undefined): T {
   if (!reply) throw new Error(t('errorNoReply'));
   if (!reply.ok) throw new Error(reply.error);
   return reply.data;
