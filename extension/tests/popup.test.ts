@@ -75,7 +75,8 @@ function harness(settings: Partial<Options> = {}) {
     runtime: { sendMessage: async (message: Message) => {
       // Other popup features can restore their state independently of analysis.
       if (!['ANALYZE', 'GET_ANALYSIS'].includes(message.type)) return { ok: true, data: null };
-      messages.push(message);
+      // Browser messaging copies data into the receiving context.
+      messages.push(structuredClone(message));
       if (options.backendFailure) return { ok: false, error: text('errorBackendUnreachable', 'https://api.example.test') };
       const data = analysis();
       if (options.pendingForever || (options.pending && message.type === 'ANALYZE')) data.status = 'pending';
@@ -168,7 +169,7 @@ test('a complete product is analysed automatically with unchanged messages, data
   const ui = await mount(h);
   try {
     assert.deepEqual(h.messages.map((message) => message.type), ['EXTRACT_PAGE', 'ANALYZE', 'SHOW_BADGES']);
-    assert.deepEqual(h.analyses()[0]!.page, h.options.page);
+    assert.deepEqual(h.analyses()[0]!.page, { ...h.options.page, language: 'en' });
     assert.equal(ui.doc.querySelector('.product-summary h2')!.textContent, h.options.page.title);
     assert.equal(ui.doc.querySelector('.product-price')!.textContent, '1,200 RON');
     assert.equal(ui.doc.querySelector('.extracted-fields'), null);
@@ -190,7 +191,7 @@ test('a title and generic images alone require confirmation without contacting t
     assert.equal(ui.field('tabImages'), '2 images');
     await ui.click('analyzeAnyway');
     assert.equal(h.analyses().length, 1);
-    assert.deepEqual(h.analyses()[0]!.page, h.options.page);
+    assert.deepEqual(h.analyses()[0]!.page, { ...h.options.page, language: 'en' });
     assert.equal(h.messages.filter((message) => message.type === 'EXTRACT_PAGE').length, 2);
     assert.ok(h.messages.some((message) => message.type === 'SHOW_BADGES'));
     assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
@@ -208,7 +209,7 @@ for (const missing of ['price', 'seller', 'images', 'title', 'multiple'] as cons
     const ui = await mount(h);
     try {
       assert.equal(h.analyses().length, 1);
-      assert.deepEqual(h.analyses()[0]!.page, page);
+      assert.deepEqual(h.analyses()[0]!.page, { ...page, language: 'en' });
       assert.ok(ui.doc.querySelector('.partial-product-data'));
       assert.equal(ui.field('fieldTitle'), h.text(page.title ? 'fieldFound' : 'fieldMissing'));
       assert.equal(ui.field('fieldPrice'), h.text(page.price === null ? 'fieldMissing' : 'fieldFound'));
@@ -228,7 +229,7 @@ test('zero prices remain valid and whitespace-only title, seller and images are 
     assert.equal(ui.doc.querySelector('.product-price')!.textContent, '0 RON');
     for (const key of ['fieldTitle', 'tabSeller', 'tabImages']) assert.equal(ui.field(key), h.text('fieldMissing'));
     assert.equal(ui.field('fieldPrice'), h.text('fieldFound'));
-    assert.deepEqual(h.analyses()[0]!.page, page);
+    assert.deepEqual(h.analyses()[0]!.page, { ...page, language: 'en' });
   } finally { await ui.close(); }
 });
 
@@ -340,9 +341,11 @@ test('pending analysis keeps the existing one-second polling and badge flow', as
     await ui.click('analyzeAnyway');
     assert.ok(ui.doc.querySelector('.loading-state [class*="animate-spin"]'));
     assert.ok(ui.doc.querySelector('.product-summary'));
+    assert.equal(ui.doc.querySelector('.photo-summary'), null);
     await ui.advance(1000);
     assert.deepEqual(h.messages.map((message) => message.type), ['EXTRACT_PAGE', 'EXTRACT_PAGE', 'ANALYZE', 'GET_ANALYSIS', 'SHOW_BADGES']);
     assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
+    assert.equal(ui.doc.querySelector('.photo-summary p')!.textContent, result().photoSummary);
   } finally { await ui.close(); }
 });
 
@@ -388,11 +391,102 @@ for (const language of ['ro-RO', 'en-GB', 'fr-FR']) {
       assert.equal(ui.field('tabImages'), language.startsWith('en') ? '2 images' : '2 imagini');
       await ui.click('analyzeAnyway');
       assert.equal(ui.doc.querySelector('[role="tab"]')!.textContent, h.text('tabImages'));
+      assert.equal(h.analyses()[0]!.page.language, language.startsWith('en') ? 'en' : 'ro');
     } finally { await ui.close(); }
   });
 }
 
-test('tab navigation and raw backend report content remain available', async () => {
+test('the shared mock photo summary appears below the Images heading and above unchanged image scores', async () => {
+  const h = harness();
+  const mock = h.load('lib/mock.ts').mockAnalysis(h.options.page) as AnalysisResponse;
+  assert.equal(mock.photoSummary, result().photoSummary);
+  const ui = await mount(h);
+  try {
+    const panel = ui.doc.getElementById('result-panel-images')!;
+    const summary = panel.querySelector('.photo-summary')!;
+    assert.ok(summary);
+    assert.equal(summary.previousElementSibling, panel.querySelector('.section-heading'));
+    assert.equal(summary.querySelector('p')!.textContent, mock.photoSummary);
+    const rows = [...panel.querySelectorAll('.image-row')];
+    assert.equal(rows.length, mock.images.length);
+    rows.forEach((row, index) => {
+      assert.ok(summary.compareDocumentPosition(row) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
+      assert.equal(row.querySelector('.image-probability')!.textContent, `${Math.round(mock.images[index]!.aiProbability * 100)}%`);
+      assert.equal(row.querySelector('img')!.getAttribute('src'), mock.images[index]!.url);
+      assert.equal(row.querySelector('.image-signals')!.textContent, mock.images[index]!.signals.join(' · '));
+    });
+  } finally { await ui.close(); }
+});
+
+for (const [name, photoSummary] of [
+  ['null', null], ['missing', undefined], ['empty', ''], ['whitespace', ' \n\t '],
+] as const) {
+  test(`photo summary ${name}: no summary block is rendered and image scores remain`, async () => {
+    // Older responses omit the field entirely, even though the current contract includes it.
+    const data: Partial<AnalysisResponse> = result();
+    if (photoSummary === undefined) delete data.photoSummary;
+    else data.photoSummary = photoSummary;
+    const ui = await mount(harness({ response: data as AnalysisResponse }));
+    try {
+      assert.equal(ui.doc.querySelector('.photo-summary'), null);
+      assert.deepEqual([...ui.doc.querySelectorAll('.image-probability')].map((element) => element.textContent), ['87%', '12%']);
+    } finally { await ui.close(); }
+  });
+}
+
+test('empty images without a photo summary keep the existing empty-image state', async () => {
+  const h = harness({ response: emptyResult() });
+  const ui = await mount(h);
+  try {
+    const panel = ui.doc.getElementById('result-panel-images')!;
+    assert.equal(panel.querySelector('.photo-summary'), null);
+    assert.equal(panel.querySelector('.image-row'), null);
+    assert.ok(panel.textContent!.includes(h.text('noImages')));
+    assert.ok(panel.textContent!.includes(h.text('aiDisclaimer')));
+  } finally { await ui.close(); }
+});
+
+test('a supplied photo summary does not hide the empty-image state', async () => {
+  const photoSummary = 'The backend could not score these photos.';
+  const h = harness({ response: { ...emptyResult(), photoSummary } });
+  const ui = await mount(h);
+  try {
+    const panel = ui.doc.getElementById('result-panel-images')!;
+    assert.equal(panel.querySelector('.photo-summary p')!.textContent, photoSummary);
+    assert.ok(panel.textContent!.includes(h.text('noImages')));
+  } finally { await ui.close(); }
+});
+
+test('photo summaries are rendered faithfully as plain text, never as HTML', async () => {
+  const photoSummary = '  <img src="invalid" onerror="alert(1)"><script>alert(1)</script> & text  ';
+  const ui = await mount(harness({ response: { ...result(), photoSummary } }));
+  try {
+    const summary = ui.doc.querySelector('.photo-summary')!;
+    assert.equal(summary.querySelector('p')!.textContent, photoSummary);
+    assert.equal(summary.querySelector('img, script'), null);
+  } finally { await ui.close(); }
+});
+
+for (const [language, expected] of [
+  ['ro', 'ro'], ['ro-RO', 'ro'], ['en', 'en'], ['en-US', 'en'], ['en-GB', 'en'], ['fr-FR', 'ro'],
+] as const) {
+  test(`photo summary label and analysis request use the browser UI language: ${language}`, async () => {
+    const page = product();
+    delete page.language;
+    const photoSummary = 'Original backend text, displayed without translation.';
+    const h = harness({ language, page, response: { ...result(), photoSummary } });
+    const ui = await mount(h);
+    try {
+      assert.equal(h.analyses()[0]!.page.language, expected);
+      assert.equal(page.language, undefined);
+      assert.equal(ui.doc.querySelector('.photo-summary h4')!.textContent,
+        expected === 'en' ? 'Photo summary' : 'Rezumatul fotografiilor');
+      assert.equal(ui.doc.querySelector('.photo-summary p')!.textContent, photoSummary);
+    } finally { await ui.close(); }
+  });
+}
+
+test('all result tabs and keyboard navigation preserve the photo summary and raw backend reports', async () => {
   const h = harness();
   const ui = await mount(h);
   try {
@@ -400,8 +494,18 @@ test('tab navigation and raw backend report content remain available', async () 
     await act(async () => { tabs[0]!.dispatchEvent(new ui.doc.defaultView!.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); });
     assert.equal(tabs[2]!.getAttribute('aria-selected'), 'true');
     assert.equal(ui.doc.activeElement, tabs[2]);
+    assert.equal(ui.doc.getElementById('result-panel-images')!.hidden, true);
     assert.ok(ui.doc.getElementById('result-panel-legal')!.textContent!.includes(result().legal!.summary));
     assert.equal(ui.doc.querySelectorAll('#result-panel-legal a[rel="noopener noreferrer"]').length, 2);
+    await ui.click('tabSeller');
+    assert.equal(tabs[1]!.getAttribute('aria-selected'), 'true');
+    assert.equal(ui.doc.getElementById('result-panel-seller')!.hidden, false);
+    assert.ok(ui.doc.getElementById('result-panel-seller')!.textContent!.includes(result().trust!.checks[0]!.message));
+    await act(async () => { tabs[1]!.dispatchEvent(new ui.doc.defaultView!.KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true })); });
+    assert.equal(tabs[0]!.getAttribute('aria-selected'), 'true');
+    assert.equal(ui.doc.activeElement, tabs[0]);
+    assert.equal(ui.doc.getElementById('result-panel-images')!.hidden, false);
+    assert.equal(ui.doc.querySelector('.photo-summary p')!.textContent, result().photoSummary);
   } finally { await ui.close(); }
 });
 

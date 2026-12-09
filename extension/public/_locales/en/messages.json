@@ -111,6 +111,9 @@
   "imageAnalysis": {
     "message": "Image analysis"
   },
+  "photoSummary": {
+    "message": "Photo summary"
+  },
   "imageCountOne": {
     "message": "$COUNT$ image",
     "placeholders": {

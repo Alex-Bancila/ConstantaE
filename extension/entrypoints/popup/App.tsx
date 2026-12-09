@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { sendToTabInjecting } from '@/lib/inject';
-import { formatImageCount, formatNumber, t } from '@/lib/i18n';
+import { formatImageCount, formatNumber, getUiLanguage, t } from '@/lib/i18n';
 import { errorMessage, sendToBackground, sendToTab } from '@/lib/messages';
 import type { AnalysisResponse, PageData } from '@/lib/types';
 import { AnalysisResults, Icon } from './sections';
@@ -74,7 +74,9 @@ export default function App() {
       }
       setState({ kind: 'loading', step: t('sendingData') });
 
-      let result = await sendToBackground<AnalysisResponse>({ type: 'ANALYZE', page: extracted });
+      let result = await sendToBackground<AnalysisResponse>({
+        type: 'ANALYZE', page: { ...extracted, language: getUiLanguage() },
+      });
       if (!isCurrent()) return;
       validateAnalysis(result);
       for (let polls = 0; result.status === 'pending' && polls < MAX_POLLS; polls++) {
