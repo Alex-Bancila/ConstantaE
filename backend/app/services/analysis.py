@@ -90,6 +90,12 @@ def run_timed(analysis_id: str, page: PageData) -> tuple[AnalysisResponse, Stage
         images, images_ms = images_future.result()
         legal, legal_ms = legal_future.result()
 
+    # Optional listing-photo check (issue #103): one vision call that adds "does not
+    # match the title" / "stock photo" signals. Real mode only; failures are swallowed.
+    match_ms = 0.0
+    if get_settings().ai_mode == "real":
+        _, match_ms = _timed(lambda: _add_listing_match_signals(page, images))
+
     timings = StageTimings(
         trust_ms=trust_ms,
         images_ms=images_ms,
@@ -97,11 +103,12 @@ def run_timed(analysis_id: str, page: PageData) -> tuple[AnalysisResponse, Stage
         total_ms=_elapsed_ms(started),
     )
     logger.info(
-        "analysis %s (%s, %d images): %s",
+        "analysis %s (%s, %d images): %s listing_match=%.0fms",
         analysis_id,
         get_settings().ai_mode,
         len(page.images),
         timings,
+        match_ms,
     )
     result = AnalysisResponse(
         analysis_id=analysis_id,
@@ -122,6 +129,50 @@ def _build_photo_summary(images: list[ImageResult], language: Language) -> str |
     if get_settings().ai_mode == "mock":
         return photo_summary.mock_summary(language)
     return photo_summary.summarize(images, language)
+
+
+def _add_listing_match_signals(page: PageData, images: list[ImageResult]) -> None:
+    """Append "does not match the title" / "stock photo" signals in place (issue #103).
+
+    Downloads the bytes of the first few scored photos, runs one vision call, and
+    appends the resulting signals to the matching ImageResult. Any failure is logged
+    and leaves the images unchanged.
+    """
+    from app.ai.vision import listing_match
+    from app.ai.vision.detector import DownloadError, _download_image
+    from app.workers import listing_match_cache
+
+    if not page.title or not page.title.strip():
+        return
+
+    by_url = {image.url: image for image in images}
+    downloaded: list[tuple[str, bytes]] = []
+    for image in images:
+        if len(downloaded) >= listing_match.MAX_IMAGES:
+            break
+        if is_failed_image(image):
+            continue
+        try:
+            downloaded.append((image.url, _download_image(image.url)))
+        except DownloadError as exc:
+            logger.info("Listing-match skipped %s: %s", image.url, exc)
+
+    if not downloaded:
+        return
+
+    verdicts = listing_match.check_photos(
+        page.title,
+        downloaded,
+        cache_get=listing_match_cache.get,
+        cache_set=listing_match_cache.set,
+    )
+    for url, verdict in verdicts.items():
+        image = by_url.get(url)
+        if image is None:
+            continue
+        for signal in verdict.signals():
+            if signal not in image.signals:
+                image.signals.append(signal)
 
 
 def is_failed_image(result: ImageResult) -> bool:
