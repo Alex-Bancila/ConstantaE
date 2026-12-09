@@ -19,7 +19,7 @@ const product = (): PageData => json('../shared/example-page.json');
 const result = (): AnalysisResponse => json('../shared/mock-analysis.json');
 const nonProduct = (): PageData => ({ ...product(), url: 'https://example.test/article', site: 'example.test', title: 'An article',
   price: null, currency: null, seller: { name: null, cui: null } });
-const emptyResult = (): AnalysisResponse => ({ analysisId: 'empty', status: 'done', images: [], trust: null, legal: null });
+const emptyResult = (): AnalysisResponse => ({ analysisId: 'empty', status: 'done', images: [], trust: null, legal: null, photoSummary: null });
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 interface Options {
