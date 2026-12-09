@@ -11,6 +11,9 @@ export interface LegalLinks {
   sol: boolean;
 }
 
+/** Language for user-facing text the backend writes back (e.g. photoSummary). */
+export type Language = 'ro' | 'en';
+
 /** What the content script extracts from a product page. */
 export interface PageData {
   url: string;
@@ -22,6 +25,8 @@ export interface PageData {
   seller: Seller;
   legalLinks: LegalLinks;
   hasReturnPolicy: boolean;
+  /** Defaults to 'ro' if the content script omits it. */
+  language?: Language;
 }
 
 export interface ImageResult {
@@ -63,6 +68,11 @@ export interface AnalysisResponse {
   images: ImageResult[];
   trust: TrustReport | null;
   legal: LegalReport | null;
+  /**
+   * One to three sentences explaining the photo verdict for the whole listing,
+   * in the request language. null when there are no photos to summarise.
+   */
+  photoSummary: string | null;
 }
 
 // Provisional account contract from PR #112; analysis contracts above are unchanged.

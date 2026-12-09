@@ -10,7 +10,8 @@ export default defineConfig({
     name: 'ConstantaE',
     default_locale: 'ro',
     description: '__MSG_extensionDescription__',
-    permissions: ['activeTab', 'storage'],
+    // activeTab + scripting: the popup injects the content script into the current tab.
+    permissions: ['activeTab', 'scripting', 'storage'],
     // Lets the background worker call the backend.
     host_permissions: [`${apiUrl.protocol}//${apiUrl.hostname}/*`],
   },

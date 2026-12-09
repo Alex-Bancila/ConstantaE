@@ -25,6 +25,7 @@ function harness(options: {
   language?: string; token?: string; url?: string; dev?: boolean; mock?: boolean;
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
   storageFailure?: boolean;
+  storageRemoveFailure?: boolean;
 } = {}) {
   const locale = options.language?.startsWith('en') ? 'en' : 'ro';
   const stored: Record<string, unknown> = options.token ? { sessionToken: options.token } : {};
@@ -67,7 +68,10 @@ function harness(options: {
         assert.equal(accessLevel, 'TRUSTED_CONTEXTS');
         Object.assign(stored, value);
       },
-      async remove(key: string) { delete stored[key]; },
+      async remove(key: string) {
+        if (options.storageRemoveFailure) throw new Error('storage unavailable');
+        delete stored[key];
+      },
     } },
     tabs: {
       query: async () => [{ id: 1 }],
@@ -186,18 +190,52 @@ test('logout sends the saved bearer, accepts an empty 204, and removes the sessi
   assert.equal((await h.send({ type: 'GET_ME' })).data, null);
 });
 
-for (const type of ['GET_ME', 'LOG_OUT']) {
-  test(`${type}: a protected 401 clears the token and reports session expiration`, async () => {
-    const h = harness({ token: 'expired-session', fetch: async () => response({}, 401) });
-    const reply = await h.send({ type });
-    assert.equal(reply.code, 'authSessionExpired');
+test('GET_ME: a protected 401 clears the token and reports session expiration', async () => {
+  const h = harness({ token: 'expired-session', fetch: async () => response({}, 401) });
+  const reply = await h.send({ type: 'GET_ME' });
+  assert.equal(reply.code, 'authSessionExpired');
+  assert.equal(h.stored.sessionToken, undefined);
+});
+
+for (const failure of ['network', 401, 503] as const) {
+  test(`logout clears the local session after backend failure: ${failure}`, async () => {
+    const h = harness({ token: 'saved-session', fetch: async () => {
+      if (failure === 'network') throw new Error('sensitive diagnostic');
+      return response({}, failure);
+    } });
+    const reply = await h.send({ type: 'LOG_OUT' });
+    assert.equal(reply.ok, true);
+    assert.equal(reply.data, null);
+    assert.equal(reply.code, undefined);
     assert.equal(h.stored.sessionToken, undefined);
+    assert.equal((await h.send({ type: 'GET_ME' })).data, null);
+    assert.equal(h.requests.length, 1);
+  });
+
+  test(`logout reports a storage error if local cleanup fails after ${failure}`, async () => {
+    const h = harness({ token: 'saved-session', storageRemoveFailure: true, fetch: async () => {
+      if (failure === 'network') throw new Error('sensitive diagnostic');
+      return response({}, failure);
+    } });
+    const reply = await h.send({ type: 'LOG_OUT' });
+    assert.equal(reply.ok, false);
+    assert.equal(reply.code, 'authStorageError');
+    assert.equal(reply.error, h.text('authStorageError'));
+    assert.equal(h.stored.sessionToken, 'saved-session');
   });
 }
 
-test('network failures are safe, do not erase the session, and do not claim logout succeeded', async () => {
+test('logout without a saved session returns null and makes no HTTP request', async () => {
+  const h = harness();
+  const reply = await h.send({ type: 'LOG_OUT' });
+  assert.equal(reply.ok, true);
+  assert.equal(reply.data, null);
+  assert.equal(h.requests.length, 0);
+});
+
+test('login and restore network failures are safe and do not erase the session', async () => {
   const h = harness({ token: 'saved-session', fetch: async () => { throw new Error('sensitive diagnostic'); } });
-  for (const type of ['LOG_IN', 'LOG_OUT', 'GET_ME']) {
+  for (const type of ['LOG_IN', 'GET_ME']) {
     const reply = await h.send({ type, credentials });
     assert.equal(reply.code, 'authNetworkError');
     assert.equal(reply.error, h.text('authNetworkError'));
@@ -242,20 +280,26 @@ test('only popup messages can manage accounts; content scripts receive no sessio
   assert.equal(h.reads(), 0);
 });
 
-for (const [url, dev, allowed] of [
-  ['https://api.example.test', false, true], ['http://localhost:8000', true, true],
-  ['http://127.0.0.1:8000', true, true], ['http://localhost:8000', false, false],
-  ['http://api.example.test', true, false], ['http://localhost.evil.test', true, false],
+for (const [url, allowed] of [
+  ['https://api.example.test', true],
+  ['http://localhost:8000', true], ['http://127.0.0.1:8000', true], ['http://[::1]:8000', true],
+  ['http://api.example.test', false], ['http://localhost.evil.test', false],
+  ['http://localhost.:8000', false], ['http://127.0.0.2:8000', false], ['http://[::2]:8000', false],
+  ['http://api.example.test@localhost:8000', false], ['ftp://localhost', false],
 ] as const) {
-  test(`auth transport: ${url} in ${dev ? 'development' : 'production'}`, async () => {
-    const h = harness({ url, dev });
-    const reply = await h.send({ type: 'LOG_IN', credentials });
-    assert.equal(reply.ok, allowed);
-    if (!allowed) {
-      assert.equal(reply.code, 'authSecureConnectionRequired');
-      assert.equal(h.requests.length, 0);
-    }
-  });
+  for (const dev of [true, false]) {
+    test(`auth transport: ${url} in ${dev ? 'development' : 'production'}`, async () => {
+      const h = harness({ url, dev });
+      for (const type of ['LOG_IN', 'SIGN_UP']) {
+        const reply = await h.send({ type, credentials });
+        assert.equal(reply.ok, allowed);
+        if (!allowed) {
+          assert.equal(reply.code, 'authSecureConnectionRequired');
+          assert.equal(h.requests.length, 0);
+        }
+      }
+    });
+  }
 }
 
 test('analysis stays anonymous even with a token, while account storage is unavailable, or in mock mode', async () => {
@@ -370,6 +414,54 @@ test('wrong login and duplicate signup are shown safely in the form', async () =
     await ui.fill(user.email, credentials.password);
     await ui.submit();
     assert.equal(ui.doc.querySelector('[role="alert"]')!.textContent, h.text('authEmailTaken'));
+  } finally { await ui.close(); }
+});
+
+for (const failure of ['network', 401, 'storage'] as const) {
+  test(`logout UI preserves anonymous analysis and handles ${failure}`, async () => {
+    const h = harness({ token: 'saved-session', language: 'en-US', url: 'http://localhost:8000',
+      storageRemoveFailure: failure === 'storage', fetch: async (url) => {
+        if (url.endsWith('/me')) return response(user);
+        if (url.endsWith('/auth/logout')) {
+          if (failure === 'network') throw new Error('sensitive diagnostic');
+          return response(null, failure === 'storage' ? 204 : failure);
+        }
+        return response(json('../shared/mock-analysis.json'));
+      } });
+    const ui = await mount(h, true);
+    try {
+      await ui.button('authSignOut');
+      const account = ui.doc.querySelector('.account-panel')!;
+      if (failure === 'storage') {
+        assert.equal(account.querySelector('[role="alert"]')!.textContent, h.text('authStorageError'));
+        assert.ok(account.textContent!.includes(h.text('authSignedInAs', user.email)));
+        assert.equal(account.querySelector('.account-notice'), null);
+        assert.equal(h.stored.sessionToken, 'saved-session');
+      } else {
+        assert.equal(account.querySelector('[role="alert"]'), null);
+        assert.equal(account.querySelector('form'), null);
+        assert.equal(account.querySelector('.account-notice')!.textContent, h.text('authSignedOut'));
+        assert.equal(account.textContent!.includes(user.email), false);
+        assert.equal(h.stored.sessionToken, undefined);
+      }
+      assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
+      assert.ok(h.messages.some((message) => message.type === 'SHOW_BADGES'));
+      const analyze = h.requests.find((item) => item.url.endsWith('/analyze'))!;
+      assert.equal(new Headers(analyze.init!.headers).has('Authorization'), false);
+    } finally { await ui.close(); }
+  });
+}
+
+test('the account panel follows the product summary and analysis results', async () => {
+  const h = harness({ fetch: async () => response(json('../shared/mock-analysis.json')) });
+  const ui = await mount(h, true);
+  try {
+    const account = ui.doc.querySelector('.account-panel')!;
+    for (const selector of ['.product-summary', '.analysis-results']) {
+      const section = ui.doc.querySelector(selector)!;
+      assert.ok(section.compareDocumentPosition(account) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    assert.equal(account.nextElementSibling?.className, 'popup-footer');
   } finally { await ui.close(); }
 });
 

@@ -83,9 +83,9 @@ async function authRequest(path: string, init: RequestInit, token?: string): Pro
   } catch {
     throw new AuthError('authSecureConnectionRequired');
   }
-  const localDevelopment = import.meta.env.DEV && url.protocol === 'http:'
+  const loopbackHttp = url.protocol === 'http:'
     && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.username || url.password || (url.protocol !== 'https:' && !localDevelopment)) {
+  if (url.username || url.password || (url.protocol !== 'https:' && !loopbackHttp)) {
     throw new AuthError('authSecureConnectionRequired');
   }
   const headers = new Headers(init.headers);
@@ -98,6 +98,8 @@ async function authRequest(path: string, init: RequestInit, token?: string): Pro
     });
     if (!response.ok) {
       if (response.status === 401 && token) {
+        // A missing/revoked server session already satisfies a logout request.
+        if (path === '/auth/logout') return null;
         await clearSession();
         throw new AuthError('authSessionExpired');
       }
@@ -159,7 +161,11 @@ export async function getMe(): Promise<AccountUser | null> {
 
 export async function logOut(): Promise<null> {
   const token = await savedToken();
-  if (token) await authRequest('/auth/logout', { method: 'POST' }, token);
+  try {
+    if (token) await authRequest('/auth/logout', { method: 'POST' }, token);
+  } catch {
+    // Server revocation is best effort; local cleanup determines logout success.
+  }
   await clearSession();
   return null;
 }
