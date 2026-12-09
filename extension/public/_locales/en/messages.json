@@ -66,7 +66,7 @@
     "message": "Current listing"
   },
   "untitledListing": {
-    "message": "Untitled listing"
+    "message": "No title found"
   },
   "sellerUnknown": {
     "message": "Seller unknown"
@@ -75,7 +75,7 @@
     "message": "Loading sample analysis..."
   },
   "extractingListing": {
-    "message": "Extracting listing data..."
+    "message": "Reading page information..."
   },
   "sendingData": {
     "message": "Sending data to backend..."
@@ -94,10 +94,10 @@
     }
   },
   "errorUnsupportedPage": {
-    "message": "Product information could not be read from this page. Open an OLX or eMAG product listing, or the sample page on localhost, and try again. You can also use Demo mode."
+    "message": "This page could not be read. Reload it, reopen the extension and try again. Some pages do not allow extension access."
   },
   "errorNoActiveTab": {
-    "message": "No active browser tab found. Open a product listing or use Demo mode."
+    "message": "No active browser tab found. Open a webpage and try again."
   },
   "errorAnalysisTimeout": {
     "message": "The analysis is taking too long. Try again."
@@ -246,5 +246,15 @@
   },
   "errorNoReply": {
     "message": "No reply from the other side of the extension."
-  }
+  },
+  "nonProductPage": { "message": "This doesn't look like a product page." },
+  "nonProductDescription": { "message": "This page may not contain the product information needed for a reliable analysis. You can still choose to analyse the information that was found." },
+  "analyzeAnyway": { "message": "Analyze anyway" },
+  "errorInaccessiblePage": { "message": "The extension cannot read this browser or protected page. Open a regular webpage and try again." },
+  "partialProductData": { "message": "Some information is missing" },
+  "extractedFields": { "message": "Information found on this page" },
+  "fieldTitle": { "message": "Title" },
+  "fieldPrice": { "message": "Price" },
+  "fieldFound": { "message": "Found" },
+  "fieldMissing": { "message": "Not found" }
 }
