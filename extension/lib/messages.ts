@@ -1,16 +1,27 @@
 import { browser } from 'wxt/browser';
 import { t } from './i18n';
-import type { ImageResult, PageData } from './types';
+import type { AuthCredentials, AuthErrorCode, ImageResult, PageData } from './types';
 
 /** Every message the parts of the extension send each other. */
 export type Message =
   | { type: 'EXTRACT_PAGE' } // popup -> content script
   | { type: 'SHOW_BADGES'; images: ImageResult[] } // popup -> content script
   | { type: 'ANALYZE'; page: PageData } // popup -> background
-  | { type: 'GET_ANALYSIS'; analysisId: string }; // popup -> background
+  | { type: 'GET_ANALYSIS'; analysisId: string } // popup -> background
+  | { type: 'SIGN_UP'; credentials: AuthCredentials }
+  | { type: 'LOG_IN'; credentials: AuthCredentials }
+  | { type: 'LOG_OUT' }
+  | { type: 'GET_ME' };
+
+export class AuthError extends Error {
+  constructor(public readonly code: AuthErrorCode) {
+    super(t(code));
+    this.name = 'AuthError';
+  }
+}
 
 /** Errors can't cross the message boundary, so replies carry them as data. */
-export type Reply<T> = { ok: true; data: T } | { ok: false; error: string };
+export type Reply<T> = { ok: true; data: T } | { ok: false; error: string; code?: AuthErrorCode };
 
 /** Runs `work` in a message listener and sends its result or error back. */
 export async function reply<T>(
@@ -20,7 +31,9 @@ export async function reply<T>(
   try {
     sendResponse({ ok: true, data: await work() });
   } catch (error) {
-    sendResponse({ ok: false, error: errorMessage(error) });
+    sendResponse(error instanceof AuthError
+      ? { ok: false, error: error.message, code: error.code }
+      : { ok: false, error: errorMessage(error) });
   }
 }
 
@@ -38,6 +51,9 @@ export function errorMessage(error: unknown): string {
 
 function unwrap<T>(reply: Reply<T> | undefined): T {
   if (!reply) throw new Error(t('errorNoReply'));
-  if (!reply.ok) throw new Error(reply.error);
+  if (!reply.ok) {
+    if (reply.code) throw new AuthError(reply.code);
+    throw new Error(reply.error);
+  }
   return reply.data;
 }

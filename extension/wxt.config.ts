@@ -10,7 +10,7 @@ export default defineConfig({
     name: 'ConstantaE',
     default_locale: 'ro',
     description: '__MSG_extensionDescription__',
-    permissions: ['activeTab'],
+    permissions: ['activeTab', 'storage'],
     // Lets the background worker call the backend.
     host_permissions: [`${apiUrl.protocol}//${apiUrl.hostname}/*`],
   },

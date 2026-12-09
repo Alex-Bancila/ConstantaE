@@ -4,6 +4,7 @@ import { formatNumber, t } from '@/lib/i18n';
 import { errorMessage, sendToBackground, sendToTab } from '@/lib/messages';
 import type { AnalysisResponse, PageData } from '@/lib/types';
 import { AnalysisResults, Icon } from './sections';
+import { AuthPanel } from './AuthPanel';
 
 type Mode = 'demo' | 'live';
 type State =
@@ -107,6 +108,7 @@ export default function App() {
         <div className="brand flex items-center gap-2"><span className="brand-mark"><Icon name="scan" size={18}/></span><h1>ConstantaE</h1></div>
         <span className="header-caption">{t('productReview')}</span>
       </header>
+      <AuthPanel/>
       <main className="popup-main">
         <div className="listing-toolbar flex items-center justify-between gap-3">
           <p className="listing-source">{page ? page.site?.toUpperCase() || t('unknownSite') : t('currentTab')}{mode === 'demo' && <span>{t('demoListing')}</span>}</p>
