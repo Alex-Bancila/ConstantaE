@@ -24,7 +24,7 @@ Starts an analysis of one product page.
 | `seller.name` | string \| null | Seller or company name |
 | `seller.cui` | string \| null | Company registration number, e.g. `"RO12345678"` |
 | `legalLinks.anpc` | boolean | Page links to anpc.ro |
-| `legalLinks.sol` | boolean | Page links to the EU online dispute resolution (SOL) site |
+| `legalLinks.sol` | boolean | Page links to an out-of-court dispute resolution site: the ANPC SAL (`reclamatiisal.anpc.ro`) or the EU online dispute resolution platform (`ec.europa.eu/consumers/odr`) |
 | `hasReturnPolicy` | boolean | Page shows or links to a return policy |
 
 **Response: `AnalysisResponse`**

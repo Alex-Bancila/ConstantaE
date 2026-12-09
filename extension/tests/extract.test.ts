@@ -416,3 +416,67 @@ describe('detectReturnPolicy', () => {
     assert.equal(data.hasReturnPolicy, false);
   });
 });
+
+describe('return policy false positives (issue 92)', () => {
+  test('links whose path or query only contain "retur" as part of another word are not a return policy', () => {
+    for (const href of [
+      'https://www.olx.ro/preturi/',
+      'https://www.olx.ro/d/oferte/?returnUrl=%2Fcont',
+      'https://www.olx.ro/login?return_to=/home',
+      'https://www.olx.ro/d/preturi-auto/',
+    ]) {
+      const doc = new JSDOM('<html><body><a href="' + href + '">Link</a></body></html>').window.document;
+      assert.equal(detectReturnPolicy(doc), false, href);
+    }
+  });
+
+  test('links to return pages are still detected', () => {
+    for (const href of ['/politica-de-retur', '/returns', '/retur', '/info/retragere.html', '/return-policy']) {
+      const doc = new JSDOM('<html><body><a href="' + href + '">Info</a></body></html>').window.document;
+      assert.equal(detectReturnPolicy(doc), true, href);
+    }
+  });
+
+  test('a link whose text waives the right to return is not a return policy', () => {
+    const doc = new JSDOM('<html><body><a href="/info">Fara retur</a></body></html>').window.document;
+    assert.equal(detectReturnPolicy(doc), false);
+  });
+});
+
+describe('CUI position and label (issue 92)', () => {
+  test('a label glued to a word is not a CUI', () => {
+    assert.equal(extractCui('oricui 20'), null);
+    assert.equal(extractCui('Pretul este oricui 2000 lei'), null);
+    assert.equal(extractCui('cui: 20'), '20');
+  });
+
+  test('the seller block wins over the page footer', () => {
+    const html = '<html><body><h1 class="page-title">Placa</h1><p class="product-new-price">10 Lei</p>' +
+      '<div class="seller-info">Cod unic de inregistrare: 18189442</div>' +
+      '<footer>Dante International SA, CUI: RO14399840</footer></body></html>';
+    const url = 'https://www.emag.ro/x/pd/1/';
+    assert.equal(extractPage(new JSDOM(html, { url }).window.document, url).seller.cui, '18189442');
+  });
+
+  test('the page body wins over the footer when there is no seller block', () => {
+    const html = '<html><body><p>Firma noastra, CUI 18189442</p><footer>CUI: RO14399840</footer></body></html>';
+    const url = 'https://shop.ro/p';
+    assert.equal(extractPage(new JSDOM(html, { url }).window.document, url).seller.cui, '18189442');
+  });
+
+  test('the footer is used when nothing else has a CUI', () => {
+    const html = '<html><body><p>Produs</p><footer>CUI: RO14399840</footer></body></html>';
+    const url = 'https://shop.ro/p';
+    assert.equal(extractPage(new JSDOM(html, { url }).window.document, url).seller.cui, 'RO14399840');
+  });
+});
+
+describe('ANPC SAL link (issue 92)', () => {
+  test('reclamatiisal.anpc.ro is detected as the ANPC link and counts for sol', () => {
+    const html = '<html><body><a href="https://reclamatiisal.anpc.ro/">ANPC - SAL</a></body></html>';
+    const url = 'https://shop.ro/p';
+    const data = extractPage(new JSDOM(html, { url }).window.document, url);
+    assert.equal(data.legalLinks.anpc, true);
+    assert.equal(data.legalLinks.sol, true);
+  });
+});
