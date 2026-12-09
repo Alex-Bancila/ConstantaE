@@ -5,9 +5,10 @@ extension match. Issue: [#77](https://github.com/Alex-Bancila/ConstantaE/issues/
 
 Built in:
 
-- API: [#78](https://github.com/Alex-Bancila/ConstantaE/issues/78) (David)
+- API: [#78](https://github.com/Alex-Bancila/ConstantaE/issues/78) (David) and [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export`, `DELETE /me` — Marius)
+- Saved-analyses API: [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (David)
 - Tables and migrations: [#83](https://github.com/Alex-Bancila/ConstantaE/issues/83) (Marius)
-- Extension screens: [#87](https://github.com/Alex-Bancila/ConstantaE/issues/87) (Filip)
+- Extension screens: [#87](https://github.com/Alex-Bancila/ConstantaE/issues/87) and [#88](https://github.com/Alex-Bancila/ConstantaE/issues/88) (Filip)
 
 The endpoints themselves are in [`api-contract.md`](api-contract.md).
 
@@ -92,15 +93,16 @@ It will not change `/analyze`.
 | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `users`                                                                        | `id` (UUID), `email` (unique, lowercase), `password_hash`, `created_at`                                    | Until the user deletes the account               |
 | `sessions`                                                                     | `id`, `user_id` (deleted with the user), `token_hash` (unique), `created_at`, `expires_at`, `last_used_at` | Until it expires or the user logs out            |
-| `saved_analyses` ([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)) | `user_id`, `analysis_id`, `created_at`                                                                     | Until the user removes it or deletes the account |
+| `saved_analyses` ([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)) | `user_id` (deleted with the user), `analysis_id`, `created_at`; unique on `(user_id, analysis_id)`         | Until the user removes it or deletes the account |
 
 We do **not** store IP addresses, device names or raw tokens. We log no passwords and
 no tokens. Analyses made while signed out are not linked to anyone.
 
 The people using the extension are in the EU, so GDPR applies. We keep only what
-sign-in needs, and `DELETE /me` deletes the account, its sessions and its saved
-analyses. The permanent copy of an analysis in the `analyses` table holds the page,
-not the user, so it stays.
+sign-in needs: `GET /me/export` exports the account's stored data and `DELETE /me`
+deletes the account, its sessions and its saved analyses
+([#84](https://github.com/Alex-Bancila/ConstantaE/issues/84)). The permanent copy of an
+analysis in the `analyses` table holds the page, not the user, so it stays.
 
 ## Protecting log-in
 
@@ -108,7 +110,9 @@ not the user, so it stays.
 - When the email is unknown, still hash a dummy password, so the response time does
   not reveal which emails have accounts.
 - Brute-force limit, kept in Redis: about 5 failed log-ins per 15 minutes for the same
-  email and IP, then `429`. The exact numbers can be tuned in `config.py`.
+  email and IP, then `429`. When Redis is not configured
+  ([#82](https://github.com/Alex-Bancila/ConstantaE/issues/82)), fall back to an
+  in-memory counter. The exact numbers can be tuned in `config.py`.
 - Sign-up cannot hide that an email is taken (`409`). The same limit applies to it.
 - The CORS setting in `main.py` lists `Authorization` explicitly in `allow_headers`.
 
@@ -121,5 +125,9 @@ Left out on purpose. If one of these becomes a need, it gets its own issue.
 - **Log out everywhere**, and ending other sessions when the password changes. Easy to
   add later, because sessions are rows.
 - **Roles, social log-in, two-factor.**
-- **Saved-analyses endpoints.** The table is in #83, but the endpoints are not
-  designed yet. See the placeholder in [`api-contract.md`](api-contract.md).
+- **Saved-analyses field shapes.** The table is in
+  [#83](https://github.com/Alex-Bancila/ConstantaE/issues/83) and the `/me/analyses`
+  endpoints are in [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (listed in
+  [`api-contract.md`](api-contract.md)). Exact field shapes will be agreed by Thursday:
+  Filip builds the saved-pages list
+  ([#88](https://github.com/Alex-Bancila/ConstantaE/issues/88)) against them on Friday.

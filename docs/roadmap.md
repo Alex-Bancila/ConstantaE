@@ -7,7 +7,7 @@ replaces a fake or missing piece with the real one. Search for `TODO(<your name>
 **Demo goal:** on 1-2 real sites, open a product page, click the extension and get
 AI scores on the photos, the seller trust check and a cited legal report.
 Analysing a page needs no account. Optional sign-in is designed in
-[`accounts.md`](accounts.md) and built in issues #78, #83 and #87.
+[`accounts.md`](accounts.md) and built in issues #78, #79, #83, #84, #87 and #88.
 
 ## Lucas: AI & RAG
 

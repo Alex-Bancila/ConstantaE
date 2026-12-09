@@ -59,8 +59,10 @@ account: `/analyze` and `/analyze/{analysisId}` never read the token.
 
 > **Not in code yet.** These endpoints are agreed here first. The matching models in
 > `backend/app/schemas.py`, `extension/lib/types.ts` and `shared/` are added in
-> [#78](https://github.com/Alex-Bancila/ConstantaE/issues/78) (API) and
-> [#87](https://github.com/Alex-Bancila/ConstantaE/issues/87) (extension).
+> [#78](https://github.com/Alex-Bancila/ConstantaE/issues/78) (`/auth/*` and `GET /me`, David),
+> [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export` and `DELETE /me`, Marius),
+> [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (`/me/analyses`, David) and
+> [#87](https://github.com/Alex-Bancila/ConstantaE/issues/87) / [#88](https://github.com/Alex-Bancila/ConstantaE/issues/88) (extension, Filip).
 
 Errors keep FastAPI's shape: `{ "detail": ... }`.
 
@@ -120,16 +122,44 @@ Needs the token. Returns the signed-in user.
 
 Errors: `401`.
 
-### `DELETE /me`
+### `GET /me/export`
 
-Needs the token. Deletes the account, its sessions and its saved analyses. Returns
-`204` with no body.
+Built in [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (Marius). Needs the
+token. Returns all data stored for the signed-in account as JSON (never includes password
+hashes or session token hashes).
+
+**Response `200`: `AccountExport`**
+
+| Field           | Type                          | Meaning                                       |
+| --------------- | ----------------------------- | --------------------------------------------- |
+| `exportedAt`    | string                        | When the export was generated (ISO 8601, UTC) |
+| `user`          | `User`                        | `{ id, email, createdAt }`, same as `GET /me` |
+| `savedAnalyses` | `{ analysisId, createdAt }[]` | Analyses saved by this user, newest first     |
 
 Errors: `401`.
 
-### Planned: saved analyses
+### `DELETE /me`
 
-Not agreed yet. When the saved-analyses table
-([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)) is used, saving,
-listing and removing will be separate endpoints under `/me`, all needing the token.
-TODO(David): propose them in their own issue before building.
+Built in [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (Marius). Needs the
+token. Deletes the account, its sessions and its saved analyses. Returns `204` with no
+body.
+
+Errors: `401`.
+
+### Saved analyses ([#79](https://github.com/Alex-Bancila/ConstantaE/issues/79))
+
+Backed by the `saved_analyses` table
+([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)):
+
+- `POST /me/analyses` — saves an analysis by `analysisId`
+- `GET /me/analyses` — lists saved analyses newest first, with pagination
+- `GET /me/analyses/{id}` — returns one saved result without re-running the analysis
+- `DELETE /me/analyses/{id}` — removes it
+
+All of them need the token (`401` if missing or invalid), and another user's saved page
+returns `404`.
+
+Exact field shapes are tracked in
+[#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) and will be agreed by
+Thursday: Filip builds the saved-pages list
+([#88](https://github.com/Alex-Bancila/ConstantaE/issues/88)) against them on Friday.
