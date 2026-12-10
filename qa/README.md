@@ -89,6 +89,6 @@ the extension, then runs `flow.mjs` and `smoke.mjs` in headless Chromium. When i
 the screenshots and the server logs are uploaded as the `e2e-failure` artifact of the run.
 
 In mock mode every image gets a fixed fake score, so `flow.mjs` skips the
-`aiProbabilityRange` checks of `expected.json` when the scores are marked `[MOCK]`. The
-image count, the trust checks and the legal report are still compared. Run it against a
-backend with `AI_MODE=real` to check the ranges too.
+`aiProbabilityRange` check of `expected.json` for each score marked `[MOCK]`. Real scores
+are always checked, as are the image count, the trust checks and the legal report. Run it
+against a backend with `AI_MODE=real` to check the ranges too.
