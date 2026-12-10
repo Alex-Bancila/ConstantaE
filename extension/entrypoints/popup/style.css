@@ -52,6 +52,14 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .product-details > * { min-width: 0; overflow-wrap: anywhere; }
 .product-price { font-size: 20px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .product-seller { flex: 1; font-size: 12px; line-height: 18px; text-align: right; color: var(--secondary); }
+.partial-product-data { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--separator); }
+.partial-product-data h3 { font-size: 12px; font-weight: 600; }
+.extracted-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 8px; }
+.extracted-fields > div { min-width: 0; }
+.extracted-fields dt { color: var(--secondary); font-size: 11px; }
+.extracted-fields dd { overflow-wrap: anywhere; font-size: 12px; }
+.field-found { color: var(--ink); }
+.non-product-state { padding: 12px; border: 1px solid var(--control-outline); border-radius: 6px; background: var(--surface); }
 
 .button {
   display: flex;

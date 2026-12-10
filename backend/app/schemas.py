@@ -10,6 +10,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
+# Languages the backend writes user-facing text in (e.g. the photo summary and, later,
+# the legal report). "ro" is the team's default UI language.
+Language = Literal["ro", "en"]
+
 
 class ApiModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
@@ -38,6 +42,8 @@ class PageData(ApiModel):
     seller: Seller = Field(default_factory=Seller)
     legal_links: LegalLinks = Field(default_factory=LegalLinks)
     has_return_policy: bool = False
+    # Language for user-facing text the backend writes back (e.g. photoSummary).
+    language: Language = "ro"
 
 
 class ImageResult(ApiModel):
@@ -82,3 +88,6 @@ class AnalysisResponse(ApiModel):
     images: list[ImageResult] = Field(default_factory=list)
     trust: TrustReport | None = None
     legal: LegalReport | None = None
+    # One to three sentences explaining the photo verdict for the whole listing,
+    # built only from the image signals. None when there are no images to summarise.
+    photo_summary: str | None = None

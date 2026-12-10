@@ -112,3 +112,58 @@ describe('Badge rendering and non-blocking clicks', () => {
     assert.equal(badge.textContent, 'AI 12%');
   });
 });
+
+describe('Badge observer batching (issue 92)', () => {
+  function setup(html: string) {
+    const dom = new JSDOM(html, { url: 'https://example.com/product.html' });
+    const frames: Array<() => void> = [];
+    const win = dom.window as unknown as Window & typeof globalThis;
+    win.requestAnimationFrame = ((cb: () => void) => frames.push(cb)) as typeof win.requestAnimationFrame;
+    globalThis.window = win;
+    globalThis.document = dom.window.document;
+    globalThis.MutationObserver = dom.window.MutationObserver;
+    return { dom, frames };
+  }
+
+  test('a burst of DOM changes schedules one requestAnimationFrame', async () => {
+    const { frames } = setup('<!doctype html><html><body><div id="c"></div></body></html>');
+    drawBadges([{ url: 'https://example.com/a.jpg', aiProbability: 0.5, signals: [] }]);
+
+    for (let i = 0; i < 5; i++) {
+      const img = document.createElement('img');
+      img.src = 'https://example.com/other' + i + '.jpg';
+      document.getElementById('c')!.appendChild(img);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(frames.length, 1);
+
+    const img = document.createElement('img');
+    img.src = 'https://example.com/a.jpg';
+    document.getElementById('c')!.appendChild(img);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(frames.length, 1, 'still waiting for the pending frame');
+
+    frames[0]!();
+    assert.equal(document.getElementById('constantae-badges')!.shadowRoot!.children.length, 1);
+  });
+
+  test('class and style changes do not trigger work', async () => {
+    const { frames } = setup('<!doctype html><html><body><div id="c" class="a"></div></body></html>');
+    drawBadges([{ url: 'https://example.com/a.jpg', aiProbability: 0.5, signals: [] }]);
+
+    const el = document.getElementById('c')!;
+    el.className = 'b';
+    el.style.color = 'red';
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(frames.length, 0);
+  });
+
+  test('a src change on an image triggers work', async () => {
+    const { frames } = setup('<!doctype html><html><body><img id="i" src="https://example.com/x.jpg"></body></html>');
+    drawBadges([{ url: 'https://example.com/a.jpg', aiProbability: 0.5, signals: [] }]);
+
+    document.getElementById('i')!.setAttribute('src', 'https://example.com/a.jpg');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(frames.length, 1);
+  });
+});

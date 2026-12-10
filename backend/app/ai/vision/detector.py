@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,15 +47,22 @@ EXIF_MAKE = 0x010F
 EXIF_MODEL = 0x0110
 EXIF_SOFTWARE = 0x0131
 
-# C2PA JUMBF box / XMP markers inside raw image bytes.
+# C2PA JUMBF box / XMP markers inside raw image bytes. These are matched as plain
+# substrings, so each must be specific enough not to appear in ordinary image text
+# (e.g. a JPEG comment). The JUMBF box type "jumb" is handled separately in
+# _has_c2pa_credentials because the bare 4 bytes also occur in words like "jumbo".
 C2PA_MARKERS: tuple[bytes, ...] = (
     b"urn:c2pa:",
     b"c2pa.claim",
     b"c2pa.assertions",
     b"c2pa.signature",
     b"dcterms:provenance",
-    b"jumb",
 )
+
+# A real JUMBF superbox is a 4-byte big-endian length, the box type "jumb", and then a
+# "jumd" description box. Requiring "jumb" to be immediately followed by "jumd" avoids
+# matching the text "jumb" inside a JPEG comment or other ASCII payload.
+JUMBF_SUPERBOX = re.compile(rb"jumb.{0,8}?jumd", re.DOTALL)
 
 # C2PA digitalSourceType URIs and action strings that specifically indicate AI generation.
 C2PA_AI_MARKERS: tuple[bytes, ...] = (
@@ -172,19 +180,26 @@ def _clean_exif_text(value: object) -> str:
 def _has_c2pa_credentials(raw_bytes: bytes) -> tuple[bool, bool]:
     """Return (has_c2pa_manifest, c2pa_indicates_ai)."""
     lower_bytes = raw_bytes.lower()
-    has_c2pa = any(marker.lower() in lower_bytes for marker in C2PA_MARKERS)
+    has_c2pa = any(marker.lower() in lower_bytes for marker in C2PA_MARKERS) or bool(
+        JUMBF_SUPERBOX.search(lower_bytes)
+    )
     if not has_c2pa:
         return False, False
-    indicates_ai = any(marker.lower() in lower_bytes for marker in C2PA_AI_MARKERS) or any(
-        kw.encode("utf-8") in lower_bytes for kw in AI_SOFTWARE_KEYWORDS
-    )
+    # Only the C2PA AI markers prove AI generation. A keyword such as "openai" or
+    # "firefly" could appear anywhere in the bytes (filename, comment, unrelated
+    # metadata) and must not, on its own, turn a real photo's credentials into AI proof.
+    indicates_ai = any(marker.lower() in lower_bytes for marker in C2PA_AI_MARKERS)
     return True, indicates_ai
 
 
 def _match_ai_software(software: str) -> str | None:
     lowered = software.lower()
     for keyword in AI_SOFTWARE_KEYWORDS:
-        if keyword in lowered:
+        # Match whole words only, so "imagen" does not match inside "Imagenomic".
+        # \b is anchored to the alphanumeric edges of the keyword, which works for
+        # multi-word and hyphenated names like "stable diffusion" and "dall-e".
+        pattern = rf"\b{re.escape(keyword)}\b"
+        if re.search(pattern, lowered):
             return keyword
     return None
 
@@ -198,9 +213,12 @@ def _inspect_metadata(raw_bytes: bytes, image: Image.Image) -> MetadataFindings:
     if has_c2pa:
         if c2pa_ai:
             findings.signals.append("C2PA content credentials indicate AI generation")
+            # Content Credentials are proof of AI only when they carry an AI marker.
+            # A real camera photo can also carry Content Credentials, so plain C2PA
+            # presence must not force the AI probability up.
+            findings.ai_proof = True
         else:
             findings.signals.append("C2PA content credentials present")
-        findings.ai_proof = True
 
     # 2. EXIF Software & Camera Make/Model check
     exif = image.getexif()

@@ -170,6 +170,16 @@ for (const page of pagesToTest) {
 
       await shop.bringToFront();
       await shop.screenshot({ path: path.join(screenshots, `${page.id}-page.png`) });
+    } catch (error) {
+      // Keep what the popup and the shop page showed when the test failed. CI uploads
+      // the screenshots folder when a run fails.
+      await popup
+        .screenshot({ path: path.join(screenshots, `${page.id}-FAILED-popup.png`), fullPage: true })
+        .catch(() => undefined);
+      await shop
+        .screenshot({ path: path.join(screenshots, `${page.id}-FAILED-page.png`) })
+        .catch(() => undefined);
+      throw error;
     } finally {
       await popup.close();
       await shop.close();
