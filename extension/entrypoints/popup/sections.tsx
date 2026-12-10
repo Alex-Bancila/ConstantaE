@@ -1,7 +1,9 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { formatImageCount, formatNumber, t } from '@/lib/i18n';
+import { legalReportAdapter } from '@/lib/legal-contract';
+import { appliesToSeller, legalSourceUrl, normalizeLegalView, type CitedClaim, type LegalView } from '@/lib/legal-view';
 import { aiRisk, percent } from '@/lib/risk';
-import type { AnalysisResponse, ImageResult, LegalReport, TrustReport } from '@/lib/types';
+import type { AnalysisResponse, Citation, ImageResult, LegalReport, TrustReport } from '@/lib/types';
 
 type IconName = 'shield' | 'image' | 'check' | 'warning' | 'scale' | 'arrow' | 'refresh' | 'loader' | 'scan';
 
@@ -31,13 +33,7 @@ function scoreColor(score: number) {
 }
 
 function citationUrl(link: unknown): string | null {
-  if (typeof link !== 'string') return null;
-  try {
-    const parsed = new URL(link);
-    return parsed.protocol === 'https:' ? parsed.href : null;
-  } catch {
-    return null;
-  }
+  return legalSourceUrl(link);
 }
 
 export function ImagesSection({ images }: { images: ImageResult[] }) {
@@ -103,29 +99,98 @@ export function TrustSection({ trust }: { trust: TrustReport | null }) {
   );
 }
 
-export function LegalSection({ legal }: { legal: LegalReport | null }) {
+export function LegalSection({ legal, trust }: { legal: LegalReport | null; trust?: TrustReport | null }) {
+  let details: LegalView | null = null;
+  let invalidDetails = false;
+  if (legal && legalReportAdapter) {
+    try { details = normalizeLegalView(legalReportAdapter.decode(legal)); invalidDetails = details === null; }
+    catch { invalidDetails = true; }
+  }
+  const legacy = legal && typeof legal.summary === 'string' && Array.isArray(legal.citations);
   return (
     <section className="report-section" aria-labelledby="legal-heading">
       <h3 className="section-title" id="legal-heading">{t('legalReport')}</h3>
-      {!legal ? <p className="muted">{t('noLegalReport')}</p> : (
+      {details ? <StructuredLegalReport details={details} trust={trust}/> : !legacy ? <p className="muted">{t('noLegalReport')}</p> : (
         <>
           <p>{legal.summary}</p>
-          <div className="citations space-y-4">
-            {legal.citations.length === 0 ? <p className="muted">{t('noCitations')}</p> : legal.citations.map((citation, index) => {
-              const link = citationUrl(citation.link);
-              return (
-                <div key={`${citation.law}-${citation.article}-${index}`} className="citation">
-                  <p className="citation-heading">{citation.law}{' '}<span className="citation-article">{citation.article}</span></p>
-                  <p className="citation-text">{citation.text}</p>
-                  {link && <a className="citation-link inline-flex items-center gap-2" href={link} target="_blank" rel="noopener noreferrer">{t('openLegislation')} <Icon name="arrow" size={14}/></a>}
-                </div>
-              );
-            })}
-          </div>
+          <LegalCitations citations={legal.citations}/>
+          <p className="legal-note">{t(invalidDetails ? 'legalIncomplete' : 'legalLegacyNotice')}</p>
+          <p className="legal-note">{t('legalSellerUnknown')}</p>
+          <TermsAssessment terms={{ status: 'unknown', clauses: [], incomplete: false }} sellerKind="unknown"/>
         </>
       )}
     </section>
   );
+}
+
+function LegalCitations({ citations }: { citations: Citation[] }) {
+  const readable = citations.filter((citation) => citation && typeof citation.law === 'string'
+    && typeof citation.article === 'string' && typeof citation.text === 'string');
+  return <div className="citations space-y-4">
+    {!readable.length ? <p className="muted">{t('noCitations')}</p> : readable.map((citation, index) => {
+      const link = citationUrl(citation.link);
+      return <div key={`${citation.law}-${citation.article}-${index}`} className="citation">
+        <p className="citation-heading">{citation.law}{' '}<span className="citation-article">{citation.article}</span></p>
+        <p className="citation-text">{citation.text}</p>
+        {link && <a className="citation-link inline-flex items-center gap-2" href={link} target="_blank" rel="noopener noreferrer"
+          aria-label={t('legalCitationLabel', [citation.law, citation.article])}>{t('openLegislation')} <Icon name="arrow" size={14}/></a>}
+      </div>;
+    })}
+  </div>;
+}
+
+function LegalClaim({ claim }: { claim: CitedClaim }) {
+  return <article className="legal-claim"><p>{claim.text}</p><LegalCitations citations={claim.citations}/></article>;
+}
+
+function StructuredLegalReport({ details, trust }: { details: LegalView; trust?: TrustReport | null }) {
+  const topics = [
+    { id: 'withdrawal', label: t('legalWithdrawal') },
+    { id: 'guarantee', label: t('legalGuarantee') },
+    { id: 'complaints', label: t('legalComplaints') },
+  ] as const;
+  const failedChecks = new Set((Array.isArray(trust?.checks) ? trust.checks : []).filter((check) => check.passed === false).map((check) => check.id));
+  const warnings = details.warnings.filter((warning) => appliesToSeller(warning, details.sellerKind) && failedChecks.has(warning.checkId));
+  return <div className="legal-details">
+    {details.sellerKind === 'private' && <p className="legal-context" role="note">{t('legalPrivateSeller')}</p>}
+    {details.sellerKind === 'unknown' && <p className="legal-context" role="note">{t('legalSellerUnknown')}</p>}
+    {details.incomplete && <p className="legal-note" role="status">{t('legalIncomplete')}</p>}
+    <section className="legal-rights" aria-labelledby="legal-rights-heading">
+      <h4 id="legal-rights-heading">{t('legalRightsTitle')}</h4>
+      {topics.map((topic) => {
+        const claims = details.rights[topic.id].filter((claim) => appliesToSeller(claim, details.sellerKind));
+        return <section className="legal-topic" key={topic.id} aria-labelledby={`legal-${topic.id}-heading`}>
+          <h5 id={`legal-${topic.id}-heading`}>{topic.label}</h5>
+          {!claims.length ? <p className="muted">{t('legalNoCitedAssessment')}</p>
+            : claims.map((claim, index) => <LegalClaim key={index} claim={claim}/>)}
+        </section>;
+      })}
+    </section>
+    <section className="legal-warnings" aria-labelledby="legal-warnings-heading">
+      <h4 id="legal-warnings-heading">{t('legalWarningsTitle')}</h4>
+      {!warnings.length ? <p className="muted">{t('legalNoCitedWarnings')}</p>
+        : warnings.map((warning, index) => <LegalClaim key={index} claim={warning}/>)}
+    </section>
+    <TermsAssessment terms={details.terms} sellerKind={details.sellerKind}/>
+  </div>;
+}
+
+function TermsAssessment({ terms, sellerKind }: { terms: LegalView['terms']; sellerKind: LegalView['sellerKind'] }) {
+  const clauses = terms.clauses.filter((clause) => appliesToSeller(clause, sellerKind));
+  const incomplete = terms.incomplete || (terms.clauses.length > 0 && clauses.length === 0);
+  const state = terms.status === 'unreadable' ? 'legalTermsUnreadable' : terms.status === 'check-unavailable' ? 'legalCheckUnavailable'
+    : terms.status !== 'checked' ? 'legalTermsUnknown' : incomplete ? 'legalTermsIncomplete'
+      : clauses.length ? 'legalFlaggedIntro' : 'legalNoFlaggedClauses';
+  return <section className="legal-terms" aria-labelledby="legal-terms-heading">
+    <h4 id="legal-terms-heading">{t('legalTermsTitle')}</h4>
+    <p className="legal-note" role="status">{t(state)}</p>
+    {terms.status === 'checked' && clauses.map((clause, index) => <article className="legal-flag" key={index}>
+      <p className="legal-quote-label">{t('legalQuotedClause')}</p>
+      <blockquote className="legal-clause-quote"><p>{clause.quote}</p></blockquote>
+      <p className="legal-explanation">{clause.explanation}</p>
+      <LegalCitations citations={clause.citations}/>
+    </article>)}
+  </section>;
 }
 
 const resultTabs = [
@@ -195,7 +260,7 @@ export function AnalysisResults({ analysis }: { analysis: AnalysisResponse }) {
         <TrustSection trust={analysis.trust}/>
       </div>
       <div className="result-panel" role="tabpanel" id="result-panel-legal" aria-labelledby="result-tab-legal" tabIndex={0} hidden={activeTab !== 'legal'}>
-        <LegalSection legal={analysis.legal}/>
+        <LegalSection legal={analysis.legal} trust={analysis.trust}/>
       </div>
     </section>
   );
