@@ -15,6 +15,7 @@
   ],
   "trust": {
     "score": 40,
+    "notices": [],
     "checks": [
       { "id": "https", "passed": true, "message": "The site uses HTTPS." },
       { "id": "cui_valid", "passed": false, "message": "No company registration number (CUI) was found on the page." },

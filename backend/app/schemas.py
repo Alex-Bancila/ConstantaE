@@ -5,6 +5,7 @@ JSON uses camelCase (aiProbability); Python uses snake_case (ai_probability).
 """
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -29,6 +30,7 @@ class PageData(ApiModel):
 
     url: str
     site: str | None = None
+    seller_type: Literal["shop", "business", "private"] | None = None
     title: str | None = None
     price: float | None = None
     currency: str | None = None
@@ -53,6 +55,7 @@ class TrustCheck(ApiModel):
 class TrustReport(ApiModel):
     score: int = Field(ge=0, le=100)
     checks: list[TrustCheck]
+    notices: list[str] = Field(default_factory=list)
 
 
 class Citation(ApiModel):

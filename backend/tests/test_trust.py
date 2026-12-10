@@ -28,6 +28,43 @@ def test_score_is_share_of_passed_checks():
     assert run_trust_checks(PageData(url="http://shop.ro")).score == 0
 
 
+def test_unknown_seller_type_keeps_existing_checks():
+    report = run_trust_checks(PageData(url="http://shop.ro"))
+
+    assert {check.id for check in report.checks} >= {
+        "https",
+        "cui_valid",
+        "anpc_link",
+        "sol_link",
+        "return_policy",
+    }
+    assert report.notices == []
+
+
+@pytest.mark.parametrize("seller_type", ["shop", "business"])
+def test_shop_and_business_sellers_get_business_checks(seller_type):
+    report = run_trust_checks(PageData(url="https://shop.ro", seller_type=seller_type))
+
+    assert {check.id for check in report.checks} >= {
+        "https",
+        "cui_valid",
+        "anpc_link",
+        "sol_link",
+        "return_policy",
+    }
+    assert report.notices == []
+
+
+def test_private_seller_skips_consumer_protection_checks_and_explains_why():
+    report = run_trust_checks(PageData(url="https://marketplace.ro", seller_type="private"))
+
+    assert {check.id for check in report.checks} == {"https"}
+    assert report.score == 100
+    assert report.notices == [
+        "Consumer protection law does not apply to sales between private individuals."
+    ]
+
+
 VALID_CUIS = ["14399840", "RO14399840", "ro14399840", "RO 14399840", " 18189442 ", "12345674"]
 WRONG_CHECK_DIGIT_CUIS = ["14399841", "RO14399841", "12345678", "RO12345678"]
 ARABIC_INDIC_DIGITS = "\u0661\u0664\u0663\u0669\u0669\u0668\u0664\u0660"  # "14399840", non-ASCII

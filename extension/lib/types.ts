@@ -15,6 +15,7 @@ export interface LegalLinks {
 export interface PageData {
   url: string;
   site: string | null;
+  sellerType: 'shop' | 'business' | 'private' | null;
   title: string | null;
   price: number | null;
   currency: string | null;
@@ -41,6 +42,7 @@ export interface TrustReport {
   /** 0-100, higher is more trustworthy. */
   score: number;
   checks: TrustCheck[];
+  notices: string[];
 }
 
 export interface Citation {

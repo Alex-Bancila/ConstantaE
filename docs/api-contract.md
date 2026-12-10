@@ -17,6 +17,7 @@ Starts an analysis of one product page.
 |---|---|---|
 | `url` | string | Page address |
 | `site` | string \| null | `"olx"`, `"emag"` or the host name |
+| `sellerType` | `"shop"` \| `"business"` \| `"private"` \| null | Seller classification; null means unknown and preserves the existing checks |
 | `title` | string \| null | Product title |
 | `price` | number \| null | Price |
 | `currency` | string \| null | e.g. `"RON"` |
@@ -34,10 +35,14 @@ Starts an analysis of one product page.
 | `analysisId` | string | Use it with `GET /analyze/{analysisId}` |
 | `status` | `"pending"` \| `"done"` \| `"failed"` | See below |
 | `images[]` | `{ url, aiProbability, signals[] }` | `aiProbability`: 0 = real photo, 1 = AI-generated. `signals`: why |
-| `trust` | `{ score, checks[] }` \| null | `score` 0-100, higher is better. Each check: `{ id, passed, message }` |
+| `trust` | `{ score, checks[], notices[] }` \| null | `score` 0-100, higher is better. Checks affect the score; notices are informational |
 | `legal` | `{ summary, citations[] }` \| null | Each citation: `{ law, article, text, link }` |
 
 ## `GET /analyze/{analysisId}`
+
+For `sellerType: "private"`, CUI/ANAF, ANPC, SOL and return-policy checks are omitted from
+the trust report and score. For `null`, `"shop"` and `"business"`, the existing check
+behaviour is retained.
 
 Returns the same `AnalysisResponse`, or `404` if the id is unknown.
 

@@ -72,6 +72,7 @@ export function extractPage(doc: Document, url: string): PageData {
   return {
     url,
     site,
+    sellerType: null,
     title,
     price,
     currency,

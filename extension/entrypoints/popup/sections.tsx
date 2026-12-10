@@ -89,6 +89,7 @@ export function TrustSection({ trust }: { trust: TrustReport | null }) {
       {!trust ? <p className="muted">{t('noTrustAssessment')}</p> : (
         <>
           <p className="trust-description">{t('trustDisclaimer')}</p>
+          {trust.notices.map((notice, index) => <p className="muted" key={`notice-${index}`}>{notice}</p>)}
           <div className="space-y-3">
             {trust.checks.length === 0 ? <p className="muted">{t('noTrustChecks')}</p> : trust.checks.map((check) => (
               <div key={check.id} className="flex items-start gap-2">

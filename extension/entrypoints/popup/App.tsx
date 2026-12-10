@@ -145,6 +145,7 @@ function validatePage(page: PageData): void {
   if (!page || typeof page.url !== 'string' || !page.url.trim()
     || !page.seller || !page.legalLinks
     || ![page.site, page.title, page.currency, page.seller.name, page.seller.cui].every((value) => value === null || typeof value === 'string')
+    || ![null, 'shop', 'business', 'private'].includes(page.sellerType)
     || (page.price !== null && !Number.isFinite(page.price))
     || !Array.isArray(page.images) || page.images.some((image) => typeof image !== 'string')
     || typeof page.legalLinks.anpc !== 'boolean' || typeof page.legalLinks.sol !== 'boolean'
@@ -160,7 +161,7 @@ function validateAnalysis(data: AnalysisResponse): void {
       !image || typeof image.url !== 'string' || !Number.isFinite(image.aiProbability)
       || !Array.isArray(image.signals) || image.signals.some((signal) => typeof signal !== 'string')
     ))
-    || (data.trust !== null && (!data.trust || !Number.isFinite(data.trust.score) || !Array.isArray(data.trust.checks)
+    || (data.trust !== null && (!data.trust || !Number.isFinite(data.trust.score) || !Array.isArray(data.trust.checks) || !Array.isArray(data.trust.notices)
       || data.trust.checks.some((check) => (
         !check || typeof check.id !== 'string' || typeof check.passed !== 'boolean' || typeof check.message !== 'string'
       ))))
