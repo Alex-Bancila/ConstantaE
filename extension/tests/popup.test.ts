@@ -72,7 +72,9 @@ function harness(settings: Partial<Options> = {}) {
         return { ok: true, data: undefined };
       },
     },
-    runtime: { sendMessage: async (message: Message) => {
+    runtime: { id: 'test-extension', getURL: (file: string) => 'chrome-extension://test-extension' + file,
+      onMessage: { addListener() {}, removeListener() {} },
+      sendMessage: async (message: Message) => {
       // Other popup features can restore their state independently of analysis.
       if (!['ANALYZE', 'GET_ANALYSIS'].includes(message.type)) return { ok: true, data: null };
       messages.push(message);
@@ -174,6 +176,37 @@ test('a complete product is analysed automatically with unchanged messages, data
     assert.equal(ui.doc.querySelector('.extracted-fields'), null);
     assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
     assert.equal(ui.doc.querySelector('.non-product-state'), null);
+  } finally { await ui.close(); }
+});
+
+test('popup layout keeps account, product, overview, tabs, Save analysis and disclaimer in order', async () => {
+  const h = harness();
+  const ui = await mount(h);
+  try {
+    const header = ui.doc.querySelector('.popup-header')!;
+    const account = ui.doc.querySelector('.account-panel')!;
+    const main = ui.doc.querySelector('.popup-main')!;
+    const product = ui.doc.querySelector('.product-summary')!;
+    const results = ui.doc.querySelector('.analysis-results')!;
+    const save = ui.doc.querySelector('.save-analysis')!;
+    const footer = ui.doc.querySelector('.popup-footer')!;
+    assert.equal(header.querySelector('h1')!.textContent, 'ConstantaE');
+    assert.equal(header.querySelector('.header-caption')!.textContent, h.text('productReview'));
+    assert.equal(header.nextElementSibling, account);
+    assert.equal(account.nextElementSibling, main);
+    assert.equal(main.firstElementChild?.classList.contains('listing-toolbar'), true);
+    assert.equal(main.firstElementChild?.nextElementSibling, product);
+    assert.ok(product.compareDocumentPosition(results) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(results.firstElementChild?.classList.contains('overview-heading'), true);
+    assert.ok(results.querySelector('.overview-heading [role="status"]'));
+    assert.equal(results.querySelector('.overview-metrics')!.nextElementSibling, results.querySelector('[role="tablist"]'));
+    const panels = results.querySelectorAll('[role="tabpanel"]');
+    assert.equal(panels.length, 3);
+    assert.ok(panels[2]!.compareDocumentPosition(save) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(results.nextElementSibling, save);
+    assert.equal(save.nextElementSibling, footer);
+    assert.equal(main.lastElementChild, footer);
+    assert.equal(ui.doc.querySelector('.popup-shell')!.lastElementChild, main);
   } finally { await ui.close(); }
 });
 
@@ -365,6 +398,7 @@ test('Demo/Live changes ignore late extraction results and preserve the developm
     await ui.click('runDemoAnalysis');
     await ui.advance(900);
     assert.ok(ui.doc.querySelector('.analysis-results'));
+    assert.equal(ui.doc.querySelector<HTMLButtonElement>('.save-analysis button')!.disabled, true);
     await ui.mode('live');
     let finish!: (value: Reply<PageData>) => void;
     h.options.extract = () => new Promise((resolve) => { finish = resolve; });

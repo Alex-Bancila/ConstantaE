@@ -3,7 +3,9 @@ import { validateAuthCredentials } from './auth-validation';
 import { t } from './i18n';
 import { AuthError } from './messages';
 import { mockAnalysis } from './mock';
-import type { AccountUser, AnalysisResponse, AuthCredentials, PageData } from './types';
+import { savedPagesContract } from './saved-pages-contract';
+import { savedDetail, savedList, validSavedId, type SavedPageDetail, type SavedPagesPage } from './saved-pages';
+import type { AccountUser, AnalysisResponse, AuthCredentials, AuthErrorCode, PageData } from './types';
 
 export const API_URL = import.meta.env.WXT_API_URL ?? 'http://localhost:8000';
 const USE_MOCK = import.meta.env.WXT_USE_MOCK === 'true';
@@ -76,7 +78,8 @@ function accountUser(data: unknown): AccountUser {
     ...(typeof user.createdAt === 'string' ? { createdAt: user.createdAt } : {}) };
 }
 
-async function authRequest(path: string, init: RequestInit, token?: string): Promise<unknown> {
+async function authRequest(path: string, init: RequestInit, token?: string,
+  options: { ignoreBody?: boolean; errors?: Partial<Record<number, AuthErrorCode>> } = {}): Promise<unknown> {
   let url: URL;
   try {
     url = new URL(API_URL);
@@ -104,12 +107,14 @@ async function authRequest(path: string, init: RequestInit, token?: string): Pro
         throw new AuthError('authSessionExpired');
       }
       if (response.status === 401) throw new AuthError('authInvalidCredentials');
+      const code = options.errors?.[response.status];
+      if (code) throw new AuthError(code);
       if (response.status === 409) throw new AuthError('authEmailTaken');
       if (response.status === 422) throw new AuthError('authInvalidInput');
       if (response.status === 429) throw new AuthError('authRateLimited');
       throw new AuthError('authServerError');
     }
-    if (response.status === 204) return null;
+    if (response.status === 204 || options.ignoreBody) return null;
     try {
       return await response.json();
     } catch {
@@ -167,5 +172,57 @@ export async function logOut(): Promise<null> {
     // Server revocation is best effort; local cleanup determines logout success.
   }
   await clearSession();
+  return null;
+}
+
+async function savedPagesToken(): Promise<string> {
+  const token = await savedToken();
+  if (!token) throw new AuthError('savedSignInRequired');
+  return token;
+}
+
+function checkedId(id: string): string {
+  if (!validSavedId(id)) throw new AuthError('savedInvalidRequest');
+  return encodeURIComponent(id);
+}
+
+export async function saveAnalysis(analysisId: string): Promise<null> {
+  checkedId(analysisId);
+  const token = await savedPagesToken();
+  // By-analysisId is agreed; confirm this minimal JSON payload with David in #79.
+  await authRequest('/me/analyses', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ analysisId }) }, token,
+  { ignoreBody: true, errors: { 404: 'savedUnavailable', 409: 'savedConflict', 422: 'savedInvalidRequest' } });
+  return null;
+}
+
+export async function listSavedAnalyses(cursor: string | null): Promise<SavedPagesPage> {
+  const token = await savedPagesToken();
+  if (!(cursor === null || (typeof cursor === 'string' && Boolean(cursor) && cursor.length <= 2048))) {
+    throw new AuthError('savedInvalidRequest');
+  }
+  if (!savedPagesContract) throw new AuthError('savedUnavailable');
+  const query = new URLSearchParams(savedPagesContract.listParams(cursor)).toString();
+  const payload = await authRequest(`/me/analyses${query ? `?${query}` : ''}`, { method: 'GET' }, token,
+    { errors: { 404: 'savedUnavailable', 422: 'savedInvalidRequest' } });
+  return savedList(savedPagesContract.decodeList(payload));
+}
+
+export async function getSavedAnalysis(id: string): Promise<SavedPageDetail> {
+  const encoded = checkedId(id);
+  const token = await savedPagesToken();
+  if (!savedPagesContract) throw new AuthError('savedUnavailable');
+  const payload = await authRequest(`/me/analyses/${encoded}`, { method: 'GET' }, token,
+    { errors: { 404: 'savedNotFound' } });
+  const detail = savedDetail(savedPagesContract.decodeDetail(payload));
+  if (detail.entry.id !== id) throw new AuthError('savedInvalidResponse');
+  return detail;
+}
+
+export async function deleteSavedAnalysis(id: string): Promise<null> {
+  const encoded = checkedId(id);
+  const token = await savedPagesToken();
+  await authRequest(`/me/analyses/${encoded}`, { method: 'DELETE' }, token,
+    { ignoreBody: true, errors: { 404: 'savedNotFound' } });
   return null;
 }

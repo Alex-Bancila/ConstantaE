@@ -92,4 +92,6 @@ export type AuthErrorCode =
   | 'authEmailTaken' | 'authInvalidInput' | 'authRateLimited'
   | 'authNetworkError' | 'authServerError' | 'authInvalidResponse'
   | 'authSessionExpired' | 'authSecureConnectionRequired'
-  | 'authStorageError' | 'authRequestNotAllowed';
+  | 'authStorageError' | 'authRequestNotAllowed'
+  | 'savedSignInRequired' | 'savedUnavailable' | 'savedNotFound'
+  | 'savedInvalidResponse' | 'savedInvalidRequest' | 'savedConflict';

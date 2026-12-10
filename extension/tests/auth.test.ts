@@ -33,7 +33,8 @@ function harness(options: {
   const messages: Array<{ type: string }> = [];
   let storageReads = 0;
   let accessLevel = '';
-  let listener: (message: unknown, sender: unknown, respond: (value: unknown) => void) => boolean;
+  type Listener = (message: unknown, sender: unknown, respond: (value: unknown) => void) => boolean | void;
+  const listeners = new Set<Listener>();
   const sender = { id: 'test-extension', url: 'chrome-extension://test-extension/popup.html' };
   const catalog = catalogs[locale];
   function text(key: string, substitutions?: string | string[]) {
@@ -47,7 +48,9 @@ function harness(options: {
   async function send(message: { type: string; [key: string]: unknown }, from = sender) {
     messages.push(message);
     return new Promise<any>((resolve) => {
-      if (!listener(message, from, resolve)) resolve(undefined);
+      let pending = false;
+      for (const listener of listeners) pending = listener(message, from, resolve) === true || pending;
+      if (!pending) resolve(undefined);
     });
   }
   const browser = {
@@ -55,7 +58,7 @@ function harness(options: {
     runtime: {
       id: sender.id,
       getURL: (file: string) => 'chrome-extension://test-extension/' + file.replace(/^\//, ''),
-      onMessage: { addListener: (fn: typeof listener) => { listener = fn; } },
+      onMessage: { addListener: (fn: Listener) => listeners.add(fn), removeListener: (fn: Listener) => listeners.delete(fn) },
       sendMessage: send,
     },
     storage: { local: {
@@ -81,6 +84,9 @@ function harness(options: {
       },
     },
   };
+  const workerBrowser = { ...browser, runtime: { ...browser.runtime,
+    sendMessage: (message: { type: string }) => send(message, { ...sender, url: 'chrome-extension://test-extension/background.js' }),
+  } };
   const cache = new Map<string, { exports: any }>();
   function load(file: string): any {
     const full = path.resolve(root, file);
@@ -104,13 +110,13 @@ function harness(options: {
       return load(next);
     };
     vm.runInNewContext(code, {
-      module: mod, exports: mod.exports, require: localRequire, browser,
+      module: mod, exports: mod.exports, require: localRequire, browser: workerBrowser,
       defineBackground: (fn: () => void) => fn,
       fetch: async (url: string, init?: RequestInit) => {
         requests.push({ url, init });
         return options.fetch ? options.fetch(url, init) : response(authResponse);
       },
-      Headers, Response, AbortController, URL, Error, setTimeout, clearTimeout,
+      Headers, Response, AbortController, URL, URLSearchParams, Error, setTimeout, clearTimeout,
     }, { filename: full });
     return mod.exports;
   }
@@ -266,7 +272,7 @@ test('invalid input and malformed auth responses never create a saved session', 
   assert.equal(h.stored.sessionToken, undefined);
 });
 
-test('only popup messages can manage accounts; content scripts receive no session information', async () => {
+test('only trusted extension pages can manage accounts; content scripts receive no session information', async () => {
   const h = harness({ token: 'saved-session' });
   for (const from of [
     { ...h.sender, url: 'https://www.emag.ro/product' },
@@ -452,16 +458,20 @@ for (const failure of ['network', 401, 'storage'] as const) {
   });
 }
 
-test('the account panel follows the product summary and analysis results', async () => {
+test('the compact account card follows the header and precedes product analysis', async () => {
   const h = harness({ fetch: async () => response(json('../shared/mock-analysis.json')) });
   const ui = await mount(h, true);
   try {
     const account = ui.doc.querySelector('.account-panel')!;
+    assert.ok(account.classList.contains('account-panel-compact'));
+    assert.equal(ui.doc.querySelector('.popup-header')!.nextElementSibling, account);
+    assert.equal(account.nextElementSibling, ui.doc.querySelector('.popup-main'));
     for (const selector of ['.product-summary', '.analysis-results']) {
       const section = ui.doc.querySelector(selector)!;
-      assert.ok(section.compareDocumentPosition(account) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
+      assert.ok(account.compareDocumentPosition(section) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
     }
-    assert.equal(account.nextElementSibling?.className, 'popup-footer');
+    assert.ok(account.contains(ui.doc.querySelector('.saved-pages-button')));
+    assert.equal(ui.doc.querySelector('.popup-main')!.lastElementChild?.className, 'popup-footer');
   } finally { await ui.close(); }
 });
 
