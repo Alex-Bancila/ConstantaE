@@ -113,7 +113,7 @@ export function LegalSection({ legal, trust }: { legal: LegalReport | null; trus
       {details ? <StructuredLegalReport details={details} trust={trust}/> : !legacy ? <p className="muted">{t('noLegalReport')}</p> : (
         <>
           <p>{legal.summary}</p>
-          <LegalCitations citations={legal.citations}/>
+          <LegalCitations citations={legal.citations} descriptiveLabels={false}/>
           <p className="legal-note">{t(invalidDetails ? 'legalIncomplete' : 'legalLegacyNotice')}</p>
           <p className="legal-note">{t('legalSellerUnknown')}</p>
           <TermsAssessment terms={{ status: 'unknown', clauses: [], incomplete: false }} sellerKind="unknown"/>
@@ -123,7 +123,7 @@ export function LegalSection({ legal, trust }: { legal: LegalReport | null; trus
   );
 }
 
-function LegalCitations({ citations }: { citations: Citation[] }) {
+function LegalCitations({ citations, descriptiveLabels = true }: { citations: Citation[]; descriptiveLabels?: boolean }) {
   const readable = citations.filter((citation) => citation && typeof citation.law === 'string'
     && typeof citation.article === 'string' && typeof citation.text === 'string');
   return <div className="citations space-y-4">
@@ -133,7 +133,7 @@ function LegalCitations({ citations }: { citations: Citation[] }) {
         <p className="citation-heading">{citation.law}{' '}<span className="citation-article">{citation.article}</span></p>
         <p className="citation-text">{citation.text}</p>
         {link && <a className="citation-link inline-flex items-center gap-2" href={link} target="_blank" rel="noopener noreferrer"
-          aria-label={t('legalCitationLabel', [citation.law, citation.article])}>{t('openLegislation')} <Icon name="arrow" size={14}/></a>}
+          aria-label={descriptiveLabels ? t('legalCitationLabel', [citation.law, citation.article]) : undefined}>{t('openLegislation')} <Icon name="arrow" size={14}/></a>}
       </div>;
     })}
   </div>;

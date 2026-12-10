@@ -343,6 +343,45 @@ test('all supplied text is rendered literally, including quotations, explanation
   } finally { await ui.close(); }
 });
 
+for (const language of ['ro-RO', 'en-GB']) {
+  test(`legacy citation link names remain the localized visible text: ${language}`, async () => {
+    const h = harness({ language }); const ui = await mount(h);
+    try {
+      const links = [...ui.doc.querySelectorAll('.citation-link')];
+      assert.equal(links.length, analysis().legal.citations.length);
+      for (const link of links) {
+        // Native links use their text as the accessible name when no ARIA name overrides it.
+        assert.equal(link.getAttribute('aria-label'), null);
+        assert.equal(link.getAttribute('aria-labelledby'), null);
+        assert.equal(link.textContent!.trim(), language.startsWith('en') ? 'Open legislation' : 'Deschide legislația');
+        assert.equal(link.querySelector('svg')!.getAttribute('aria-hidden'), 'true');
+      }
+    } finally { await ui.close(); }
+  });
+
+  test(`structured citation link names retain the law and article: ${language}`, async () => {
+    const data = view();
+    const flagSource = { ...citation(), law: '[TEST] Clause source', article: 'Art. 6' };
+    data.terms = { status: 'checked', clauses: [{ ...clause(), citations: [flagSource] }] };
+    const h = harness({ language, view: data }); const ui = await mount(h);
+    try {
+      const links = [...ui.doc.querySelectorAll('.legal-details .citation-link')];
+      const label = (source: Citation) => h.text('legalCitationLabel', [source.law, source.article]);
+      assert.deepEqual(links.map((link) => link.getAttribute('aria-label')),
+        [label(citation()), label(citation()), label(citation()), label(citation()), label(flagSource)]);
+      assert.equal(ui.doc.querySelectorAll('.legal-rights .citation-link').length, 3);
+      assert.equal(ui.doc.querySelectorAll('.legal-warnings .citation-link').length, 1);
+      assert.equal(ui.doc.querySelectorAll('.legal-flag .citation-link').length, 1);
+      for (const link of links) {
+        assert.equal(link.textContent!.trim(), h.text('openLegislation'));
+        assert.equal(link.getAttribute('target'), '_blank');
+        assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
+        assert.ok(link.getAttribute('href')!.startsWith('https://legislatie.just.ro/'));
+      }
+    } finally { await ui.close(); }
+  });
+}
+
 test('the real unset adapter preserves the legacy summary/citations and an unknown terms state', async () => {
   const h = harness(); const ui = await mount(h);
   try {
@@ -359,13 +398,14 @@ test('the real unset adapter preserves the legacy summary/citations and an unkno
 test('legacy unsafe/nonofficial links retain citation text without clickable anchors', async () => {
   const legal = { summary: '<b>Original backend summary</b>', citations: [
     { ...citation(), link: 'https://example.test/' }, { ...citation(), link: 'javascript:alert(1)' },
+    { ...citation(), link: 'http://legislatie.just.ro/' },
     { ...citation(), link: '' },
   ] };
   const ui = await mount(harness({ legal }));
   try {
     assert.ok(ui.doc.body.textContent!.includes(legal.summary));
     assert.equal(ui.doc.querySelector('b'), null);
-    assert.equal(ui.doc.querySelectorAll('.citation').length, 3);
+    assert.equal(ui.doc.querySelectorAll('.citation').length, 4);
     assert.equal(ui.doc.querySelector('a'), null);
   } finally { await ui.close(); }
 });
