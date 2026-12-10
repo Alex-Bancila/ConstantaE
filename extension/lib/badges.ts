@@ -78,17 +78,31 @@ export function drawBadges(results: ImageResult[]): void {
         : null;
 
   let observer: MutationObserver | null = null;
+  let frame: number | null = null;
+  const requestFrame = (callback: () => void): number =>
+    typeof window.requestAnimationFrame === 'function'
+      ? window.requestAnimationFrame(callback)
+      : (setTimeout(callback, 16) as unknown as number);
+  const cancelFrame = (id: number): void => {
+    if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(id);
+    else clearTimeout(id);
+  };
   if (ObserverClass) {
+    // Many mutations arrive in bursts; do the work once per frame.
     observer = new ObserverClass(() => {
-      scanAndAttach();
-      updatePositions();
+      if (frame !== null) return;
+      frame = requestFrame(() => {
+        frame = null;
+        scanAndAttach();
+        updatePositions();
+      });
     });
 
     observer.observe(document.body, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['src', 'srcset', 'class', 'style'],
+      attributeFilter: ['src', 'srcset'],
     });
   }
 
@@ -96,6 +110,7 @@ export function drawBadges(results: ImageResult[]): void {
     window.removeEventListener('scroll', onScrollOrResize);
     window.removeEventListener('resize', onScrollOrResize);
     observer?.disconnect();
+    if (frame !== null) cancelFrame(frame);
     activeBadges.clear();
     teardown = null;
   };

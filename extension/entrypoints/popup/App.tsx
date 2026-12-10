@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { formatNumber, t } from '@/lib/i18n';
+import { sendToTabInjecting } from '@/lib/inject';
+import { formatImageCount, formatNumber, t } from '@/lib/i18n';
 import { errorMessage, sendToBackground, sendToTab } from '@/lib/messages';
 import type { AnalysisResponse, PageData } from '@/lib/types';
 import { AnalysisResults, Icon } from './sections';
 
 type Mode = 'demo' | 'live';
+type ConfirmedPage = { tabId: number; url: string };
 type State =
   | { kind: 'idle' }
   | { kind: 'loading'; step: string }
-  | { kind: 'error'; message: string }
+  | { kind: 'not-product'; source: ConfirmedPage }
+  | { kind: 'error'; message: string; confirmedPage?: ConfirmedPage }
   | { kind: 'done'; result: AnalysisResponse };
 
 // The demo mode (sample listing, no backend) only exists in `npm run dev`. A production
@@ -31,7 +34,7 @@ export default function App() {
   // Opening the popup analyses the current tab straight away.
   useEffect(() => { void analyze(); }, []);
 
-  async function analyze() {
+  async function analyze(confirmedPage?: ConfirmedPage) {
     if (activeAnalysis.current) return;
     const request = {};
     activeAnalysis.current = request;
@@ -53,16 +56,22 @@ export default function App() {
       if (!isCurrent()) return;
       if (tab?.id == null) throw new Error(t('errorNoActiveTab'));
       const tabId = tab.id;
+      if (isRestrictedPage(tab.url)) throw new Error(t('errorInaccessiblePage'));
 
       let extracted: PageData;
       try {
-        extracted = await sendToTab<PageData>(tabId, { type: 'EXTRACT_PAGE' });
+        extracted = await sendToTabInjecting<PageData>(tabId, { type: 'EXTRACT_PAGE' });
       } catch {
         throw new Error(UNSUPPORTED_PAGE_MESSAGE);
       }
       if (!isCurrent()) return;
       validatePage(extracted);
       setPage(extracted);
+      const confirmed = confirmedPage?.tabId === tabId && confirmedPage.url === extracted.url;
+      if (!looksLikeProduct(extracted) && !confirmed) {
+        setState({ kind: 'not-product', source: { tabId, url: extracted.url } });
+        return;
+      }
       setState({ kind: 'loading', step: t('sendingData') });
 
       let result = await sendToBackground<AnalysisResponse>({ type: 'ANALYZE', page: extracted });
@@ -87,7 +96,7 @@ export default function App() {
       await sendToTab(tabId, { type: 'SHOW_BADGES', images: result.images }).catch(() => undefined);
     } catch (error: unknown) {
       if (!isCurrent()) return;
-      setState({ kind: 'error', message: errorMessage(error) });
+      setState({ kind: 'error', message: errorMessage(error), confirmedPage });
     } finally {
       if (isCurrent()) activeAnalysis.current = null;
     }
@@ -116,11 +125,16 @@ export default function App() {
           </select>}
         </div>
         {page && <ProductHeader page={page}/>}
-        {state.kind !== 'loading' && state.kind !== 'error' && <button type="button" className="button button-primary" onClick={() => void analyze()}><Icon name={state.kind === 'done' ? 'refresh' : 'scan'} size={16}/><span>{state.kind === 'done' ? t('analyzeAgain') : mode === 'demo' ? t('runDemoAnalysis') : t('analyzeCurrentPage')}</span></button>}
+        {state.kind !== 'loading' && state.kind !== 'error' && state.kind !== 'not-product' && <button type="button" className="button button-primary" onClick={() => void analyze()}><Icon name={state.kind === 'done' ? 'refresh' : 'scan'} size={16}/><span>{state.kind === 'done' ? t('analyzeAgain') : mode === 'demo' ? t('runDemoAnalysis') : t('analyzeCurrentPage')}</span></button>}
         <p className="mode-description">{mode === 'demo' ? t('demoDescription') : USE_MOCK ? t('liveMockDescription') : t('liveDescription')}</p>
         {state.kind === 'idle' && <section className="idle-state" aria-label={t('readyToAnalyze')}><h2>{t('readyToAnalyze')}</h2><p>{t('readyDescription')}</p></section>}
         {state.kind === 'loading' && <section className="loading-state flex items-start gap-3" role="status"><span className="loading-icon shrink-0 motion-safe:animate-spin"><Icon name="loader" size={18}/></span><div className="min-w-0"><h2 className="state-title">{t('analyzingProduct')}</h2><p className="state-detail">{state.step}</p></div></section>}
-        {state.kind === 'error' && <section className="error-state" role="alert"><div className="error-heading flex items-center gap-2"><Icon name="warning" size={16}/><h2 className="state-title">{t('analysisUnavailable')}</h2></div><p className="error-detail">{state.message}</p><button type="button" onClick={() => void analyze()} className="button button-primary retry-button">{t('tryAgain')}</button></section>}
+        {state.kind === 'not-product' && <section className="non-product-state" aria-labelledby="non-product-heading">
+          <h2 id="non-product-heading" className="state-title">{t('nonProductPage')}</h2>
+          <p className="state-detail">{t('nonProductDescription')}</p>
+          <button type="button" className="button button-primary retry-button" onClick={() => void analyze(state.source)}>{t('analyzeAnyway')}</button>
+        </section>}
+        {state.kind === 'error' && <section className="error-state" role="alert"><div className="error-heading flex items-center gap-2"><Icon name="warning" size={16}/><h2 className="state-title">{t('analysisUnavailable')}</h2></div><p className="error-detail">{state.message}</p><button type="button" onClick={() => void analyze(state.confirmedPage)} className="button button-primary retry-button">{t('tryAgain')}</button></section>}
         {state.kind === 'done' && <AnalysisResults analysis={state.result}/>}
         <footer className="popup-footer">{t('legalDisclaimer')}</footer>
       </main>
@@ -130,15 +144,52 @@ export default function App() {
 
 function ProductHeader({ page }: { page: PageData }) {
   const price = page.price == null ? t('priceUnavailable') : [formatNumber(page.price), page.currency].filter(Boolean).join(' ');
+  const imageCount = page.images.filter((image) => image.trim()).length;
+  const fields = [
+    { label: t('fieldTitle'), found: Boolean(page.title?.trim()) },
+    { label: t('fieldPrice'), found: page.price !== null },
+    { label: t('tabSeller'), found: Boolean(page.seller.name?.trim() || page.seller.cui?.trim()) },
+    { label: t('tabImages'), found: imageCount > 0, detail: imageCount ? formatImageCount(imageCount) : undefined },
+  ];
   return (
     <section className="product-summary" aria-label={t('currentListing')}>
       <h2>{page.title?.trim() ? page.title : t('untitledListing')}</h2>
       <div className="product-details flex items-baseline justify-between gap-2">
         <span className="product-price">{price}</span>
-        <p className="product-seller">{page.seller.name?.trim() ? page.seller.name : t('sellerUnknown')}</p>
+        <p className="product-seller">{page.seller.name?.trim() ? page.seller.name : page.seller.cui?.trim() ? page.seller.cui : t('sellerUnknown')}</p>
       </div>
+      {fields.some((field) => !field.found) && <div className="partial-product-data">
+        <h3>{t('partialProductData')}</h3>
+        <dl className="extracted-fields" aria-label={t('extractedFields')}>
+          {fields.map((field) => <div key={field.label}>
+            <dt>{field.label}</dt>
+            <dd className={field.found ? 'field-found' : 'muted'}>{field.detail ?? t(field.found ? 'fieldFound' : 'fieldMissing')}</dd>
+          </div>)}
+        </dl>
+      </div>}
     </section>
   );
+}
+
+// PageData currently has no product indicator. Keep this fallback in one place
+// so #94 can supply an explicit signal later. Page titles and large images alone
+// can also come from articles or homepages, so they require user confirmation.
+function looksLikeProduct(page: PageData): boolean {
+  return page.price !== null || Boolean(page.title?.trim()
+    && page.seller.name?.trim()
+    && page.images.some((image) => image.trim()));
+}
+
+function isRestrictedPage(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return !['http:', 'https:'].includes(parsed.protocol)
+      || parsed.hostname === 'chromewebstore.google.com'
+      || (parsed.hostname === 'chrome.google.com' && /^\/webstore(?:\/|$)/.test(parsed.pathname));
+  } catch {
+    return true;
+  }
 }
 
 function validatePage(page: PageData): void {

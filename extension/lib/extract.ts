@@ -8,20 +8,48 @@ import type { PageData } from './types';
  * generic data is missing.
  */
 export function extractPage(doc: Document, url: string): PageData {
+  return extractProduct(doc, url).page;
+}
+
+/** The extracted data plus whether the page looks like a product page at all. */
+export interface Extraction {
+  page: PageData;
+  isProductPage: boolean;
+}
+
+/**
+ * Same as `extractPage`, and also says whether this looks like a product page, so the popup
+ * can tell "not a product page" from "a product page we could not read".
+ *
+ * Order of sources for every field: JSON-LD, microdata, Open Graph `product:*`, a
+ * site-specific selector, then page heuristics. A field none of them can find is null.
+ */
+export function extractProduct(doc: Document, url: string): Extraction {
   const site = detectSite(url, doc);
   const product = findJsonLdProduct(doc);
-  const offer = toList(product?.offers).find(isObject);
+  const offer = firstOffer(product?.offers);
+  const micro = findMicrodataProduct(doc);
+  const microOffer = micro ? itemprop(micro, 'offers')[0] : undefined;
 
-  // 1. Title: generic JSON-LD -> generic og:title -> site-specific selector -> doc.title
+  // 1. Title: JSON-LD -> microdata -> og:title -> site-specific selector -> a lone <h1>
   const title =
     asString(product?.name) ??
+    microText(micro, 'name') ??
     meta(doc, 'og:title') ??
     (site === 'olx' ? olxTitle(doc) : site === 'emag' ? emagTitle(doc) : null) ??
-    (doc.title || null);
+    loneHeading(doc);
 
-  // 2. Price & Currency: generic JSON-LD offer -> generic Open Graph -> site-specific selector
-  let price = toNumber(offer?.price ?? meta(doc, 'product:price:amount'));
-  let currency = asString(offer?.priceCurrency) ?? meta(doc, 'product:price:currency');
+  // 2. Price & currency: JSON-LD offer -> microdata -> Open Graph -> site-specific selector -> price element
+  let price = toNumber(offer?.price ?? offer?.lowPrice ?? priceSpecification(offer)?.price);
+  let currency = asString(offer?.priceCurrency) ?? asString(priceSpecification(offer)?.priceCurrency);
+
+  if (price === null || currency === null) {
+    const fromMicro = microPrice(microOffer ?? micro);
+    if (price === null) price = fromMicro.price;
+    if (currency === null) currency = fromMicro.currency;
+  }
+  if (price === null) price = toNumber(meta(doc, 'product:price:amount') ?? meta(doc, 'og:price:amount'));
+  if (currency === null) currency = meta(doc, 'product:price:currency') ?? meta(doc, 'og:price:currency');
 
   if (price === null || currency === null) {
     if (site === 'olx') {
@@ -34,9 +62,16 @@ export function extractPage(doc: Document, url: string): PageData {
       if (currency === null) currency = emag.currency;
     }
   }
+  // Last resort: a price element on the page. Only used when nothing above found a price, so a
+  // price never gets paired with a currency from somewhere else.
+  if (price === null) {
+    const guess = priceFromElements(doc);
+    price = guess.price;
+    currency = currency ?? guess.currency;
+  }
 
   // 3. Images: generic JSON-LD image list (when multiple) -> site-specific gallery -> og:image / largeImages
-  const jsonLdImages = imageUrls(product?.image);
+  const jsonLdImages = unique([...imageUrls(product?.image), ...microImages(micro)]);
   let images: string[];
   if (jsonLdImages.length > 1) {
     images = jsonLdImages;
@@ -61,15 +96,12 @@ export function extractPage(doc: Document, url: string): PageData {
   } else if (site === 'emag') {
     sellerName = extractEmagSellerName(doc, offer);
   } else {
-    const s = offer?.seller;
-    if (isObject(s) && isString(s.name)) {
-      sellerName = s.name.trim();
-    }
+    sellerName = genericSellerName(offer, microOffer);
   }
 
-  const cui = extractCui(doc.body?.textContent ?? '');
+  const cui = extractPageCui(doc);
 
-  return {
+  const page: PageData = {
     url,
     site,
     sellerType: null,
@@ -80,31 +112,45 @@ export function extractPage(doc: Document, url: string): PageData {
     seller: { name: sellerName, cui },
     legalLinks: {
       anpc: hasLinkTo(doc, 'anpc.ro'),
-      sol: hasLinkTo(doc, 'ec.europa.eu/consumers/odr'),
+      sol: hasLinkTo(doc, 'ec.europa.eu/consumers/odr') || hasLinkTo(doc, 'reclamatiisal.anpc.ro'),
     },
     hasReturnPolicy: detectReturnPolicy(doc),
   };
+
+  // A category page can mark its whole list as one Product with an AggregateOffer of many
+  // offers and no single price (or set og:type to product.group); that is a listing.
+  // Structured data that says "product" is enough. Without it, a page needs a title, a price
+  // with a currency, an image and a buy button, so a category page full of prices does not pass.
+  const listing = price === null && offerCount(offer, microOffer) > 1;
+  const structured =
+    ((product !== undefined || micro !== undefined) && !listing) ||
+    /^(?:og:)?product(?!\.group)/i.test(meta(doc, 'og:type') ?? '') ||
+    meta(doc, 'product:price:amount') !== null;
+  const adapter = (site === 'olx' || site === 'emag') && title !== null && price !== null;
+  const heuristic =
+    title !== null && price !== null && currency !== null && images.length > 0 && hasBuyButton(doc);
+  return { page, isProductPage: structured || adapter || heuristic };
 }
 
 export function detectReturnPolicy(doc: Document): boolean {
   const returnRegex = /politica\s+de\s+retur|drept(?:ul)?\s+de\s+retragere|\bretur\b|returnar/i;
 
-  for (const link of doc.links) {
-    const href = (link.href || link.getAttribute('href') || '').toLowerCase();
-    const text = (link.textContent || '').trim();
-
-    if (href.includes('retur') || href.includes('retragere') || href.includes('return')) {
-      return true;
-    }
-    if (returnRegex.test(text)) {
-      return true;
-    }
-  }
-
   // A sentence that takes the right away ("renunta la orice drept de retur", "nu este
   // returnabil") mentions returns, but it is the opposite of a return policy.
   const waiverRegex =
     /renun[t\u021b\u0163]\w*[^.!?]{0,80}\bretur|\bnu\s+(?:este|se)\s+returnabil|f[a\u0103]r[a\u0103]\s+(?:drept\s+de\s+)?retur|nu\s+se\s+accept[a\u0103]\s+retur/i;
+  for (const link of doc.links) {
+    const href = (link.href || link.getAttribute('href') || '').toLowerCase();
+    const text = (link.textContent || '').trim();
+
+    if (hrefIsReturnPage(href, doc.baseURI)) {
+      return true;
+    }
+    if (returnRegex.test(text) && !waiverRegex.test(text)) {
+      return true;
+    }
+  }
+
   const bodyText = (doc.body?.textContent ?? '')
     .split(/[.!?\n]+/)
     .filter((sentence) => !waiverRegex.test(sentence))
@@ -112,12 +158,52 @@ export function detectReturnPolicy(doc: Document): boolean {
   return returnRegex.test(bodyText);
 }
 
+/**
+ * True when the link path (not the query string or host) has a return/withdrawal
+ * segment: "/politica-de-retur" yes, "/preturi" and "?returnUrl=" no.
+ */
+function hrefIsReturnPage(href: string, base: string): boolean {
+  let pathname: string;
+  try {
+    pathname = new URL(href, base || 'https://localhost/').pathname;
+  } catch {
+    pathname = href.split(/[?#]/)[0] ?? '';
+  }
+  return /(?:^|[/_-])(?:retur|returnare|returns?|retragere)(?:$|[/_.-])/i.test(pathname);
+}
+
+const CUI_LABEL =
+  /\b(?:cod\s+unic\s+de\s+[i\u00ee]nregistrare|cod\s+fiscal|c\.?u\.?i\.?|c\.?i\.?f\.?)[:\s\-]+((?:RO\s*)?\d{2,10})\b/i;
+
 export function extractCui(text: string): string | null {
-  const match = text.match(
-    /(?:cod\s+unic\s+de\s+[iî]nregistrare|cod\s+fiscal|c\.?u\.?i\.?|c\.?i\.?f\.?)[:\s\-]+((?:RO\s*)?\d{2,10})\b/i,
-  );
+  const match = text.match(CUI_LABEL);
   if (!match || !match[1]) return null;
   return match[1].replace(/\s+/g, '').toUpperCase();
+}
+
+const SELLER_BLOCKS = [
+  '[data-testid="user-profile-link"]',
+  '[data-cy="seller-card"]',
+  '[data-testid="seller-card"]',
+  '[data-testid="ad-contact-profile-card"]',
+  '.product-vendor-details',
+  '.seller-info',
+  '[class*="vendor"]',
+].join(', ');
+
+/** Seller block first, then the page without its footer, then the footer (shop-wide company data). */
+function extractPageCui(doc: Document): string | null {
+  for (const block of doc.querySelectorAll(SELLER_BLOCKS)) {
+    const cui = extractCui(block.textContent ?? '');
+    if (cui) return cui;
+  }
+  if (!doc.body) return null;
+  const rest = doc.body.cloneNode(true) as HTMLElement;
+  const footers = [...doc.body.querySelectorAll('footer, [role="contentinfo"]')]
+    .map((footer) => footer.textContent ?? '')
+    .join('\n');
+  for (const footer of rest.querySelectorAll('footer, [role="contentinfo"]')) footer.remove();
+  return extractCui(rest.textContent ?? '') ?? extractCui(footers);
 }
 
 function extractOlxSellerName(doc: Document): string | null {
@@ -302,6 +388,112 @@ function olxImages(doc: Document): string[] {
 
 type JsonObject = Record<string, unknown>;
 
+function firstOffer(offers: unknown): JsonObject | undefined {
+  const offer = toList(offers).find(isObject);
+  // An AggregateOffer may list the real offers inside; prefer the first of those.
+  return offer && isObject(toList(offer.offers).find(isObject)) && offer.price === undefined
+    ? { ...offer, ...firstOffer(offer.offers) }
+    : offer;
+}
+
+function offerCount(offer: JsonObject | undefined, microOffer: Element | undefined): number {
+  const raw = offer?.offerCount ?? (microOffer ? microText(microOffer, 'offerCount') : null);
+  return toNumber(raw) ?? 0;
+}
+
+function priceSpecification(offer: JsonObject | undefined): JsonObject | undefined {
+  return toList(offer?.priceSpecification).find(isObject);
+}
+
+function genericSellerName(offer: JsonObject | undefined, microOffer: Element | undefined): string | null {
+  const seller = offer?.seller;
+  if (isObject(seller) && isString(seller.name)) return seller.name.trim();
+  if (isString(seller)) return seller.trim();
+
+  const microSeller = microOffer ? itemprop(microOffer, 'seller')[0] : undefined;
+  return microText(microSeller, 'name') ?? (microSeller ? valueOf(microSeller) : null);
+}
+
+/** schema.org microdata: <div itemscope itemtype="https://schema.org/Product">. */
+function findMicrodataProduct(doc: Document): Element | undefined {
+  return [...doc.querySelectorAll('[itemscope][itemtype]')].find((el) =>
+    /schema\.org\/Product$/i.test(el.getAttribute('itemtype') ?? ''),
+  );
+}
+
+/** Properties of this item only: a nested item's own "name" (a Brand, a Seller) is not ours. */
+function itemprop(scope: Element, name: string): Element[] {
+  return [...scope.querySelectorAll(`[itemprop~="${name}"]`)].filter(
+    (el) => el.parentElement?.closest('[itemscope]') === scope,
+  );
+}
+
+/** The value of a microdata property: `content`, then `src`/`href`, then the text. */
+function valueOf(el: Element): string | null {
+  const attr = ['content', 'src', 'href']
+    .map((name) => el.getAttribute(name)?.trim())
+    .find((value) => value);
+  return attr || el.textContent?.trim() || null;
+}
+
+function microText(scope: Element | undefined, name: string): string | null {
+  if (!scope) return null;
+  for (const el of itemprop(scope, name)) {
+    const value = valueOf(el);
+    if (value) return value;
+  }
+  return null;
+}
+
+function microImages(scope: Element | undefined): string[] {
+  if (!scope) return [];
+  return itemprop(scope, 'image')
+    .map(valueOf)
+    .filter((value): value is string => value !== null);
+}
+
+function microPrice(scope: Element | undefined): { price: number | null; currency: string | null } {
+  const raw = microText(scope, 'price');
+  const parsed = raw ? parsePriceText(raw) : { price: null, currency: null };
+  // A machine-readable value ("1200.50") is exact; text like "1.200,50 lei" goes through the parser.
+  const price = raw && /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : parsed.price;
+  return { price, currency: microText(scope, 'priceCurrency') ?? parsed.currency };
+}
+
+const PRICE_SKIP_CLASS = /old|was|before|strike|regular|vechi|initial|installment|rate|shipping|livrare/i;
+
+/** Finds a visible price such as "1.299,99 lei"; the currency must be written next to it. */
+function priceFromElements(doc: Document): { price: number | null; currency: string | null } {
+  const candidates = doc.querySelectorAll('[class*="price" i], [id*="price" i], [data-testid*="price" i]');
+  const found = new Map<string, { price: number | null; currency: string | null }>();
+  for (const el of candidates) {
+    const text = el.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    if (text.length === 0 || text.length > 40) continue;
+    if (PRICE_SKIP_CLASS.test(`${el.className} ${el.id}`) || el.closest('del, s, strike')) continue;
+    const parsed = parsePriceText(text);
+    if (parsed.price !== null && parsed.currency !== null) found.set(`${parsed.price} ${parsed.currency}`, parsed);
+  }
+  // Several different prices means a listing or a related-products block, not one product.
+  return found.size === 1 ? [...found.values()][0]! : { price: null, currency: null };
+}
+
+/** A lone <h1> is the product title on most shops; several of them means we cannot tell. */
+function loneHeading(doc: Document): string | null {
+  const headings = [...doc.querySelectorAll('h1')]
+    .map((h) => h.textContent?.replace(/\s+/g, ' ').trim())
+    .filter((text): text is string => Boolean(text));
+  return headings.length === 1 ? (headings[0] ?? null) : null;
+}
+
+const BUY_BUTTON =
+  /adaug[a\u0103]\s+[i\u00ee]n\s+co[s\u0219\u015f]|cump[a\u0103]r[a\u0103]\s+acum|comand[a\u0103]\s+acum|add\s+to\s+(?:cart|basket|bag)|buy\s+now/i;
+
+function hasBuyButton(doc: Document): boolean {
+  return [...doc.querySelectorAll('button, a, input[type="submit"], input[type="button"]')].some((el) =>
+    BUY_BUTTON.test(el.textContent || el.getAttribute('value') || ''),
+  );
+}
+
 const MIN_IMAGE_SIZE = 300;
 const MAX_FALLBACK_IMAGES = 5;
 
@@ -334,7 +526,7 @@ function imageUrls(value: unknown): string[] {
 
 function largeImages(doc: Document): string[] {
   return [...doc.images]
-    .filter((img) => img.naturalWidth >= MIN_IMAGE_SIZE && img.naturalHeight >= MIN_IMAGE_SIZE)
+    .filter((img) => (img.naturalWidth || img.width) >= MIN_IMAGE_SIZE && (img.naturalHeight || img.height) >= MIN_IMAGE_SIZE)
     .map((img) => img.currentSrc || img.src)
     .slice(0, MAX_FALLBACK_IMAGES);
 }
