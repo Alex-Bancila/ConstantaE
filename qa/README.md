@@ -77,3 +77,18 @@ To test a single page instead of all:
 ```bash
 TEST_PAGE=legitimate-shop npm test
 ```
+
+When a test fails, `smoke.mjs` saves `<page>-FAILED-popup.png` and
+`<page>-FAILED-page.png` in `qa/e2e/screenshots/`.
+
+### In CI
+
+The `e2e` job in `.github/workflows/ci.yml` runs on every pull request. It starts Redis,
+the backend in mock mode (`AI_MODE=mock`, `ANAF_CHECK=false`) and the demo pages, builds
+the extension, then runs `flow.mjs` and `smoke.mjs` in headless Chromium. When it fails,
+the screenshots and the server logs are uploaded as the `e2e-failure` artifact of the run.
+
+In mock mode every image gets a fixed fake score, so `flow.mjs` skips the
+`aiProbabilityRange` checks of `expected.json` when the scores are marked `[MOCK]`. The
+image count, the trust checks and the legal report are still compared. Run it against a
+backend with `AI_MODE=real` to check the ranges too.

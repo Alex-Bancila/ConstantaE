@@ -64,11 +64,16 @@ function compare(id, page, result) {
   if (result.status !== expected.status) {
     problems.push(`status is ${result.status}, expected ${expected.status}`);
   }
+  // The ranges in expected.json are for the real detector. A mock backend (AI_MODE=mock,
+  // as in CI) gives each image a fixed fake score marked "[MOCK]", so the ranges are
+  // skipped there; the number of images is still checked.
+  const mockScores = result.images.some((image) => image.signals.some((s) => s.startsWith('[MOCK]')));
+  if (mockScores) console.log('  note: mock AI scores, image ranges not checked');
   expected.images.forEach((image, index) => {
     const actual = result.images[index];
     const [low, high] = image.aiProbabilityRange;
     if (!actual) problems.push(`image ${index + 1} missing`);
-    else if (actual.aiProbability < low || actual.aiProbability > high) {
+    else if (!mockScores && (actual.aiProbability < low || actual.aiProbability > high)) {
       problems.push(
         `image ${index + 1} (${image.url}): AI ${actual.aiProbability.toFixed(2)}, expected ${low}-${high}` +
           (actual.signals.length ? ` [${actual.signals.join('; ')}]` : ''),
@@ -99,7 +104,8 @@ function compare(id, page, result) {
         console.log(`  note: legal report does not cite ${c.law} ${c.article}`);
       }
     }
-  }  return problems;
+  }
+  return problems;
 }
 
 let failed = false;
