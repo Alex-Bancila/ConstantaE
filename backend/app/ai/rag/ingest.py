@@ -35,7 +35,7 @@ LAW_SOURCES = {
     "oug-34-2014": {
         "law_name": "OUG 34/2014",
         "source_url": "https://legislatie.just.ro/Public/DetaliiDocumentAfis/257171",
-        "article_numbers": {str(number) for number in range(1, 30)} | {"6^1"},
+        "article_numbers": {str(number) for number in range(1, 33)} | {"6^1"},
     },
 }
 
