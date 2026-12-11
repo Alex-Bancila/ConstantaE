@@ -135,8 +135,4 @@ docker compose -f deploy/compose.yml down        # add -v to also delete the dat
 ## Before going public
 
 - Rate limiting for `/analyze` and log-in ([#85](https://github.com/Alex-Bancila/ConstantaE/issues/85)) should be merged first.
-- The image downloader must refuse internal addresses (`localhost`, private and link-local
-  ranges such as the cloud metadata address `169.254.169.254`, the stack's own `db` and
-  `redis`), also after redirects. Today any image URL is fetched from the server, and the
-  error text that comes back lets anyone probe the server's network.
 - When accounts land ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78)), their token secret goes in `deploy/.env` too.
