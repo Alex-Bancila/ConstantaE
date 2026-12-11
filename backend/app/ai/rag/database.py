@@ -87,3 +87,23 @@ def upsert_articles(
                 ),
             )
     connection.commit()
+
+
+def delete_missing_articles(connection: Any, articles: Sequence[LawArticle]) -> None:
+    """Delete the stored chunks of these laws that ``articles`` no longer contains.
+
+    Upserting alone never removes anything, so a chunk the current chunker no longer
+    stores (such as the OUG 34/2014 annex) would stay in the search results. Laws that
+    are not in ``articles`` are left alone.
+    """
+    articles_by_law: dict[str, list[str]] = {}
+    for article in articles:
+        articles_by_law.setdefault(article.law_name, []).append(article.article_number)
+
+    with connection.cursor() as cursor:
+        for law, article_numbers in articles_by_law.items():
+            cursor.execute(
+                "DELETE FROM law_chunks WHERE law = %s AND NOT (article = ANY(%s))",
+                (law, article_numbers),
+            )
+    connection.commit()

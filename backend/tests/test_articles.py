@@ -1,5 +1,5 @@
 from app.ai.rag.articles import article_label, split_articles
-from app.ai.rag.ingest import load_articles
+from app.ai.rag.ingest import load_articles, searchable_articles
 
 
 def test_split_articles_keeps_paragraphs_and_letters_together():
@@ -109,3 +109,12 @@ def test_real_law_files_split_into_exactly_the_expected_articles():
     assert not [a for a in articles if "PRIM-MINISTRU" in a.text]
     withdrawal_form = next(a for a in articles if a.article_number == "Anexa")
     assert "Model de formular de retragere" in withdrawal_form.text
+
+
+def test_annexes_are_split_off_but_not_stored_for_search():
+    searchable = searchable_articles(load_articles())
+
+    oug = [a.article_number for a in searchable if a.law_name == "OUG 34/2014"]
+    assert oug == [n for n in EXPECTED_ARTICLES["OUG 34/2014"] if n != "Anexa"]
+    og = [a.article_number for a in searchable if a.law_name == "OG 21/1992"]
+    assert og == EXPECTED_ARTICLES["OG 21/1992"]
