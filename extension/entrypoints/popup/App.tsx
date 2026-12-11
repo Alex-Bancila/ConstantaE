@@ -212,7 +212,8 @@ function validateAnalysis(data: AnalysisResponse): void {
       !image || typeof image.url !== 'string' || !Number.isFinite(image.aiProbability)
       || !Array.isArray(image.signals) || image.signals.some((signal) => typeof signal !== 'string')
     ))
-    || (data.trust !== null && (!data.trust || !Number.isFinite(data.trust.score) || !Array.isArray(data.trust.checks) || !Array.isArray(data.trust.notices)
+    || (data.trust !== null && (!data.trust || (data.trust.score !== null && !Number.isFinite(data.trust.score)) || !Array.isArray(data.trust.checks) || !Array.isArray(data.trust.notices)
+      || data.trust.notices.some((notice) => typeof notice !== 'string')
       || data.trust.checks.some((check) => (
         !check || typeof check.id !== 'string' || typeof check.passed !== 'boolean' || typeof check.message !== 'string'
       ))))

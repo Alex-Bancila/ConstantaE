@@ -44,8 +44,8 @@ export interface TrustCheck {
 }
 
 export interface TrustReport {
-  /** 0-100, higher is more trustworthy. */
-  score: number;
+  /** 0-100, higher is more trustworthy; null when there is not enough seller evidence. */
+  score: number | null;
   checks: TrustCheck[];
   notices: string[];
 }

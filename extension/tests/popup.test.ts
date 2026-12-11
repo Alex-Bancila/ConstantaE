@@ -333,6 +333,35 @@ test('an incomplete backend response is recoverable without inventing missing an
   } finally { await ui.close(); }
 });
 
+test('a trust report without enough checks shows no score and explains why', async () => {
+  const response = result();
+  response.trust = {
+    score: null,
+    checks: [{ id: 'https', passed: true, message: 'The site uses HTTPS.' }],
+    notices: ['Consumer protection law does not apply to sales between private individuals.'],
+  };
+  const h = harness({ response });
+  const ui = await mount(h);
+  try {
+    assert.equal(ui.doc.querySelectorAll('.overview-metrics dd')[1]!.textContent, h.text('notAvailable'));
+    assert.equal(ui.doc.querySelector('.trust-score'), null);
+    assert.ok(ui.doc.body.textContent!.includes(h.text('trustScoreInsufficientChecks')));
+    assert.ok(ui.doc.body.textContent!.includes(response.trust.notices[0]!));
+    assert.ok(ui.doc.getElementById('result-panel-seller')!.textContent!.includes('The site uses HTTPS.'));
+  } finally { await ui.close(); }
+});
+
+test('non-string trust notices are rejected as an invalid backend response', async () => {
+  const response = result();
+  response.trust!.notices = [42] as unknown as string[];
+  const h = harness({ response });
+  const ui = await mount(h);
+  try {
+    assert.ok(ui.doc.querySelector('[role="alert"]')!.textContent!.includes(h.text('errorInvalidAnalysis')));
+    assert.equal(ui.doc.querySelector('.analysis-results'), null);
+  } finally { await ui.close(); }
+});
+
 test('pending analysis keeps the existing one-second polling and badge flow', async () => {
   const h = harness({ page: nonProduct(), pending: true });
   const ui = await mount(h);

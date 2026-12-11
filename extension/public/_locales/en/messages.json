@@ -165,6 +165,9 @@
   "trustDisclaimer": {
     "message": "Indicative trust score. Not a safety guarantee."
   },
+  "trustScoreInsufficientChecks": {
+    "message": "There are not enough seller-specific checks to calculate a score."
+  },
   "noTrustChecks": {
     "message": "No trust checks were returned."
   },
