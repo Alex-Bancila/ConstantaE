@@ -538,6 +538,25 @@ test('all result tabs and keyboard navigation preserve the photo summary and raw
   } finally { await ui.close(); }
 });
 
+test('the footer links to the privacy policy in a new tab', async () => {
+  for (const language of ['en-US', 'ro-RO']) {
+    const h = harness({ language });
+    const ui = await mount(h);
+    try {
+      const link = ui.doc.querySelector<HTMLAnchorElement>('.popup-footer a')!;
+      assert.equal(link.textContent, h.text('privacyPolicy'));
+      assert.equal(link.href, 'https://github.com/Alex-Bancila/ConstantaE/blob/main/docs/privacy-policy.md');
+      assert.equal(link.target, '_blank');
+      assert.equal(link.rel, 'noopener noreferrer');
+    } finally { await ui.close(); }
+  }
+});
+
+test('the store accepts the extension description in every language', () => {
+  // Chrome rejects a manifest whose description is longer than 132 characters.
+  for (const catalog of Object.values(catalogs)) assert.ok([...catalog.extensionDescription.message].length <= 132, catalog.extensionDescription.message);
+});
+
 test('catalog keys and placeholders match and contain no old site-specific guidance', () => {
   assert.deepEqual(Object.keys(catalogs.ro).sort(), Object.keys(catalogs.en).sort());
   for (const key of Object.keys(catalogs.ro)) {

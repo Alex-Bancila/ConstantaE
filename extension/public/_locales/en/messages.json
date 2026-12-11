@@ -59,6 +59,9 @@
   "legalDisclaimer": {
     "message": "This is not legal advice. Results require human review."
   },
+  "privacyPolicy": {
+    "message": "Privacy policy"
+  },
   "priceUnavailable": {
     "message": "Price unavailable"
   },
