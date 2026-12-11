@@ -131,6 +131,8 @@ once; the steps after it are what you do every time.
 3. In `backend/.env`: `AI_MODE=real`, `DATABASE_URL=postgresql://postgres:postgres@localhost:5440/constantae`
    (the port is 5440, not the 5432 in `.env.example`), and your `LLM_API_KEY`. Without
    the key the legal report still lists the articles but has no written summary.
+   Also `ALLOW_PRIVATE_IMAGE_URLS=true`: the demo photos are on `localhost`, which the
+   image check refuses by default.
 4. Load the laws: `python -m app.ai.rag.ingest` (in `backend/`).
 5. In `extension/`: `npm ci`, then `npm run build`, and load `extension/.output/chrome-mv3`
    in Chrome (`chrome://extensions`, Developer mode, Load unpacked).
