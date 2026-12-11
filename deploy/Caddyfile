@@ -1,0 +1,6 @@
+# Caddy gets and renews the HTTPS certificate for $DOMAIN from Let's Encrypt on its own.
+# Ports 80 and 443 must be reachable from the internet for that.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy api:8000
+}
