@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import io
 import urllib.error
-import urllib.request
 from types import SimpleNamespace
 
 import pytest
@@ -134,8 +133,8 @@ def test_real_mode_scores_small_images_and_loads_model_once(
         }
 
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(payloads[req.full_url]),
     )
 
@@ -156,8 +155,8 @@ def test_exif_software_naming_ai_tool_adds_signal_and_raises_probability(
 ):
     img_bytes = _make_jpeg_bytes(software="Midjourney v6.1")
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(img_bytes),
     )
 
@@ -175,8 +174,8 @@ def test_c2pa_credentials_add_signal_and_raise_probability(
     c2pa_bytes = b"urn:c2pa:1234-5678 c2pa.claim trainedAlgorithmicMedia"
     img_bytes = _make_jpeg_bytes(c2pa_payload=c2pa_bytes)
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(img_bytes),
     )
 
@@ -199,8 +198,8 @@ def test_real_photo_with_content_credentials_is_not_scored_as_ai(
     c2pa_bytes = b"urn:c2pa:aaaa-bbbb c2pa.claim c2pa.actions c2pa.created digitalCapture"
     img_bytes = _make_jpeg_bytes(make="Apple", model="iPhone 15 Pro", c2pa_payload=c2pa_bytes)
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(img_bytes),
     )
 
@@ -218,8 +217,8 @@ def test_ai_tool_names_match_as_whole_words(
     """"Imagenomic" (a real noise-reduction plugin) must not match the "imagen" keyword."""
     img_bytes = _make_jpeg_bytes(software="Imagenomic Portraiture 3")
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(img_bytes),
     )
 
@@ -235,8 +234,8 @@ def test_jumb_text_in_jpeg_comment_is_not_treated_as_c2pa(
     """The bytes "jumb" inside a JPEG comment (e.g. the word "jumbo") are not a JUMBF box."""
     img_bytes = _make_jpeg_bytes(c2pa_payload=b"jumbo shrimp photo, not a manifest")
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(img_bytes),
     )
 
@@ -251,8 +250,8 @@ def test_camera_exif_present_is_reported_in_plain_language(
 ):
     img_bytes = _make_jpeg_bytes(make="Canon", model="Canon EOS 250D", software="Adobe Lightroom")
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(img_bytes),
     )
 
@@ -269,8 +268,8 @@ def test_missing_camera_exif_adds_signal(
 ):
     img_bytes = _make_jpeg_bytes()
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(img_bytes),
     )
 
@@ -280,64 +279,71 @@ def test_missing_camera_exif_adds_signal(
     assert result.ai_probability == 0.12
 
 
-def test_download_timeout_returns_clear_signal(real_mode: None, monkeypatch: pytest.MonkeyPatch):
+def test_download_timeout_returns_clear_signal(
+    real_mode: None, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+):
     def raise_timeout(req, timeout=10):
         raise TimeoutError("timed out after 10s")
 
-    monkeypatch.setattr(urllib.request, "urlopen", raise_timeout)
+    monkeypatch.setattr(detector, "_open_url", raise_timeout)
 
     result = detector.detect("https://example.com/slow.jpg")
     assert result.ai_probability == 0.0
-    assert len(result.signals) == 1
-    assert "Image download failed" in result.signals[0]
-    assert "timed out" in result.signals[0]
+    # The reason is logged, not returned: it would tell the caller what the server can reach.
+    assert result.signals == ["Image download failed"]
+    assert "timed out" in caplog.text
 
 
-def test_download_http_error_returns_clear_signal(real_mode: None, monkeypatch: pytest.MonkeyPatch):
+def test_download_http_error_returns_clear_signal(
+    real_mode: None, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+):
     def raise_404(req, timeout=10):
         raise urllib.error.HTTPError(req.full_url, 404, "Not Found", hdrs=None, fp=None)
 
-    monkeypatch.setattr(urllib.request, "urlopen", raise_404)
+    monkeypatch.setattr(detector, "_open_url", raise_404)
 
     result = detector.detect("https://example.com/missing.jpg")
     assert result.ai_probability == 0.0
-    assert result.signals == ["Image download failed: HTTP 404"]
+    assert result.signals == ["Image download failed"]
+    assert "HTTP 404" in caplog.text
 
 
 def test_download_size_limit_exceeded_via_header_returns_clear_signal(
-    real_mode: None, monkeypatch: pytest.MonkeyPatch
+    real_mode: None, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ):
     too_big = str(detector.MAX_IMAGE_BYTES + 1)
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(b"tiny", headers={"Content-Length": too_big}),
     )
 
     result = detector.detect("https://example.com/huge.jpg")
     assert result.ai_probability == 0.0
-    assert any("exceeds size limit" in s for s in result.signals)
+    assert result.signals == ["Image download failed"]
+    assert "exceeds size limit" in caplog.text
 
 
 def test_download_size_limit_exceeded_via_stream_returns_clear_signal(
-    real_mode: None, monkeypatch: pytest.MonkeyPatch
+    real_mode: None, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ):
     monkeypatch.setattr(detector, "MAX_IMAGE_BYTES", 1024)
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(b"x" * 2048),
     )
 
     result = detector.detect("https://example.com/stream-huge.jpg")
     assert result.ai_probability == 0.0
-    assert any("exceeds size limit" in s for s in result.signals)
+    assert result.signals == ["Image download failed"]
+    assert "exceeds size limit" in caplog.text
 
 
 def test_invalid_image_bytes_returns_clear_signal(real_mode: None, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(b"not an image at all"),
     )
 
@@ -358,8 +364,8 @@ def test_real_haywoodsloan_model_on_small_images(real_mode: None, monkeypatch: p
         else _make_jpeg_bytes((200, 100, 40)),
     }
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        detector,
+        "_open_url",
         lambda req, timeout=10: _FakeResponse(samples[req.full_url]),
     )
 

@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     anaf_check: bool = Field(default=True, validation_alias="ANAF_CHECK")
     anaf_timeout_seconds: float = Field(default=3.0, validation_alias="ANAF_TIMEOUT_SECONDS")
     anaf_cache_ttl_seconds: int = Field(default=86400, validation_alias="ANAF_CACHE_TTL_SECONDS")
+    # Let the image check download from localhost and private networks. Only for local
+    # testing (e.g. qa/pages in real mode); a public server must keep it off.
+    allow_private_image_urls: bool = Field(
+        default=False, validation_alias="ALLOW_PRIVATE_IMAGE_URLS"
+    )
 
 
 @lru_cache

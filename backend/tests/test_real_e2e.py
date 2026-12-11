@@ -47,6 +47,8 @@ def pages_url():
 @pytest.mark.parametrize("page_name", ["legitimate-shop", "suspicious-seller"])
 def test_real_mode_end_to_end_on_demo_page(monkeypatch, pages_url, page_name):
     monkeypatch.setenv("AI_MODE", "real")
+    # The demo page and its photos are served from this computer.
+    monkeypatch.setenv("ALLOW_PRIVATE_IMAGE_URLS", "true")
     get_settings.cache_clear()
     expected = json.loads((PAGES_DIR / page_name / "expected.json").read_text(encoding="utf-8"))
     data = dict(expected["pageData"])
