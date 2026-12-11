@@ -39,7 +39,8 @@ export function SaveAnalysisButton({ analysisId, user, onSignIn, mock = false }:
       {t(state === 'saved' ? 'savedSuccess' : state === 'saving' ? 'savedSaving' : 'savedSave')}
     </button>
     {mock && <p className="account-hint">{t('savedMockUnavailable')}</p>}
-    {state === 'saved' && <p className="account-notice" role="status">{t('savedSuccess')}</p>}
+    {/* The button already says it visibly; this announces it to screen readers. */}
+    {state === 'saved' && <p className="sr-only" role="status">{t('savedSuccess')}</p>}
     {error && <p className="account-error" role="alert">{error}</p>}
   </section>;
 }
