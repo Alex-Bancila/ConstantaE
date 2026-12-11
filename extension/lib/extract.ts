@@ -104,6 +104,7 @@ export function extractProduct(doc: Document, url: string): Extraction {
   const page: PageData = {
     url,
     site,
+    sellerType: null,
     title,
     price,
     currency,

@@ -168,6 +168,9 @@
   "trustDisclaimer": {
     "message": "Scor orientativ de încredere. Nu reprezintă o garanție de siguranță."
   },
+  "trustScoreInsufficientChecks": {
+    "message": "Nu există suficiente verificări specifice vânzătorului pentru a calcula un scor."
+  },
   "noTrustChecks": {
     "message": "Nu au fost returnate verificări ale vânzătorului."
   },

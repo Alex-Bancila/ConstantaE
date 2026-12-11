@@ -84,11 +84,13 @@ export function TrustSection({ trust }: { trust: TrustReport | null }) {
     <section className="report-section" aria-labelledby="trust-heading">
       <div className="section-heading flex items-baseline justify-between gap-3">
         <h3 className="section-title" id="trust-heading">{t('sellerTrustCheck')}</h3>
-        {trust && <span className={`trust-score ${scoreColor(trust.score)}`}>{formatNumber(trust.score)}/100</span>}
+        {trust?.score !== null && trust && <span className={`trust-score ${scoreColor(trust.score)}`}>{formatNumber(trust.score)}/100</span>}
       </div>
       {!trust ? <p className="muted">{t('noTrustAssessment')}</p> : (
         <>
           <p className="trust-description">{t('trustDisclaimer')}</p>
+          {trust.score === null && <p className="muted">{t('trustScoreInsufficientChecks')}</p>}
+          {trust.notices.map((notice, index) => <p className="muted" key={`notice-${index}`}>{notice}</p>)}
           <div className="space-y-3">
             {trust.checks.length === 0 ? <p className="muted">{t('noTrustChecks')}</p> : trust.checks.map((check) => (
               <div key={check.id} className="flex items-start gap-2">
@@ -237,7 +239,7 @@ export function AnalysisResults({ analysis }: { analysis: AnalysisResponse }) {
       </div>
       <dl className="overview-metrics grid grid-cols-3 gap-3">
         <div><dt>{t('highestAiEstimate')}</dt><dd>{highestProbability == null ? t('notAvailable') : `${formatNumber(highestProbability)}%`}</dd></div>
-        <div><dt>{t('sellerScore')}</dt><dd>{analysis.trust ? `${formatNumber(analysis.trust.score)}/100` : t('notAvailable')}</dd></div>
+        <div><dt>{t('sellerScore')}</dt><dd>{analysis.trust?.score != null ? `${formatNumber(analysis.trust.score)}/100` : t('notAvailable')}</dd></div>
         <div><dt>{t('legalSources')}</dt><dd>{analysis.legal ? formatNumber(analysis.legal.citations.length) : t('notAvailable')}</dd></div>
       </dl>
       <div className="results-tabs grid grid-cols-3 gap-1" role="tablist" aria-label={t('analysisResults')}>
