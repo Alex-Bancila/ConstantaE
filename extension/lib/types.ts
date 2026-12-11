@@ -18,6 +18,7 @@ export type Language = 'ro' | 'en';
 export interface PageData {
   url: string;
   site: string | null;
+  sellerType: 'shop' | 'business' | 'private' | null;
   title: string | null;
   price: number | null;
   currency: string | null;
@@ -43,9 +44,10 @@ export interface TrustCheck {
 }
 
 export interface TrustReport {
-  /** 0-100, higher is more trustworthy. */
-  score: number;
+  /** 0-100, higher is more trustworthy; null when there is not enough seller evidence. */
+  score: number | null;
   checks: TrustCheck[];
+  notices: string[];
 }
 
 export interface Citation {
@@ -92,4 +94,6 @@ export type AuthErrorCode =
   | 'authEmailTaken' | 'authInvalidInput' | 'authRateLimited'
   | 'authNetworkError' | 'authServerError' | 'authInvalidResponse'
   | 'authSessionExpired' | 'authSecureConnectionRequired'
-  | 'authStorageError' | 'authRequestNotAllowed';
+  | 'authStorageError' | 'authRequestNotAllowed'
+  | 'savedSignInRequired' | 'savedUnavailable' | 'savedNotFound'
+  | 'savedInvalidResponse' | 'savedInvalidRequest' | 'savedConflict';

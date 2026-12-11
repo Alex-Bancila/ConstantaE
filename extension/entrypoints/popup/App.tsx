@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { sendToTabInjecting } from '@/lib/inject';
-import { formatImageCount, formatNumber, t } from '@/lib/i18n';
+import { formatImageCount, formatNumber, getUiLanguage, t } from '@/lib/i18n';
 import { errorMessage, sendToBackground, sendToTab } from '@/lib/messages';
-import type { AnalysisResponse, PageData } from '@/lib/types';
+import type { AccountUser, AnalysisResponse, PageData } from '@/lib/types';
 import { AnalysisResults, Icon } from './sections';
 import { AuthPanel } from './AuthPanel';
+import { SaveAnalysisButton } from './SaveAnalysisButton';
 
 type Mode = 'demo' | 'live';
 type ConfirmedPage = { tabId: number; url: string };
@@ -29,6 +30,9 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('live');
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [page, setPage] = useState<PageData | null>(null);
+  const [user, setUser] = useState<AccountUser | null>();
+  const [signInRequest, setSignInRequest] = useState(0);
+  const [savedViewError, setSavedViewError] = useState(false);
   const activeAnalysis = useRef<object | null>(null);
 
   useEffect(() => () => { activeAnalysis.current = null; }, []);
@@ -75,7 +79,9 @@ export default function App() {
       }
       setState({ kind: 'loading', step: t('sendingData') });
 
-      let result = await sendToBackground<AnalysisResponse>({ type: 'ANALYZE', page: extracted });
+      let result = await sendToBackground<AnalysisResponse>({
+        type: 'ANALYZE', page: { ...extracted, language: getUiLanguage() },
+      });
       if (!isCurrent()) return;
       validateAnalysis(result);
       for (let polls = 0; result.status === 'pending' && polls < MAX_POLLS; polls++) {
@@ -117,6 +123,13 @@ export default function App() {
         <div className="brand flex items-center gap-2"><span className="brand-mark"><Icon name="scan" size={18}/></span><h1>ConstantaE</h1></div>
         <span className="header-caption">{t('productReview')}</span>
       </header>
+      <AuthPanel compact onSessionChange={setUser} signInRequest={signInRequest}>
+        <button type="button" className="saved-pages-button" onClick={() => {
+          setSavedViewError(false);
+          void browser.runtime.openOptionsPage().catch(() => setSavedViewError(true));
+        }}>{t('savedPagesTitle')}</button>
+        {savedViewError && <p role="alert" className="account-error">{t('savedOpenFailed')}</p>}
+      </AuthPanel>
       <main className="popup-main">
         <div className="listing-toolbar flex items-center justify-between gap-3">
           <p className="listing-source">{page ? page.site?.toUpperCase() || t('unknownSite') : t('currentTab')}{mode === 'demo' && <span>{t('demoListing')}</span>}</p>
@@ -136,8 +149,11 @@ export default function App() {
           <button type="button" className="button button-primary retry-button" onClick={() => void analyze(state.source)}>{t('analyzeAnyway')}</button>
         </section>}
         {state.kind === 'error' && <section className="error-state" role="alert"><div className="error-heading flex items-center gap-2"><Icon name="warning" size={16}/><h2 className="state-title">{t('analysisUnavailable')}</h2></div><p className="error-detail">{state.message}</p><button type="button" onClick={() => void analyze(state.confirmedPage)} className="button button-primary retry-button">{t('tryAgain')}</button></section>}
-        {state.kind === 'done' && <AnalysisResults analysis={state.result}/>}
-        <AuthPanel/>
+        {state.kind === 'done' && <>
+          <AnalysisResults analysis={state.result}/>
+          <SaveAnalysisButton key={`${state.result.analysisId}:${user?.id ?? 'guest'}`} analysisId={state.result.analysisId}
+            user={user} mock={mode === 'demo' || USE_MOCK} onSignIn={() => setSignInRequest((value) => value + 1)}/>
+        </>}
         <footer className="popup-footer">{t('legalDisclaimer')}</footer>
       </main>
     </div>
@@ -198,6 +214,7 @@ function validatePage(page: PageData): void {
   if (!page || typeof page.url !== 'string' || !page.url.trim()
     || !page.seller || !page.legalLinks
     || ![page.site, page.title, page.currency, page.seller.name, page.seller.cui].every((value) => value === null || typeof value === 'string')
+    || ![null, 'shop', 'business', 'private'].includes(page.sellerType)
     || (page.price !== null && !Number.isFinite(page.price))
     || !Array.isArray(page.images) || page.images.some((image) => typeof image !== 'string')
     || typeof page.legalLinks.anpc !== 'boolean' || typeof page.legalLinks.sol !== 'boolean'
@@ -213,7 +230,8 @@ function validateAnalysis(data: AnalysisResponse): void {
       !image || typeof image.url !== 'string' || !Number.isFinite(image.aiProbability)
       || !Array.isArray(image.signals) || image.signals.some((signal) => typeof signal !== 'string')
     ))
-    || (data.trust !== null && (!data.trust || !Number.isFinite(data.trust.score) || !Array.isArray(data.trust.checks)
+    || (data.trust !== null && (!data.trust || (data.trust.score !== null && !Number.isFinite(data.trust.score)) || !Array.isArray(data.trust.checks) || !Array.isArray(data.trust.notices)
+      || data.trust.notices.some((notice) => typeof notice !== 'string')
       || data.trust.checks.some((check) => (
         !check || typeof check.id !== 'string' || typeof check.passed !== 'boolean' || typeof check.message !== 'string'
       ))))

@@ -13,33 +13,40 @@ Starts an analysis of one product page.
 
 **Request: `PageData`**, what the content script extracted:
 
-| Field             | Type           | Meaning                                                                                                                                                                   |
-| ----------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`             | string         | Page address                                                                                                                                                              |
-| `site`            | string \| null | `"olx"`, `"emag"` or the host name                                                                                                                                        |
-| `title`           | string \| null | Product title                                                                                                                                                             |
-| `price`           | number \| null | Price                                                                                                                                                                     |
-| `currency`        | string \| null | e.g. `"RON"`                                                                                                                                                              |
-| `images`          | string[]       | Absolute URLs of the product photos                                                                                                                                       |
-| `seller.name`     | string \| null | Seller or company name                                                                                                                                                    |
-| `seller.cui`      | string \| null | Company registration number, e.g. `"RO12345678"`                                                                                                                          |
-| `legalLinks.anpc` | boolean        | Page links to anpc.ro                                                                                                                                                     |
-| `legalLinks.sol`  | boolean        | Page links to an out-of-court dispute resolution site: the ANPC SAL (`reclamatiisal.anpc.ro`) or the EU online dispute resolution platform (`ec.europa.eu/consumers/odr`) |
-| `hasReturnPolicy` | boolean        | Page shows or links to a return policy                                                                                                                                    |
-| `language`        | `"ro" \| "en"` | Language for user-facing text in the response. Optional, defaults to `"ro"`                                                                                               |
+| Field | Type | Meaning |
+|---|---|---|
+| `url` | string | Page address |
+| `site` | string \| null | `"olx"`, `"emag"` or the host name |
+| `sellerType` | `"shop"` \| `"business"` \| `"private"` \| null | Seller classification; null means unknown and preserves the existing checks |
+| `title` | string \| null | Product title |
+| `price` | number \| null | Price |
+| `currency` | string \| null | e.g. `"RON"` |
+| `images` | string[] | Absolute URLs of the product photos |
+| `seller.name` | string \| null | Seller or company name |
+| `seller.cui` | string \| null | Company registration number, e.g. `"RO12345678"` |
+| `legalLinks.anpc` | boolean | Page links to anpc.ro |
+| `legalLinks.sol` | boolean | Page links to an out-of-court dispute resolution site: the ANPC SAL (`reclamatiisal.anpc.ro`) or EU online dispute resolution platform (`ec.europa.eu/consumers/odr`) |
+| `hasReturnPolicy` | boolean | Page shows or links to a return policy |
+| `language` | `"ro"` \| `"en"` | Language for user-facing response text. Optional, defaults to `"ro"` |
 
 **Response: `AnalysisResponse`**
 
-| Field        | Type                                  | Meaning                                                                |
-| ------------ | ------------------------------------- | ---------------------------------------------------------------------- |
-| `analysisId` | string                                | Use it with `GET /analyze/{analysisId}`                                |
-| `status`     | `"pending"` \| `"done"` \| `"failed"` | See below                                                              |
-| `images[]`   | `{ url, aiProbability, signals[] }`   | `aiProbability`: 0 = real photo, 1 = AI-generated. `signals`: why      |
-| `trust`      | `{ score, checks[] }` \| null         | `score` 0-100, higher is better. Each check: `{ id, passed, message }` |
-| `legal`      | `{ summary, citations[] }` \| null    | Each citation: `{ law, article, text, link }`                          |
-| `photoSummary` | string \| null                      | One to three sentences explaining the photo verdict for the listing, in the request `language`, built only from the image signals. `null` when there are no photos |
+| Field | Type | Meaning |
+|---|---|---|
+| `analysisId` | string | Use it with `GET /analyze/{analysisId}` |
+| `status` | `"pending"` \| `"done"` \| `"failed"` | See below |
+| `images[]` | `{ url, aiProbability, signals[] }` | `aiProbability`: 0 = real photo, 1 = AI-generated. `signals`: why |
+| `trust` | `{ score, checks[], notices[] }` \| null | `score` 0-100 or null when there is not enough seller evidence; checks affect the score and notices are informational |
+| `legal` | `{ summary, citations[] }` \| null | Each citation: `{ law, article, text, link }` |
+| `photoSummary` | string \| null | One to three sentences explaining the listing photo verdict, based only on image signals and in the request `language`; null when no photos are available |
 
 ## `GET /analyze/{analysisId}`
+
+For `sellerType: "private"`, CUI/ANAF, ANPC, SOL and return-policy checks are omitted from
+the trust report and score. The report retains applicable checks such as HTTPS and
+suspicious price, but its score is null because those checks do not establish seller
+trustworthiness. The private-sale notice is returned in the request language. For `null`,
+`"shop"` and `"business"`, the existing check behaviour is retained.
 
 Returns the same `AnalysisResponse`, or `404` if the id is unknown.
 

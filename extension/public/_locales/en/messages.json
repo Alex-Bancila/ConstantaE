@@ -111,6 +111,9 @@
   "imageAnalysis": {
     "message": "Image analysis"
   },
+  "photoSummary": {
+    "message": "Photo summary"
+  },
   "imageCountOne": {
     "message": "$COUNT$ image",
     "placeholders": {
@@ -165,6 +168,9 @@
   "trustDisclaimer": {
     "message": "Indicative trust score. Not a safety guarantee."
   },
+  "trustScoreInsufficientChecks": {
+    "message": "There are not enough seller-specific checks to calculate a score."
+  },
   "noTrustChecks": {
     "message": "No trust checks were returned."
   },
@@ -176,6 +182,31 @@
   },
   "legalReport": {
     "message": "Legal report"
+  },
+  "legalRightsTitle": { "message": "Rights for this purchase" },
+  "legalWithdrawal": { "message": "Right of withdrawal" },
+  "legalGuarantee": { "message": "Legal guarantee" },
+  "legalComplaints": { "message": "Complaints and dispute resolution" },
+  "legalWarningsTitle": { "message": "Warnings from seller checks" },
+  "legalNoCitedAssessment": { "message": "No cited assessment was provided for this situation." },
+  "legalNoCitedWarnings": { "message": "No cited legal assessment of failed checks was provided." },
+  "legalTermsTitle": { "message": "Terms and flagged clauses" },
+  "legalQuotedClause": { "message": "Quoted shop clause" },
+  "legalTermsUnknown": { "message": "No information is available about reading or checking the shop's terms." },
+  "legalTermsUnreadable": { "message": "The shop's terms and return policy could not be read. The clauses were not assessed." },
+  "legalCheckUnavailable": { "message": "Terms were found, but the legal check is unavailable." },
+  "legalTermsIncomplete": { "message": "The available data does not provide a complete, cited clause assessment." },
+  "legalNoFlaggedClauses": { "message": "No potentially problematic clauses were reported in the text checked." },
+  "legalFlaggedIntro": { "message": "The analysis service flagged the following clauses for review." },
+  "legalPrivateSeller": { "message": "The report identifies a private seller. Only assessments marked as applicable to this situation are shown." },
+  "legalSellerUnknown": { "message": "The seller type and applicability of rights to this purchase have not been confirmed." },
+  "legalIncomplete": { "message": "Some information could not be displayed because it is incomplete or lacks valid sources." },
+  "legalCitationLabel": {
+    "message": "Open legislation: $LAW$, $ARTICLE$",
+    "placeholders": {
+      "law": { "content": "$1", "example": "OUG 34/2014" },
+      "article": { "content": "$2", "example": "Art. 9" }
+    }
   },
   "noLegalReport": {
     "message": "No legal report available yet."
@@ -278,7 +309,47 @@
   "authSessionExpired": { "message": "Your session has expired or was revoked. Please sign in again." },
   "authSecureConnectionRequired": { "message": "Sign-in requires HTTPS, except for local HTTP at localhost, 127.0.0.1 or [::1]." },
   "authStorageError": { "message": "Your session could not be accessed securely. Please try again." },
-  "authRequestNotAllowed": { "message": "Open the extension popup to manage your account." },
+  "authRequestNotAllowed": { "message": "Open the extension popup or Saved pages to manage your account." },
+  "savedSave": { "message": "Save analysis" },
+  "savedSaving": { "message": "Saving…" },
+  "savedSuccess": { "message": "Analysis saved." },
+  "savedPagesTitle": { "message": "Saved pages" },
+  "savedSignInTitle": { "message": "Your saved analyses" },
+  "savedSignInPrompt": { "message": "Sign in to save analyses and view your saved pages." },
+  "savedSignInRequired": { "message": "Sign in to use saved pages." },
+  "savedUnavailable": { "message": "Saved pages are not available yet. You can continue analysing products." },
+  "savedNotFound": { "message": "That saved analysis is no longer available. Refresh the list." },
+  "savedInvalidResponse": { "message": "The saved pages service returned an invalid response. Please try again." },
+  "savedInvalidRequest": { "message": "The saved pages request could not be completed. Refresh and try again." },
+  "savedConflict": { "message": "The analysis could not be saved. It may already be in your saved pages." },
+  "savedActionFailed": { "message": "Could not complete the action. Please try again." },
+  "savedOpenFailed": { "message": "Saved pages could not be opened. Please try again." },
+  "savedRefresh": { "message": "Refresh" },
+  "savedLoading": { "message": "Loading saved pages…" },
+  "savedEmptyTitle": { "message": "No saved pages yet" },
+  "savedPageEmpty": { "message": "No saved analyses on this page. You can return to the previous page." },
+  "savedEmptyDescription": { "message": "Analyse a product, then choose Save analysis to keep its results." },
+  "savedBack": { "message": "Back to saved pages" },
+  "savedDate": { "message": "Saved:" },
+  "savedOpen": { "message": "Open results" },
+  "savedDelete": { "message": "Delete" },
+  "savedDeleteLabel": {
+    "message": "Delete $TITLE$",
+    "placeholders": { "title": { "content": "$1", "example": "Product" } }
+  },
+  "savedConfirmTitle": { "message": "Confirm deletion" },
+  "savedConfirmDescription": { "message": "Remove this analysis from your saved pages?" },
+  "savedCancel": { "message": "Cancel" },
+  "savedConfirmDelete": { "message": "Delete saved analysis" },
+  "savedDeleted": { "message": "Saved analysis deleted." },
+  "savedPagination": { "message": "Saved pages pagination" },
+  "savedPrevious": { "message": "Previous" },
+  "savedNext": { "message": "Next" },
+  "savedPageNumber": {
+    "message": "Page $NUMBER$",
+    "placeholders": { "number": { "content": "$1", "example": "1" } }
+  },
+  "savedMockUnavailable": { "message": "Simulated results cannot be saved. Analyse a page using the analysis service first." },
   "nonProductPage": { "message": "This doesn't look like a product page." },
   "nonProductDescription": { "message": "This page may not contain the product information needed for a reliable analysis. You can still choose to analyse the information that was found." },
   "analyzeAnyway": { "message": "Analyze anyway" },

@@ -85,9 +85,30 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .account-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .account-heading h2 { font-size: 13px; font-weight: 600; }
 .account-toggle { min-height: 32px; color: var(--accent); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.saved-pages-button {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  margin-top: 8px;
+  min-height: 32px;
+  padding: 6px 14px;
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  background: var(--selection);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.saved-pages-button:hover { background: var(--separator); border-color: var(--control-outline); }
+.saved-pages-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .account-loading { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--secondary); }
 .account-summary { display: grid; gap: 8px; margin-top: 8px; }
 .account-summary p { overflow-wrap: anywhere; }
+.account-panel-compact .account-summary { display: flex; align-items: center; justify-content: space-between; }
+.account-panel-compact .account-summary p { min-width: 0; }
+.account-panel-compact .account-summary .button { width: auto; min-height: 30px; flex-shrink: 0; padding: 4px 10px; font-size: 12px; }
 .account-form { display: grid; gap: 8px; margin-top: 10px; }
 .account-form label { font-size: 12px; font-weight: 600; }
 .account-form input { width: 100%; min-width: 0; min-height: 36px; padding: 7px 10px; border: 1px solid var(--control-outline); border-radius: 5px; background: var(--canvas); color: var(--ink); font: inherit; }
@@ -97,6 +118,7 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .account-error { margin-top: 8px; color: var(--risk); }
 .account-notice { margin-top: 8px; color: var(--positive); }
 .account-panel button:disabled, .account-panel input:disabled { cursor: wait; opacity: 0.65; }
+.save-analysis button:disabled { cursor: default; opacity: 0.65; }
 
 .idle-state { padding-top: 12px; border-top: 1px solid var(--separator); color: var(--secondary); }
 .idle-state h2 { margin-bottom: 4px; color: var(--ink); font-size: 14px; font-weight: 600; }
@@ -135,6 +157,9 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .section-count, .muted { color: var(--secondary); font-size: 12px; line-height: 18px; }
 .section-note { margin-top: 12px; color: var(--secondary); font-size: 12px; line-height: 18px; }
 
+.photo-summary { margin-bottom: 12px; }
+.photo-summary h4 { margin-bottom: 4px; font-size: 12px; font-weight: 600; }
+.photo-summary p { color: var(--secondary); }
 .image-row + .image-row { padding-top: 12px; border-top: 1px solid var(--separator); }
 .image-thumbnail { width: 40px; height: 44px; border: 1px solid var(--separator); border-radius: 5px; background: var(--surface); color: var(--secondary); }
 .image-label { font-weight: 600; }
@@ -160,6 +185,20 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .citation-link { min-height: 36px; margin-top: 4px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .citation-link:hover { color: var(--accent-hover); }
 .citation-link svg { flex-shrink: 0; }
+.legal-details > * + * { margin-top: 16px; }
+.legal-rights h4, .legal-warnings h4, .legal-terms h4 { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.legal-topic { margin-top: 12px; }
+.legal-topic h5 { margin-bottom: 6px; font-size: 12px; font-weight: 600; }
+.legal-claim + .legal-claim { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--separator); }
+.legal-claim .citations, .legal-flag .citations { margin-top: 8px; }
+.legal-note { margin-top: 8px; color: var(--secondary); font-size: 12px; line-height: 18px; }
+.legal-context { padding: 10px; border: 1px solid var(--control-outline); border-radius: 6px; background: var(--surface); font-size: 12px; }
+.legal-warnings { padding-top: 14px; border-top: 1px solid var(--separator); }
+.legal-terms { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--separator); }
+.legal-flag { margin-top: 12px; padding: 10px; border-left: 2px solid var(--caution); border-radius: 4px; background: var(--surface); }
+.legal-quote-label { color: var(--secondary); font-size: 11px; }
+.legal-clause-quote { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.legal-explanation { margin-top: 8px; }
 .popup-main > .popup-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--separator); color: var(--secondary); font-size: 12px; line-height: 17px; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import { t } from './i18n';
-import type { AuthCredentials, AuthErrorCode, ImageResult, PageData } from './types';
+import type { AccountUser, AuthCredentials, AuthErrorCode, ImageResult, PageData } from './types';
 
 /** Every message the parts of the extension send each other. */
 export type Message =
@@ -11,7 +11,12 @@ export type Message =
   | { type: 'SIGN_UP'; credentials: AuthCredentials }
   | { type: 'LOG_IN'; credentials: AuthCredentials }
   | { type: 'LOG_OUT' }
-  | { type: 'GET_ME' };
+  | { type: 'GET_ME' }
+  | { type: 'SAVE_ANALYSIS'; analysisId: string }
+  | { type: 'LIST_SAVED_ANALYSES'; cursor: string | null }
+  | { type: 'GET_SAVED_ANALYSIS'; id: string }
+  | { type: 'DELETE_SAVED_ANALYSIS'; id: string }
+  | { type: 'SESSION_CHANGED'; user: AccountUser | null; expired?: boolean };
 
 export class AuthError extends Error {
   constructor(public readonly code: AuthErrorCode) {

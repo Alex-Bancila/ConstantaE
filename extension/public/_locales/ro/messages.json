@@ -111,6 +111,9 @@
   "imageAnalysis": {
     "message": "Analiza imaginilor"
   },
+  "photoSummary": {
+    "message": "Rezumatul fotografiilor"
+  },
   "imageCountOne": {
     "message": "$COUNT$ imagine",
     "placeholders": {
@@ -165,6 +168,9 @@
   "trustDisclaimer": {
     "message": "Scor orientativ de încredere. Nu reprezintă o garanție de siguranță."
   },
+  "trustScoreInsufficientChecks": {
+    "message": "Nu există suficiente verificări specifice vânzătorului pentru a calcula un scor."
+  },
   "noTrustChecks": {
     "message": "Nu au fost returnate verificări ale vânzătorului."
   },
@@ -176,6 +182,31 @@
   },
   "legalReport": {
     "message": "Raport juridic"
+  },
+  "legalRightsTitle": { "message": "Drepturi pentru această achiziție" },
+  "legalWithdrawal": { "message": "Dreptul de retragere" },
+  "legalGuarantee": { "message": "Garanția legală" },
+  "legalComplaints": { "message": "Reclamații și soluționarea litigiilor" },
+  "legalWarningsTitle": { "message": "Avertizări din verificările vânzătorului" },
+  "legalNoCitedAssessment": { "message": "Nu a fost furnizată o evaluare cu surse pentru această situație." },
+  "legalNoCitedWarnings": { "message": "Nu a fost furnizată o evaluare juridică cu surse pentru verificările eșuate." },
+  "legalTermsTitle": { "message": "Termeni și clauze semnalate" },
+  "legalQuotedClause": { "message": "Textul citat din termenii magazinului" },
+  "legalTermsUnknown": { "message": "Nu sunt disponibile informații despre citirea și verificarea termenilor magazinului." },
+  "legalTermsUnreadable": { "message": "Termenii și politica de retur nu au putut fi citite. Clauzele nu au fost evaluate." },
+  "legalCheckUnavailable": { "message": "Termenii au fost găsiți, dar verificarea lor juridică nu este disponibilă." },
+  "legalTermsIncomplete": { "message": "Datele disponibile nu permit afișarea unei evaluări complete, cu surse, a clauzelor." },
+  "legalNoFlaggedClauses": { "message": "În textul verificat nu au fost semnalate clauze potențial problematice." },
+  "legalFlaggedIntro": { "message": "Serviciul de analiză a semnalat următoarele clauze pentru verificare." },
+  "legalPrivateSeller": { "message": "Raportul indică un vânzător privat. Sunt afișate doar evaluările marcate ca aplicabile acestei situații." },
+  "legalSellerUnknown": { "message": "Tipul vânzătorului și aplicabilitatea drepturilor pentru această achiziție nu au fost confirmate." },
+  "legalIncomplete": { "message": "Unele informații nu au putut fi afișate deoarece sunt incomplete sau nu au surse valide." },
+  "legalCitationLabel": {
+    "message": "Deschide legislația: $LAW$, $ARTICLE$",
+    "placeholders": {
+      "law": { "content": "$1", "example": "OUG 34/2014" },
+      "article": { "content": "$2", "example": "Art. 9" }
+    }
   },
   "noLegalReport": {
     "message": "Nu este disponibil încă un raport juridic."
@@ -278,7 +309,47 @@
   "authSessionExpired": { "message": "Sesiunea a expirat sau a fost revocată. Conectează-te din nou." },
   "authSecureConnectionRequired": { "message": "Conectarea necesită HTTPS, cu excepția HTTP local la localhost, 127.0.0.1 sau [::1]." },
   "authStorageError": { "message": "Sesiunea nu a putut fi accesată în siguranță. Încearcă din nou." },
-  "authRequestNotAllowed": { "message": "Deschide popup-ul extensiei pentru a gestiona contul." },
+  "authRequestNotAllowed": { "message": "Deschide popup-ul extensiei sau Paginile salvate pentru a gestiona contul." },
+  "savedSave": { "message": "Salvează analiza" },
+  "savedSaving": { "message": "Se salvează…" },
+  "savedSuccess": { "message": "Analiza a fost salvată." },
+  "savedPagesTitle": { "message": "Pagini salvate" },
+  "savedSignInTitle": { "message": "Analizele tale salvate" },
+  "savedSignInPrompt": { "message": "Conectează-te pentru a salva analize și a vedea paginile salvate." },
+  "savedSignInRequired": { "message": "Conectează-te pentru a folosi paginile salvate." },
+  "savedUnavailable": { "message": "Paginile salvate nu sunt încă disponibile. Poți continua să analizezi produse." },
+  "savedNotFound": { "message": "Această analiză salvată nu mai este disponibilă. Reîmprospătează lista." },
+  "savedInvalidResponse": { "message": "Serviciul de pagini salvate a returnat un răspuns nevalid. Încearcă din nou." },
+  "savedInvalidRequest": { "message": "Cererea pentru paginile salvate nu a putut fi finalizată. Reîmprospătează și încearcă din nou." },
+  "savedConflict": { "message": "Analiza nu a putut fi salvată. Este posibil să existe deja în paginile tale salvate." },
+  "savedActionFailed": { "message": "Acțiunea nu a putut fi finalizată. Încearcă din nou." },
+  "savedOpenFailed": { "message": "Paginile salvate nu au putut fi deschise. Încearcă din nou." },
+  "savedRefresh": { "message": "Reîmprospătează" },
+  "savedLoading": { "message": "Se încarcă paginile salvate…" },
+  "savedEmptyTitle": { "message": "Nu ai încă pagini salvate" },
+  "savedPageEmpty": { "message": "Nu sunt analize salvate pe această pagină. Poți reveni la pagina anterioară." },
+  "savedEmptyDescription": { "message": "Analizează un produs, apoi alege Salvează analiza pentru a păstra rezultatele." },
+  "savedBack": { "message": "Înapoi la paginile salvate" },
+  "savedDate": { "message": "Salvată:" },
+  "savedOpen": { "message": "Deschide rezultatele" },
+  "savedDelete": { "message": "Șterge" },
+  "savedDeleteLabel": {
+    "message": "Șterge $TITLE$",
+    "placeholders": { "title": { "content": "$1", "example": "Product" } }
+  },
+  "savedConfirmTitle": { "message": "Confirmă ștergerea" },
+  "savedConfirmDescription": { "message": "Elimini această analiză din paginile tale salvate?" },
+  "savedCancel": { "message": "Anulează" },
+  "savedConfirmDelete": { "message": "Șterge analiza salvată" },
+  "savedDeleted": { "message": "Analiza salvată a fost ștearsă." },
+  "savedPagination": { "message": "Navigare între paginile salvate" },
+  "savedPrevious": { "message": "Înapoi" },
+  "savedNext": { "message": "Înainte" },
+  "savedPageNumber": {
+    "message": "Pagina $NUMBER$",
+    "placeholders": { "number": { "content": "$1", "example": "1" } }
+  },
+  "savedMockUnavailable": { "message": "Rezultatele simulate nu pot fi salvate. Rulează mai întâi o analiză prin serviciul de analiză." },
   "nonProductPage": { "message": "Aceasta nu pare o pagină de produs." },
   "nonProductDescription": { "message": "Pagina poate să nu conțină informațiile despre produs necesare unei analize fiabile. Poți alege totuși să analizezi informațiile găsite." },
   "analyzeAnyway": { "message": "Analizează totuși" },
