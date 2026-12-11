@@ -100,11 +100,14 @@ It updates the stored articles and removes the ones that no longer exist.
 ## Backups
 
 The `backup` service dumps the database once a day into `deploy/backups/` and deletes
-dumps older than `BACKUP_KEEP_DAYS` (default 7). A backup on the same disk doesn't survive
-losing the server, so copy them off now and then:
+dumps older than `BACKUP_KEEP_DAYS` (default 7). The dumps contain everything in the
+database, so only root can read them on the server.
+
+A backup on the same disk doesn't survive losing the server, so copy them off now and
+then. From your own PC:
 
 ```bash
-scp 'user@server:ConstantaE/deploy/backups/*.dump' ./constantae-backups/
+ssh user@server 'docker compose -f ConstantaE/deploy/compose.yml exec -T backup tar -C /backups -cf - .' > constantae-backups.tar
 ```
 
 To make one right now, for example before an update:
@@ -116,8 +119,7 @@ docker compose -f deploy/compose.yml exec backup pg_dump --format=custom --no-ow
 To restore a dump (this replaces the current data):
 
 ```bash
-docker compose -f deploy/compose.yml cp deploy/backups/constantae-<date>.dump db:/tmp/restore.dump
-docker compose -f deploy/compose.yml exec db pg_restore -U constantae -d constantae --clean --if-exists --no-owner /tmp/restore.dump
+docker compose -f deploy/compose.yml exec backup pg_restore --clean --if-exists --no-owner -d constantae /backups/constantae-<date>.dump
 ```
 
 ## Testing the stack on your own PC
@@ -133,4 +135,8 @@ docker compose -f deploy/compose.yml down        # add -v to also delete the dat
 ## Before going public
 
 - Rate limiting for `/analyze` and log-in ([#85](https://github.com/Alex-Bancila/ConstantaE/issues/85)) should be merged first.
+- The image downloader must refuse internal addresses (`localhost`, private and link-local
+  ranges such as the cloud metadata address `169.254.169.254`, the stack's own `db` and
+  `redis`), also after redirects. Today any image URL is fetched from the server, and the
+  error text that comes back lets anyone probe the server's network.
 - When accounts land ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78)), their token secret goes in `deploy/.env` too.

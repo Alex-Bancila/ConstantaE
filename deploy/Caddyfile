@@ -1,6 +1,10 @@
 # Caddy gets and renews the HTTPS certificate for $DOMAIN from Let's Encrypt on its own.
 # Ports 80 and 443 must be reachable from the internet for that.
 {$DOMAIN} {
+	# An analysis request is a few KB; refuse anything far bigger before it reaches the API.
+	request_body {
+		max_size 1MB
+	}
 	encode gzip
 	reverse_proxy api:8000
 }

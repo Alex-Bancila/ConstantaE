@@ -2,6 +2,9 @@
 # Dumps the database once a day into /backups (deploy/backups on the server) and deletes
 # dumps older than BACKUP_KEEP_DAYS. Restore one with the steps in docs/deploy.md.
 set -u
+# The dumps hold everything in the database, so only their owner may read them.
+umask 077
+chmod 700 /backups
 
 keep="${BACKUP_KEEP_DAYS:-7}"
 
