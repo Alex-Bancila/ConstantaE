@@ -281,6 +281,24 @@ test('adapter output is validated and projected; extra private fields cannot rea
   assert.equal((await h.send(actions[2])).code, 'savedInvalidResponse');
 });
 
+test('saved private-seller results keep a null score and notices; results saved before notices still open', async () => {
+  const item = entry('newest', 10);
+  const analysis = json('../shared/mock-analysis.json');
+  const privateSeller = { ...analysis, trust: { score: null, checks: analysis.trust.checks.slice(0, 1), notices: ['Private sale notice.'] } };
+  const h = harness({ signedIn: true, detailPayload: { fixtureEntry: item, fixtureAnalysis: privateSeller } });
+  let reply = await h.send(actions[2]);
+  assert.equal(reply.ok, true);
+  assert.equal(reply.data.analysis.trust.score, null);
+  assert.deepEqual(reply.data.analysis.trust.notices, ['Private sale notice.']);
+  const { notices: _notices, ...beforeNotices } = analysis.trust;
+  h.settings.detailPayload = { fixtureEntry: item, fixtureAnalysis: { ...analysis, trust: beforeNotices } };
+  reply = await h.send(actions[2]);
+  assert.equal(reply.ok, true);
+  assert.deepEqual(reply.data.analysis.trust.notices, []);
+  h.settings.detailPayload = { fixtureEntry: item, fixtureAnalysis: { ...analysis, trust: { ...analysis.trust, notices: [1] } } };
+  assert.equal((await h.send(actions[2])).code, 'savedInvalidResponse');
+});
+
 test('the popup saves once, shows loading/success and preserves anonymous analysis and badges', async () => {
   let finish!: (value: Response) => void;
   const pending = new Promise<Response>((resolve) => { finish = resolve; });

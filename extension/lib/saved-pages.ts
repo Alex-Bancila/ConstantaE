@@ -58,9 +58,12 @@ export function savedDetail(value: SavedPageDetail): SavedPageDetail {
   if (!analysis || !validSavedId(analysis.analysisId) || analysis.status !== 'done' || !Array.isArray(analysis.images)
     || analysis.images.some((image) => !image || typeof image.url !== 'string' || !score(image.aiProbability, 1)
       || image.aiProbability === null || !Array.isArray(image.signals) || image.signals.some((signal) => typeof signal !== 'string'))
-    || (analysis.trust !== null && (!analysis.trust || !score(analysis.trust.score, 100) || analysis.trust.score === null
+    // A null score is a private seller (#80); a missing notices list was saved before #80.
+    || (analysis.trust !== null && (!analysis.trust || !score(analysis.trust.score, 100)
       || !Array.isArray(analysis.trust.checks) || analysis.trust.checks.some((check) => !check || typeof check.id !== 'string'
-        || typeof check.passed !== 'boolean' || typeof check.message !== 'string')))
+        || typeof check.passed !== 'boolean' || typeof check.message !== 'string')
+      || !(analysis.trust.notices === undefined || (Array.isArray(analysis.trust.notices)
+        && analysis.trust.notices.every((notice) => typeof notice === 'string')))))
     || (analysis.legal !== null && (!analysis.legal || typeof analysis.legal.summary !== 'string' || !Array.isArray(analysis.legal.citations)
       || analysis.legal.citations.some((citation) => !citation || ![citation.law, citation.article, citation.text, citation.link]
         .every((text) => typeof text === 'string'))))
@@ -69,7 +72,8 @@ export function savedDetail(value: SavedPageDetail): SavedPageDetail {
     analysisId: analysis.analysisId, status: 'done',
     images: analysis.images.map((image) => ({ url: image.url, aiProbability: image.aiProbability, signals: [...image.signals] })),
     trust: analysis.trust === null ? null : { score: analysis.trust.score,
-      checks: analysis.trust.checks.map((check) => ({ id: check.id, passed: check.passed, message: check.message })) },
+      checks: analysis.trust.checks.map((check) => ({ id: check.id, passed: check.passed, message: check.message })),
+      notices: [...(analysis.trust.notices ?? [])] },
     legal: analysis.legal === null ? null : { summary: analysis.legal.summary,
       citations: analysis.legal.citations.map((citation) => ({ law: citation.law, article: citation.article, text: citation.text, link: citation.link })) },
     photoSummary: analysis.photoSummary ?? null,
