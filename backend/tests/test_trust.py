@@ -1,6 +1,7 @@
 import pytest
 
 from app.schemas import LegalLinks, PageData, Seller
+from app.services import price as price_service
 from app.services.trust import is_valid_cui, normalize_cui, run_trust_checks
 
 
@@ -59,10 +60,38 @@ def test_private_seller_skips_consumer_protection_checks_and_explains_why():
     report = run_trust_checks(PageData(url="https://marketplace.ro", seller_type="private"))
 
     assert {check.id for check in report.checks} == {"https"}
-    assert report.score == 100
+    assert report.score is None
+    assert report.notices == [
+        "Legislația privind protecția consumatorilor nu se aplică vânzărilor între persoane fizice."
+    ]
+
+
+def test_private_seller_notice_uses_request_language():
+    report = run_trust_checks(
+        PageData(url="https://marketplace.ro", seller_type="private", language="en")
+    )
+
     assert report.notices == [
         "Consumer protection law does not apply to sales between private individuals."
     ]
+
+
+def test_private_seller_keeps_suspicious_price_check_without_a_score(monkeypatch):
+    reference = price_service.ReferencePrice("Test phone", 1000, frozenset({"phone"}))
+    monkeypatch.setattr(price_service, "find_reference", lambda _title: reference)
+    monkeypatch.setattr(price_service, "is_suspicious", lambda _price, _reference: True)
+    page = PageData(
+        url="https://marketplace.ro",
+        seller_type="private",
+        title="phone",
+        price=100,
+        currency="RON",
+    )
+
+    report = run_trust_checks(page)
+
+    assert report.score is None
+    assert {check.id for check in report.checks} == {"https", "suspicious_price"}
 
 
 VALID_CUIS = ["14399840", "RO14399840", "ro14399840", "RO 14399840", " 18189442 ", "12345674"]

@@ -171,10 +171,19 @@ def run_trust_checks(page: PageData) -> TrustReport:
     )
     results = (check(page) for check in applicable_checks)
     checks = [result for result in results if result is not None]
-    score = round(100 * sum(check.passed for check in checks) / len(checks))
-    notices = (
-        ["Consumer protection law does not apply to sales between private individuals."]
+    score = (
+        None
         if page.seller_type == "private"
-        else []
+        else round(100 * sum(check.passed for check in checks) / len(checks))
     )
+    notices = []
+    if page.seller_type == "private":
+        notices.append(
+            "Consumer protection law does not apply to sales between private individuals."
+            if page.language == "en"
+            else (
+                "Legislația privind protecția consumatorilor nu se aplică vânzărilor "
+                "între persoane fizice."
+            )
+        )
     return TrustReport(score=score, checks=checks, notices=notices)

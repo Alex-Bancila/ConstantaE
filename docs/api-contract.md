@@ -36,15 +36,17 @@ Starts an analysis of one product page.
 | `analysisId` | string | Use it with `GET /analyze/{analysisId}` |
 | `status` | `"pending"` \| `"done"` \| `"failed"` | See below |
 | `images[]` | `{ url, aiProbability, signals[] }` | `aiProbability`: 0 = real photo, 1 = AI-generated. `signals`: why |
-| `trust` | `{ score, checks[], notices[] }` \| null | `score` 0-100; checks affect the score and notices are informational |
+| `trust` | `{ score, checks[], notices[] }` \| null | `score` 0-100 or null when there is not enough seller evidence; checks affect the score and notices are informational |
 | `legal` | `{ summary, citations[] }` \| null | Each citation: `{ law, article, text, link }` |
 | `photoSummary` | string \| null | One to three sentences explaining the listing photo verdict, based only on image signals and in the request `language`; null when no photos are available |
 
 ## `GET /analyze/{analysisId}`
 
 For `sellerType: "private"`, CUI/ANAF, ANPC, SOL and return-policy checks are omitted from
-the trust report and score. For `null`, `"shop"` and `"business"`, the existing check
-behaviour is retained.
+the trust report and score. The report retains applicable checks such as HTTPS and
+suspicious price, but its score is null because those checks do not establish seller
+trustworthiness. The private-sale notice is returned in the request language. For `null`,
+`"shop"` and `"business"`, the existing check behaviour is retained.
 
 Returns the same `AnalysisResponse`, or `404` if the id is unknown.
 

@@ -59,7 +59,7 @@ class TrustCheck(ApiModel):
 
 
 class TrustReport(ApiModel):
-    score: int = Field(ge=0, le=100)
+    score: int | None = Field(ge=0, le=100)
     checks: list[TrustCheck]
     notices: list[str] = Field(default_factory=list)
 
