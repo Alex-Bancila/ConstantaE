@@ -253,3 +253,12 @@ def test_withdrawal_question_gets_more_articles_than_the_others():
     assert all(
         k == report.ARTICLES_PER_QUESTION for q, k in search.calls if q != WITHDRAWAL_QUESTION
     )
+
+
+def test_annex_is_cited_without_an_article_number():
+    annex = LawArticle("OUG 34/2014", "Anexa", "Model de formular de retragere.", "https://e.test")
+
+    summary, cited = apply_citations("Poți folosi formularul [1].", [annex])
+
+    assert summary == "Poți folosi formularul (OUG 34/2014, anexa)."
+    assert to_citation(annex).article == "Anexa"

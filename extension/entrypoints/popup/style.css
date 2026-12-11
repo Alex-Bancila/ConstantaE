@@ -185,6 +185,20 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .citation-link { min-height: 36px; margin-top: 4px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .citation-link:hover { color: var(--accent-hover); }
 .citation-link svg { flex-shrink: 0; }
+.legal-details > * + * { margin-top: 16px; }
+.legal-rights h4, .legal-warnings h4, .legal-terms h4 { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.legal-topic { margin-top: 12px; }
+.legal-topic h5 { margin-bottom: 6px; font-size: 12px; font-weight: 600; }
+.legal-claim + .legal-claim { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--separator); }
+.legal-claim .citations, .legal-flag .citations { margin-top: 8px; }
+.legal-note { margin-top: 8px; color: var(--secondary); font-size: 12px; line-height: 18px; }
+.legal-context { padding: 10px; border: 1px solid var(--control-outline); border-radius: 6px; background: var(--surface); font-size: 12px; }
+.legal-warnings { padding-top: 14px; border-top: 1px solid var(--separator); }
+.legal-terms { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--separator); }
+.legal-flag { margin-top: 12px; padding: 10px; border-left: 2px solid var(--caution); border-radius: 4px; background: var(--surface); }
+.legal-quote-label { color: var(--secondary); font-size: 11px; }
+.legal-clause-quote { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.legal-explanation { margin-top: 8px; }
 .popup-main > .popup-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--separator); color: var(--secondary); font-size: 12px; line-height: 17px; }
 
 @media (prefers-reduced-motion: reduce) {

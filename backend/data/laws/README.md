@@ -21,3 +21,7 @@ python -m app.ai.rag.ingest
 The ingestion command uses `intfloat/multilingual-e5-small` to create
 multilingual article embeddings and stores them in PostgreSQL with pgvector.
 Set `DATABASE_URL` before running it.
+
+Running it again is safe: it updates the stored articles and deletes the ones the
+current chunker no longer produces. Annexes (the OUG 34/2014 withdrawal form) are
+split off but not stored, because the form outranked the articles in search.

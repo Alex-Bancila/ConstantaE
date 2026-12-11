@@ -154,9 +154,36 @@ CHECKS: list[Callable[[PageData], TrustCheck | None]] = [
     check_return_policy,
 ]
 
+_PRIVATE_INAPPLICABLE_CHECKS = {
+    check_cui_valid,
+    check_cui_anaf,
+    check_anpc_link,
+    check_sol_link,
+    check_return_policy,
+}
+
 
 def run_trust_checks(page: PageData) -> TrustReport:
-    results = (check(page) for check in CHECKS)
+    applicable_checks = (
+        check
+        for check in CHECKS
+        if page.seller_type != "private" or check not in _PRIVATE_INAPPLICABLE_CHECKS
+    )
+    results = (check(page) for check in applicable_checks)
     checks = [result for result in results if result is not None]
-    score = round(100 * sum(check.passed for check in checks) / len(checks))
-    return TrustReport(score=score, checks=checks)
+    score = (
+        None
+        if page.seller_type == "private"
+        else round(100 * sum(check.passed for check in checks) / len(checks))
+    )
+    notices = []
+    if page.seller_type == "private":
+        notices.append(
+            "Consumer protection law does not apply to sales between private individuals."
+            if page.language == "en"
+            else (
+                "Legislația privind protecția consumatorilor nu se aplică vânzărilor "
+                "între persoane fizice."
+            )
+        )
+    return TrustReport(score=score, checks=checks, notices=notices)
