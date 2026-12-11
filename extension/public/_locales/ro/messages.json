@@ -194,7 +194,6 @@
   "legalFlaggedIntro": { "message": "Serviciul de analiză a semnalat următoarele clauze pentru verificare." },
   "legalPrivateSeller": { "message": "Raportul indică un vânzător privat. Sunt afișate doar evaluările marcate ca aplicabile acestei situații." },
   "legalSellerUnknown": { "message": "Tipul vânzătorului și aplicabilitatea drepturilor pentru această achiziție nu au fost confirmate." },
-  "legalLegacyNotice": { "message": "Evaluările detaliate ale drepturilor și clauzelor nu sunt încă disponibile." },
   "legalIncomplete": { "message": "Unele informații nu au putut fi afișate deoarece sunt incomplete sau nu au surse valide." },
   "legalCitationLabel": {
     "message": "Deschide legislația: $LAW$, $ARTICLE$",

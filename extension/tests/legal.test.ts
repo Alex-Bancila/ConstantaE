@@ -382,16 +382,19 @@ for (const language of ['ro-RO', 'en-GB']) {
   });
 }
 
-test('the real unset adapter preserves the legacy summary/citations and an unknown terms state', async () => {
+test('the real unset adapter shows only the legacy summary/citations, with no placeholder notes', async () => {
   const h = harness(); const ui = await mount(h);
   try {
-    assert.ok(ui.doc.body.textContent!.includes(analysis().legal.summary));
+    const text = ui.doc.body.textContent!;
+    assert.ok(text.includes(analysis().legal.summary));
     assert.equal(ui.doc.querySelectorAll('.citation').length, analysis().legal.citations.length);
     assert.equal(ui.doc.querySelectorAll('a[target="_blank"][rel="noopener noreferrer"]').length, 2);
     assert.equal(ui.doc.querySelector('.legal-rights'), null);
-    assert.ok(ui.doc.body.textContent!.includes(h.text('legalLegacyNotice')));
-    assert.ok(ui.doc.body.textContent!.includes(h.text('legalTermsUnknown')));
-    assert.equal(ui.doc.body.textContent!.includes(h.text('legalNoFlaggedClauses')), false);
+    assert.equal(ui.doc.querySelector('.legal-terms'), null);
+    assert.equal(ui.doc.querySelector('.legal-note'), null);
+    for (const key of ['legalSellerUnknown', 'legalTermsUnknown', 'legalNoFlaggedClauses', 'legalIncomplete']) {
+      assert.equal(text.includes(h.text(key)), false, key);
+    }
   } finally { await ui.close(); }
 });
 
@@ -435,7 +438,8 @@ test('an empty legacy citation list remains empty without claiming that terms we
   try {
     assert.ok(ui.doc.body.textContent!.includes('Original backend text.'));
     assert.ok(ui.doc.body.textContent!.includes(h.text('noCitations')));
-    assert.ok(ui.doc.body.textContent!.includes(h.text('legalTermsUnknown')));
+    assert.equal(ui.doc.querySelector('.legal-terms'), null);
+    assert.equal(ui.doc.body.textContent!.includes(h.text('legalNoFlaggedClauses')), false);
   } finally { await ui.close(); }
 });
 

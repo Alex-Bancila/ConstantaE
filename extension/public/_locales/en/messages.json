@@ -194,7 +194,6 @@
   "legalFlaggedIntro": { "message": "The analysis service flagged the following clauses for review." },
   "legalPrivateSeller": { "message": "The report identifies a private seller. Only assessments marked as applicable to this situation are shown." },
   "legalSellerUnknown": { "message": "The seller type and applicability of rights to this purchase have not been confirmed." },
-  "legalLegacyNotice": { "message": "Detailed rights and clause assessments are not yet available." },
   "legalIncomplete": { "message": "Some information could not be displayed because it is incomplete or lacks valid sources." },
   "legalCitationLabel": {
     "message": "Open legislation: $LAW$, $ARTICLE$",

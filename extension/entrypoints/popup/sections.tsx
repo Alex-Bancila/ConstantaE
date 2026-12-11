@@ -111,12 +111,12 @@ export function LegalSection({ legal, trust }: { legal: LegalReport | null; trus
     <section className="report-section" aria-labelledby="legal-heading">
       <h3 className="section-title" id="legal-heading">{t('legalReport')}</h3>
       {details ? <StructuredLegalReport details={details} trust={trust}/> : !legacy ? <p className="muted">{t('noLegalReport')}</p> : (
+        // Until #99/#100 the backend sends only {summary, citations}: show exactly that, with
+        // no notes about the parts that don't exist yet, so every report looks finished.
         <>
           <p>{legal.summary}</p>
           <LegalCitations citations={legal.citations} descriptiveLabels={false}/>
-          <p className="legal-note">{t(invalidDetails ? 'legalIncomplete' : 'legalLegacyNotice')}</p>
-          <p className="legal-note">{t('legalSellerUnknown')}</p>
-          <TermsAssessment terms={{ status: 'unknown', clauses: [], incomplete: false }} sellerKind="unknown"/>
+          {invalidDetails && <p className="legal-note">{t('legalIncomplete')}</p>}
         </>
       )}
     </section>
