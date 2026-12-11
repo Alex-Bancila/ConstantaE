@@ -64,7 +64,9 @@ function harness(settings: Settings = {}) {
       messages.push(message);
       return { ok: true, data: { ...analysis(), legal: Object.hasOwn(settings, 'legal') ? settings.legal : analysis().legal,
         trust: Object.hasOwn(settings, 'trust') ? settings.trust : analysis().trust } };
-    } },
+    },
+    // The account box listens for session changes once #123 (saved pages) lands.
+    onMessage: { addListener() {}, removeListener() {} } },
   };
   const cache = new Map<string, { exports: any }>();
   function load(file: string): any {
