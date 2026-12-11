@@ -6,7 +6,12 @@ Run from the backend folder:  python -m app.ai.rag.ingest
 from pathlib import Path
 
 from app.ai.rag.articles import LawArticle, split_articles
-from app.ai.rag.database import connect_database, ensure_schema, upsert_articles
+from app.ai.rag.database import (
+    connect_database,
+    delete_missing_articles,
+    ensure_schema,
+    upsert_articles,
+)
 from app.ai.rag.embeddings import ArticleEmbedder
 from app.config import get_settings
 
@@ -62,8 +67,20 @@ def load_articles() -> list[LawArticle]:
     return articles
 
 
+def searchable_articles(articles: list[LawArticle]) -> list[LawArticle]:
+    """The articles to store for search: everything except annexes.
+
+    The OUG 34/2014 annex is the model withdrawal form. It matches almost every
+    question about returns and pushed the articles themselves out of the top results:
+    with it, the evaluation set found the expected article for 2/10 questions instead
+    of 3/10 (Art. 14 dropped out for "who pays for the return"). The chunker still
+    splits it off, so it no longer pollutes Art. 32.
+    """
+    return [article for article in articles if article.article_number[:1].isdigit()]
+
+
 def main() -> None:
-    articles = load_articles()
+    articles = searchable_articles(load_articles())
     if not articles:
         return
 
@@ -76,6 +93,7 @@ def main() -> None:
     with connect_database(database_url) as connection:
         ensure_schema(connection, embedder.dimensions)
         upsert_articles(connection, articles, embeddings)
+        delete_missing_articles(connection, articles)
     print(f"Stored {len(articles)} law articles in law_chunks")
 
 
