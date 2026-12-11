@@ -111,6 +111,9 @@
   "imageAnalysis": {
     "message": "Analiza imaginilor"
   },
+  "photoSummary": {
+    "message": "Rezumatul fotografiilor"
+  },
   "imageCountOne": {
     "message": "$COUNT$ imagine",
     "placeholders": {
@@ -272,6 +275,38 @@
   "errorNoReply": {
     "message": "Nu s-a primit niciun răspuns de la cealaltă componentă a extensiei."
   },
+  "authAccountTitle": { "message": "Contul tău" },
+  "authSignIn": { "message": "Conectează-te" },
+  "authSignUp": { "message": "Creează un cont" },
+  "authSignOut": { "message": "Deconectează-te" },
+  "authCloseForm": { "message": "Închide formularul" },
+  "authSwitchToSignup": { "message": "Nu ai cont? Creează unul" },
+  "authSwitchToLogin": { "message": "Ai deja cont? Conectează-te" },
+  "authEmailLabel": { "message": "Email" },
+  "authPasswordLabel": { "message": "Parolă" },
+  "authPasswordHint": { "message": "Folosește 8–128 de caractere. Extensia nu salvează niciodată parola." },
+  "authAnonymousHint": { "message": "Poți analiza produse fără să ai cont." },
+  "authCheckingSession": { "message": "Se verifică sesiunea…" },
+  "authWorking": { "message": "Te rugăm să aștepți…" },
+  "authSignedInAs": {
+    "message": "Conectat ca $EMAIL$",
+    "placeholders": { "email": { "content": "$1", "example": "ana@example.ro" } }
+  },
+  "authSignedOut": { "message": "Te-ai deconectat." },
+  "authRetrySession": { "message": "Verifică din nou sesiunea" },
+  "authInvalidEmail": { "message": "Introdu o adresă de email validă." },
+  "authInvalidPassword": { "message": "Parola trebuie să conțină între 8 și 128 de caractere." },
+  "authInvalidCredentials": { "message": "Emailul sau parola sunt incorecte. Încearcă din nou." },
+  "authEmailTaken": { "message": "Există deja un cont cu acest email. Conectează-te." },
+  "authInvalidInput": { "message": "Verifică emailul și parola, apoi încearcă din nou." },
+  "authRateLimited": { "message": "Prea multe încercări. Așteaptă înainte să încerci din nou." },
+  "authNetworkError": { "message": "Serviciul de conturi nu poate fi contactat. Verifică conexiunea și încearcă din nou." },
+  "authServerError": { "message": "Serviciul de conturi nu este disponibil. Încearcă mai târziu." },
+  "authInvalidResponse": { "message": "Serviciul de conturi a returnat un răspuns nevalid. Încearcă din nou." },
+  "authSessionExpired": { "message": "Sesiunea a expirat sau a fost revocată. Conectează-te din nou." },
+  "authSecureConnectionRequired": { "message": "Conectarea necesită HTTPS, cu excepția HTTP local la localhost, 127.0.0.1 sau [::1]." },
+  "authStorageError": { "message": "Sesiunea nu a putut fi accesată în siguranță. Încearcă din nou." },
+  "authRequestNotAllowed": { "message": "Deschide popup-ul extensiei pentru a gestiona contul." },
   "nonProductPage": { "message": "Aceasta nu pare o pagină de produs." },
   "nonProductDescription": { "message": "Pagina poate să nu conțină informațiile despre produs necesare unei analize fiabile. Poți alege totuși să analizezi informațiile găsite." },
   "analyzeAnyway": { "message": "Analizează totuși" },
