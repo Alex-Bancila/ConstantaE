@@ -176,7 +176,8 @@ test('uncited or partly unsupported claims are omitted even when legacy global c
 });
 
 test('only warnings attached to actual failed checks can be shown', async () => {
-  for (const trust of [null, { score: 100, checks: [{ id: 'anpc_link', passed: true, message: 'Backend check passed.' }] }]) {
+  // Spread the shared mock so fields added to TrustReport later (e.g. notices, #80) stay present.
+  for (const trust of [null, { ...analysis().trust, score: 100, checks: [{ id: 'anpc_link', passed: true, message: 'Backend check passed.' }] }]) {
     const h = harness({ view: view(), trust });
     const ui = await mount(h);
     try {
