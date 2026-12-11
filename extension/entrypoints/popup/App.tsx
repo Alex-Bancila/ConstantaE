@@ -5,6 +5,7 @@ import { formatImageCount, formatNumber, t } from '@/lib/i18n';
 import { errorMessage, sendToBackground, sendToTab } from '@/lib/messages';
 import type { AnalysisResponse, PageData } from '@/lib/types';
 import { AnalysisResults, Icon } from './sections';
+import { AuthPanel } from './AuthPanel';
 
 type Mode = 'demo' | 'live';
 type ConfirmedPage = { tabId: number; url: string };
@@ -136,6 +137,7 @@ export default function App() {
         </section>}
         {state.kind === 'error' && <section className="error-state" role="alert"><div className="error-heading flex items-center gap-2"><Icon name="warning" size={16}/><h2 className="state-title">{t('analysisUnavailable')}</h2></div><p className="error-detail">{state.message}</p><button type="button" onClick={() => void analyze(state.confirmedPage)} className="button button-primary retry-button">{t('tryAgain')}</button></section>}
         {state.kind === 'done' && <AnalysisResults analysis={state.result}/>}
+        <AuthPanel/>
         <footer className="popup-footer">{t('legalDisclaimer')}</footer>
       </main>
     </div>

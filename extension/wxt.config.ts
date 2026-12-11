@@ -11,7 +11,7 @@ export default defineConfig({
     default_locale: 'ro',
     description: '__MSG_extensionDescription__',
     // activeTab + scripting: the popup injects the content script into the current tab.
-    permissions: ['activeTab', 'scripting'],
+    permissions: ['activeTab', 'scripting', 'storage'],
     // Lets the background worker call the backend.
     host_permissions: [`${apiUrl.protocol}//${apiUrl.hostname}/*`],
   },

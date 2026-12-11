@@ -74,3 +74,22 @@ export interface AnalysisResponse {
    */
   photoSummary: string | null;
 }
+
+// Provisional account contract from PR #112; analysis contracts above are unchanged.
+export interface AuthCredentials {
+  email: string;
+  password: string;
+}
+
+export interface AccountUser {
+  id: string;
+  email: string;
+  createdAt?: string;
+}
+
+export type AuthErrorCode =
+  | 'authInvalidEmail' | 'authInvalidPassword' | 'authInvalidCredentials'
+  | 'authEmailTaken' | 'authInvalidInput' | 'authRateLimited'
+  | 'authNetworkError' | 'authServerError' | 'authInvalidResponse'
+  | 'authSessionExpired' | 'authSecureConnectionRequired'
+  | 'authStorageError' | 'authRequestNotAllowed';
