@@ -64,3 +64,86 @@ jobs:
       - uses: actions/checkout@v4
       - run: cp backend/.env.example backend/.env
       - run: docker compose build
+
+  # The whole flow on the demo pages in qa/pages (issue #110): the mock backend, the
+  # built extension in headless Chromium (smoke.mjs) and the API on its own (flow.mjs).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    env:
+      AI_MODE: mock
+      ASYNC: "false"
+      # No calls to ANAF's public API from CI: its answer would make the run flaky.
+      ANAF_CHECK: "false"
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            extension/package-lock.json
+            qa/e2e/package-lock.json
+
+      - name: Install the backend
+        working-directory: backend
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Build the extension
+        working-directory: extension
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Playwright and Chromium
+        working-directory: qa/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Start the backend and the demo pages
+        run: |
+          (cd backend && nohup uvicorn app.main:app --port 8000 > ../backend.log 2>&1 &)
+          nohup python -m http.server 8001 --directory qa/pages > pages.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://localhost:8000/health && curl -sf -o /dev/null http://localhost:8001/; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The backend or the demo pages did not start."
+          cat backend.log pages.log
+          exit 1
+
+      - name: API flow on the demo pages (flow.mjs)
+        run: node qa/e2e/flow.mjs
+
+      - name: Extension in Chromium (smoke.mjs)
+        working-directory: qa/e2e
+        run: node --test smoke.mjs
+
+      - name: Upload screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: |
+            qa/e2e/screenshots/
+            backend.log
+            pages.log
+          if-no-files-found: ignore

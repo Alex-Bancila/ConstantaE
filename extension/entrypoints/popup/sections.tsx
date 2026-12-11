@@ -40,13 +40,17 @@ function citationUrl(link: unknown): string | null {
   }
 }
 
-export function ImagesSection({ images }: { images: ImageResult[] }) {
+export function ImagesSection({ images, photoSummary }: { images: ImageResult[]; photoSummary?: string | null }) {
   return (
     <section className="report-section" aria-labelledby="image-heading">
       <div className="section-heading flex items-baseline justify-between gap-3">
         <h3 className="section-title" id="image-heading">{t('imageAnalysis')}</h3>
         <span className="section-count">{formatImageCount(images.length)}</span>
       </div>
+      {typeof photoSummary === 'string' && photoSummary.trim() && <div className="photo-summary">
+        <h4>{t('photoSummary')}</h4>
+        <p>{photoSummary}</p>
+      </div>}
       {!images.length ? (
         <p className="muted">{t('noImages')}</p>
       ) : (
@@ -189,7 +193,7 @@ export function AnalysisResults({ analysis }: { analysis: AnalysisResponse }) {
         ))}
       </div>
       <div className="result-panel" role="tabpanel" id="result-panel-images" aria-labelledby="result-tab-images" tabIndex={0} hidden={activeTab !== 'images'}>
-        <ImagesSection images={analysis.images}/>
+        <ImagesSection images={analysis.images} photoSummary={analysis.photoSummary}/>
       </div>
       <div className="result-panel" role="tabpanel" id="result-panel-seller" aria-labelledby="result-tab-seller" tabIndex={0} hidden={activeTab !== 'seller'}>
         <TrustSection trust={analysis.trust}/>
