@@ -178,6 +178,8 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .legal-clause-quote { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .legal-explanation { margin-top: 8px; }
 .popup-main > .popup-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--separator); color: var(--secondary); font-size: 12px; line-height: 17px; }
+.footer-link { display: inline-block; margin-top: 4px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.footer-link:hover { color: var(--accent-hover); }
 
 @media (prefers-reduced-motion: reduce) {
   .loading-icon { animation: none; }

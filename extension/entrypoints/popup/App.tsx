@@ -7,6 +7,9 @@ import type { AnalysisResponse, PageData } from '@/lib/types';
 import { AnalysisResults, Icon } from './sections';
 import { AuthPanel } from './AuthPanel';
 
+// The store listings link to the same page (#111).
+const PRIVACY_POLICY_URL = 'https://github.com/Alex-Bancila/ConstantaE/blob/main/docs/privacy-policy.md';
+
 type Mode = 'demo' | 'live';
 type ConfirmedPage = { tabId: number; url: string };
 type State =
@@ -140,7 +143,10 @@ export default function App() {
         {state.kind === 'error' && <section className="error-state" role="alert"><div className="error-heading flex items-center gap-2"><Icon name="warning" size={16}/><h2 className="state-title">{t('analysisUnavailable')}</h2></div><p className="error-detail">{state.message}</p><button type="button" onClick={() => void analyze(state.confirmedPage)} className="button button-primary retry-button">{t('tryAgain')}</button></section>}
         {state.kind === 'done' && <AnalysisResults analysis={state.result}/>}
         <AuthPanel/>
-        <footer className="popup-footer">{t('legalDisclaimer')}</footer>
+        <footer className="popup-footer">
+          <p>{t('legalDisclaimer')}</p>
+          <a className="footer-link" href={PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer">{t('privacyPolicy')}</a>
+        </footer>
       </main>
     </div>
   );

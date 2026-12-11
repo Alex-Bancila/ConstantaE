@@ -1,0 +1,36 @@
+{
+  "_comment": "What the stand-in backend returns for the store screenshots (qa/store/README.md). The trust checks and photo summaries are the real backend's output for this page (run_trust_checks with ANAF off, ai/vision/summary.py). The legal report is written by hand in the real report's format, citing the articles it would retrieve. Image scores follow the order of the page's images.",
+  "imageScores": [0.93, 0.88],
+  "imageSignals": ["No camera EXIF data", "Model score {score} (haywoodsloan/ai-image-detector-deploy)"],
+  "trust": {
+    "score": 60,
+    "notices": [],
+    "checks": [
+      { "id": "https", "passed": true, "message": "The site uses HTTPS." },
+      { "id": "cui_valid", "passed": false, "message": "No company registration number (CUI) was found on the page." },
+      { "id": "anpc_link", "passed": false, "message": "The ANPC link required by law is missing." },
+      { "id": "sol_link", "passed": true, "message": "The SAL/SOL (ANPC or EU online dispute resolution) link is present." },
+      { "id": "return_policy", "passed": true, "message": "A return policy was found." }
+    ]
+  },
+  "en": {
+    "photoSummary": "All 2 photos look likely AI-generated.",
+    "legal": {
+      "summary": "This is an online purchase, so you can withdraw within 14 days of receiving the mug without giving a reason. Before you order, the seller must tell you who they are and how to reach them: address, phone number and email. This page does not show the seller's company details, so ask for them before you pay.",
+      "citations": [
+        { "law": "OUG 34/2014", "article": "Art. 9", "text": "Right of withdrawal: 14 days to withdraw from a distance contract, without giving a reason.", "link": "https://legislatie.just.ro/Public/DetaliiDocumentAfis/257171" },
+        { "law": "OUG 34/2014", "article": "Art. 6", "text": "Before a distance contract, the trader must give its identity, address, phone number and email.", "link": "https://legislatie.just.ro/Public/DetaliiDocumentAfis/257171" }
+      ]
+    }
+  },
+  "ro": {
+    "photoSummary": "Toate cele 2 fotografii par probabil generate de AI.",
+    "legal": {
+      "summary": "Este o cumpărare online, deci te poți retrage în 14 zile de la primirea cănii, fără să motivezi decizia. Înainte de comandă, vânzătorul trebuie să îți spună cine este și cum îl poți contacta: sediul, telefonul și adresa de e-mail. Pagina nu arată datele firmei, așa că cere-le înainte să plătești.",
+      "citations": [
+        { "law": "OUG 34/2014", "article": "Art. 9", "text": "Dreptul de retragere: 14 zile pentru a te retrage dintr-un contract la distanță, fără justificare.", "link": "https://legislatie.just.ro/Public/DetaliiDocumentAfis/257171" },
+        { "law": "OUG 34/2014", "article": "Art. 6", "text": "Înainte de contract, profesionistul trebuie să își dea identitatea, sediul, telefonul și e-mailul.", "link": "https://legislatie.just.ro/Public/DetaliiDocumentAfis/257171" }
+      ]
+    }
+  }
+}
