@@ -459,7 +459,8 @@ for (const language of ['ro-RO', 'en-GB', 'fr-FR']) {
 test('the complete popup keeps anonymous analysis, badges, all tabs and keyboard navigation', async () => {
   const h = harness({ app: true, view: view() }); const ui = await mount(h);
   try {
-    assert.deepEqual(h.messages.map((message) => message.type), ['EXTRACT_PAGE', 'ANALYZE', 'SHOW_BADGES']);
+    // GET_ME (#114) only reads the account; signed out, the analysis flow is unchanged.
+    assert.deepEqual(h.messages.map((message) => message.type).filter((type) => type !== 'GET_ME'), ['EXTRACT_PAGE', 'ANALYZE', 'SHOW_BADGES']);
     const tabs = [...ui.doc.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     assert.equal(tabs.length, 3);
     assert.equal(ui.doc.getElementById('result-panel-images')!.hidden, false);
