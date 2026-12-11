@@ -135,6 +135,9 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .section-count, .muted { color: var(--secondary); font-size: 12px; line-height: 18px; }
 .section-note { margin-top: 12px; color: var(--secondary); font-size: 12px; line-height: 18px; }
 
+.photo-summary { margin-bottom: 12px; }
+.photo-summary h4 { margin-bottom: 4px; font-size: 12px; font-weight: 600; }
+.photo-summary p { color: var(--secondary); }
 .image-row + .image-row { padding-top: 12px; border-top: 1px solid var(--separator); }
 .image-thumbnail { width: 40px; height: 44px; border: 1px solid var(--separator); border-radius: 5px; background: var(--surface); color: var(--secondary); }
 .image-label { font-weight: 600; }
