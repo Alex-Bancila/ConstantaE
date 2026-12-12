@@ -1,8 +1,9 @@
+from redis.exceptions import ConnectionError as RedisConnectionError
 from rq.job import JobStatus
 from rq.worker import SimpleWorker
 
 from app.config import get_settings
-from app.workers import queue
+from app.workers import queue, store
 
 
 def test_async_true_returns_pending_immediately(client, monkeypatch, example_page):
@@ -107,3 +108,31 @@ def test_async_false_still_works_as_demo_fallback(client, monkeypatch, example_p
     get_res = client.get(f"/analyze/{post_data['analysisId']}")
     assert get_res.status_code == 200
     assert get_res.json()["status"] == "done"
+
+
+def test_async_false_works_without_redis_or_fakeredis(client, monkeypatch, example_page):
+    store.clear()
+    monkeypatch.setenv("ASYNC", "false")
+    get_settings.cache_clear()
+
+    def no_redis():
+        raise RedisConnectionError("Redis is not running")
+
+    monkeypatch.setattr("app.workers.store.get_redis_connection", no_redis)
+    monkeypatch.setattr("app.workers.cache.get_redis_connection", no_redis)
+    monkeypatch.setattr("app.workers.queue.get_redis_connection", no_redis)
+    monkeypatch.setattr("app.services.anaf.get_redis_connection", no_redis)
+
+    post_res = client.post("/analyze", json=example_page)
+    assert post_res.status_code == 200
+    post_data = post_res.json()
+    assert post_data["status"] == "done"
+    assert len(post_data["images"]) == len(example_page["images"])
+    assert post_data["trust"] is not None
+    assert post_data["legal"] is not None
+
+    get_res = client.get(f"/analyze/{post_data['analysisId']}")
+    assert get_res.status_code == 200
+    assert get_res.json() == post_data
+
+    assert client.get("/analyze/does-not-exist").status_code == 404
