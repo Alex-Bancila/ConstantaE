@@ -75,3 +75,11 @@ expected article. 24 sections are checked.
 | --- | --- |
 | Expected article given to the LLM (`--no-llm`) | 24/24 |
 | Expected article cited by the report | not measured yet: needs `LLM_API_KEY` |
+
+## Terms check accuracy
+
+`python -m app.ai.rag.evaluate_terms` runs the terms check on Ovidiu's test set
+(`qa/terms/cases.json`, #106; the format is in `app/ai/rag/evaluate_terms.py`) and
+prints how many illegal clauses were found, how many cite an expected article, and
+the false flags. Not measured yet: the set isn't written and the run needs
+`LLM_API_KEY`.

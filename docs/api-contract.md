@@ -66,6 +66,9 @@ article.
 | `rights.guarantee[]` | `CitedClaim` | Legal guarantee (OUG 140/2021). For private sellers: the Civil Code guarantee against hidden defects |
 | `rights.complaints[]` | `CitedClaim` | Where to complain (ANPC, out-of-court settlement). Empty for private sellers |
 | `warnings[]` | `CitedClaim` + `checkId` | What the law says about one failed trust check; `checkId` is the `trust.checks[].id` |
+| `terms.status` | `"unknown"` \| `"unreadable"` \| `"check-unavailable"` \| `"checked"` | The check of `policyText`: `unknown` = not checked (private seller), `unreadable` = no `policyText` sent, `check-unavailable` = the check failed, `checked` = `terms.clauses` is the result |
+| `terms.clauses[]` | `{ quote, explanation, appliesTo, citations[] }` | Clauses that break consumer law. `quote` appears in `policyText`, `explanation` is in the request `language`, `citations` is never empty. Empty when `checked` and nothing is wrong |
+| `terms.incomplete` | boolean | Reserved for a partial check; `false` for now |
 | `incomplete` | boolean | `true` when the report could not be fully generated (LLM down, nothing cited). `summary` then says why and `citations` lists the articles found |
 
 `CitedClaim` is `{ text, appliesTo, citations[] }`: `text` is one or two sentences in
@@ -75,6 +78,10 @@ when the seller kind is unknown) and `citations` is never empty.
 `Citation` is `{ law, article, text, link }`: `article` is `"Art. 9"` or `"Anexa"`,
 `text` is the article (cut to 500 characters) and always stays in **Romanian**, the
 only authoritative version, and `link` is the law on legislatie.just.ro.
+
+`policyText` is page content: the backend checks it in a separate LLM call, as data,
+and keeps a flag only if its quote is really in `policyText` and it cites an article
+the backend supplied. See `backend/app/ai/rag/terms.py`.
 
 ## Pending results
 

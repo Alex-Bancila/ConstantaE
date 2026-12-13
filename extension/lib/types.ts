@@ -83,6 +83,29 @@ export interface LegalRights {
   complaints: CitedClaim[];
 }
 
+/** A clause of the shop's terms that breaks consumer law. */
+export interface FlaggedClause {
+  /** The clause as it appears in the page's policyText. */
+  quote: string;
+  /** Why it breaks the law, in the request language. */
+  explanation: string;
+  appliesTo: AppliesTo;
+  /** Never empty. */
+  citations: Citation[];
+}
+
+/**
+ * unknown: not checked (private seller); unreadable: no policyText was sent;
+ * check-unavailable: the check failed; checked: `clauses` is the result (may be empty).
+ */
+export type TermsStatus = 'unknown' | 'unreadable' | 'check-unavailable' | 'checked';
+
+export interface TermsAssessment {
+  status: TermsStatus;
+  clauses: FlaggedClause[];
+  incomplete: boolean;
+}
+
 export interface LegalReport {
   /** All claims in one text, citations inline, e.g. "... (OUG 34/2014, art. 9)". */
   summary: string;
@@ -92,6 +115,8 @@ export interface LegalReport {
   sellerKind?: SellerKind;
   rights?: LegalRights;
   warnings?: LegalWarning[];
+  /** The shop's return policy and terms checked against the law. */
+  terms?: TermsAssessment;
   /** True when part of the report could not be generated (e.g. the LLM failed). */
   incomplete?: boolean;
 }
