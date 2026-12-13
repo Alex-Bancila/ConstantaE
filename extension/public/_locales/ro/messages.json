@@ -159,6 +159,51 @@
   "aiDisclaimer": {
     "message": "Scorurile IA sunt estimări, nu dovezi că o imagine a fost generată artificial."
   },
+  "signalC2paAi": {
+    "message": "Acreditările de conținut C2PA indică generare de către IA"
+  },
+  "signalC2paPresent": {
+    "message": "Acreditări de conținut C2PA prezente"
+  },
+  "signalExifAiSoftware": {
+    "message": "Câmpul EXIF „Software” indică un instrument IA ($TOOL$)",
+    "placeholders": {
+      "tool": { "content": "$1", "example": "Midjourney" }
+    }
+  },
+  "signalCameraExif": {
+    "message": "Date EXIF de cameră prezente ($CAMERA$)",
+    "placeholders": {
+      "camera": { "content": "$1", "example": "Canon EOS 250D" }
+    }
+  },
+  "signalNoCameraExif": {
+    "message": "Fără date EXIF de cameră"
+  },
+  "signalModelScore": {
+    "message": "Scor model: $SCORE$",
+    "placeholders": {
+      "score": { "content": "$1", "example": "0.73" }
+    }
+  },
+  "signalDownloadFailed": {
+    "message": "Imaginea nu a putut fi descărcată"
+  },
+  "signalInvalidImage": {
+    "message": "Date de imagine nevalide"
+  },
+  "signalListingMismatch": {
+    "message": "Fotografia nu corespunde titlului anunțului"
+  },
+  "signalStockPhoto": {
+    "message": "Pare o fotografie de catalog sau de stoc"
+  },
+  "signalPhotoReuse": {
+    "message": "Această fotografie apare și în alte $COUNT$ anunțuri",
+    "placeholders": {
+      "count": { "content": "$1", "example": "3" }
+    }
+  },
   "sellerTrustCheck": {
     "message": "Verificarea vânzătorului"
   },

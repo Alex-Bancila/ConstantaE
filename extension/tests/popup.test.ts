@@ -438,11 +438,17 @@ test('the shared mock photo summary appears below the Images heading and above u
     assert.equal(summary.querySelector('p')!.textContent, mock.photoSummary);
     const rows = [...panel.querySelectorAll('.image-row')];
     assert.equal(rows.length, mock.images.length);
+    // Signals are shown through the i18n formatter (formatSignals); the model-score tail
+    // (model id) is dropped. The harness runs in English, so this is the English wording.
+    const expectedSignals = [
+      'No camera EXIF data · Model score: 0.87',
+      'Camera EXIF data present (Canon EOS 250D)',
+    ];
     rows.forEach((row, index) => {
       assert.ok(summary.compareDocumentPosition(row) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
       assert.equal(row.querySelector('.image-probability')!.textContent, `${Math.round(mock.images[index]!.aiProbability * 100)}%`);
       assert.equal(row.querySelector('img')!.getAttribute('src'), mock.images[index]!.url);
-      assert.equal(row.querySelector('.image-signals')!.textContent, mock.images[index]!.signals.join(' · '));
+      assert.equal(row.querySelector('.image-signals')!.textContent, expectedSignals[index]);
     });
   } finally { await ui.close(); }
 });
