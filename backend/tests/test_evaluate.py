@@ -1,6 +1,6 @@
 from app.ai.rag.articles import LawArticle
 from app.ai.rag.evaluate import EvalCase, evaluate, load_cases, print_results
-from app.ai.rag.ingest import load_articles
+from app.ai.rag.ingest import load_articles, searchable_articles
 from app.ai.rag.retrieval import RetrievedArticle
 
 ART_9 = LawArticle("OUG 34/2014", "9", "Dreptul de retragere.", "https://e.test/oug")
@@ -13,7 +13,7 @@ def search(question: str, k: int) -> list[RetrievedArticle]:
 
 def test_test_set_has_ten_questions_whose_expected_articles_exist():
     cases = load_cases()
-    stored = {(a.law_name, a.article_number) for a in load_articles()}
+    stored = {(a.law_name, a.article_number) for a in searchable_articles(load_articles())}
 
     assert len(cases) == 10
     assert len({case.question for case in cases}) == 10

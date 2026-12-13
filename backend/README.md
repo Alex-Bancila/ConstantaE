@@ -28,6 +28,10 @@ The default `AI_MODE=mock` needs none of this. For the real AI:
 5. Redis (`docker compose up redis`): the result store and the image cache use it,
    also with `ASYNC=false`.
 6. `AI_MODE=real` in `.env`, then `uvicorn app.main:app`.
+7. For pages on your own computer (`qa/pages` on `localhost:8001`): `ALLOW_PRIVATE_IMAGE_URLS=true`.
+   By default the image download refuses `localhost`, private networks and ports other
+   than 80 and 443, so a public server can't be made to fetch internal addresses. Never
+   set it on a public server.
 
 The first analysis downloads and loads the models, so it is much slower than the next
 ones. Each analysis logs how long its parts took. If one part fails (an image that

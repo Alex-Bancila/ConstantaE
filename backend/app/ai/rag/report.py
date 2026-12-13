@@ -16,7 +16,7 @@ import logging
 import re
 from collections.abc import Callable, Sequence
 
-from app.ai.rag.articles import LawArticle
+from app.ai.rag.articles import LawArticle, article_label
 from app.ai.rag.retrieval import RetrievedArticle, retrieve
 from app.config import get_settings
 from app.mock import mock_analysis
@@ -126,14 +126,14 @@ def build_prompt(problems: Sequence[str], articles: Sequence[LawArticle]) -> str
         "- Nicio problemă găsită; explică doar dreptul de retragere."
     )
     sources = "\n\n".join(
-        f"[{index}] {article.law_name}, art. {article.article_number}\n{article.text}"
+        f"[{index}] {_label(article)}\n{article.text}"
         for index, article in enumerate(articles, start=1)
     )
     return f"Probleme găsite pe pagină:\n{problem_list}\n\nArticole de lege:\n\n{sources}"
 
 
 def _label(article: LawArticle) -> str:
-    return f"{article.law_name}, art. {article.article_number}"
+    return f"{article.law_name}, {article_label(article.article_number).lower()}"
 
 
 def apply_citations(summary: str, articles: Sequence[LawArticle]) -> tuple[str, list[LawArticle]]:
@@ -168,7 +168,7 @@ def to_citation(article: LawArticle) -> Citation:
         text = text[:CITATION_TEXT_LIMIT].rsplit(" ", 1)[0] + "…"
     return Citation(
         law=article.law_name,
-        article=f"Art. {article.article_number}",
+        article=article_label(article.article_number),
         text=text,
         link=article.source_url,
     )

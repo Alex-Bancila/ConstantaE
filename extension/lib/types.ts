@@ -18,6 +18,7 @@ export type Language = 'ro' | 'en';
 export interface PageData {
   url: string;
   site: string | null;
+  sellerType: 'shop' | 'business' | 'private' | null;
   title: string | null;
   price: number | null;
   currency: string | null;
@@ -25,6 +26,8 @@ export interface PageData {
   seller: Seller;
   legalLinks: LegalLinks;
   hasReturnPolicy: boolean;
+  /** Text of the shop's return policy and terms pages (up to 20000 characters); null or absent if not readable. */
+  policyText?: string | null;
   /** Defaults to 'ro' if the content script omits it. */
   language?: Language;
 }
@@ -43,9 +46,10 @@ export interface TrustCheck {
 }
 
 export interface TrustReport {
-  /** 0-100, higher is more trustworthy. */
-  score: number;
+  /** 0-100, higher is more trustworthy; null when there is not enough seller evidence. */
+  score: number | null;
   checks: TrustCheck[];
+  notices: string[];
 }
 
 export interface Citation {
@@ -74,3 +78,22 @@ export interface AnalysisResponse {
    */
   photoSummary: string | null;
 }
+
+// Provisional account contract from PR #112; analysis contracts above are unchanged.
+export interface AuthCredentials {
+  email: string;
+  password: string;
+}
+
+export interface AccountUser {
+  id: string;
+  email: string;
+  createdAt?: string;
+}
+
+export type AuthErrorCode =
+  | 'authInvalidEmail' | 'authInvalidPassword' | 'authInvalidCredentials'
+  | 'authEmailTaken' | 'authInvalidInput' | 'authRateLimited'
+  | 'authNetworkError' | 'authServerError' | 'authInvalidResponse'
+  | 'authSessionExpired' | 'authSecureConnectionRequired'
+  | 'authStorageError' | 'authRequestNotAllowed';

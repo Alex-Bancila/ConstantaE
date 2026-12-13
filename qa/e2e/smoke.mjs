@@ -36,6 +36,8 @@ const DEMO_PAGES = [
     name: 'Marketplace individual seller (OLX style)',
     url: `${baseUrl}/marketplace-individual/product.html`,
     expectedBadges: 2,
+    // sellerType is private, so the backend gives no trust score (docs/api-contract.md).
+    noTrustScore: true,
   },
   {
     id: 'sample',
@@ -116,6 +118,7 @@ for (const page of pagesToTest) {
         tabLegal: chrome.i18n.getMessage('tabLegal'),
         imageAnalysis: chrome.i18n.getMessage('imageAnalysis'),
         sellerTrustCheck: chrome.i18n.getMessage('sellerTrustCheck'),
+        noScore: chrome.i18n.getMessage('trustScoreInsufficientChecks'),
         legalReport: chrome.i18n.getMessage('legalReport'),
         openLegislation: chrome.i18n.getMessage('openLegislation'),
       }));
@@ -131,7 +134,11 @@ for (const page of pagesToTest) {
       await popup.getByRole('tab', { name: labels.tabSeller, exact: true }).click();
       const sellerPanel = popup.getByRole('tabpanel', { name: labels.tabSeller, exact: true });
       await sellerPanel.getByRole('heading', { name: labels.sellerTrustCheck, exact: true }).waitFor();
-      await sellerPanel.getByText(/^\d+(?:[.,]\d+)?\/100$/).waitFor();
+      if (page.noTrustScore) {
+        await sellerPanel.getByText(labels.noScore, { exact: true }).waitFor();
+      } else {
+        await sellerPanel.getByText(/^\d+(?:[.,]\d+)?\/100$/).waitFor();
+      }
 
       await popup.getByRole('tab', { name: labels.tabLegal, exact: true }).click();
       const legalPanel = popup.getByRole('tabpanel', { name: labels.tabLegal, exact: true });
@@ -170,6 +177,16 @@ for (const page of pagesToTest) {
 
       await shop.bringToFront();
       await shop.screenshot({ path: path.join(screenshots, `${page.id}-page.png`) });
+    } catch (error) {
+      // Keep what the popup and the shop page showed when the test failed. CI uploads
+      // the screenshots folder when a run fails.
+      await popup
+        .screenshot({ path: path.join(screenshots, `${page.id}-FAILED-popup.png`), fullPage: true })
+        .catch(() => undefined);
+      await shop
+        .screenshot({ path: path.join(screenshots, `${page.id}-FAILED-page.png`) })
+        .catch(() => undefined);
+      throw error;
     } finally {
       await popup.close();
       await shop.close();

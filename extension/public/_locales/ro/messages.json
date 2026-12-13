@@ -66,7 +66,7 @@
     "message": "Anunțul curent"
   },
   "untitledListing": {
-    "message": "Anunț fără titlu"
+    "message": "Nu a fost găsit un titlu"
   },
   "sellerUnknown": {
     "message": "Vânzător necunoscut"
@@ -75,7 +75,7 @@
     "message": "Se încarcă analiza demonstrativă..."
   },
   "extractingListing": {
-    "message": "Se citesc datele anunțului..."
+    "message": "Se citesc informațiile paginii..."
   },
   "sendingData": {
     "message": "Datele sunt trimise serviciului de analiză..."
@@ -94,10 +94,10 @@
     }
   },
   "errorUnsupportedPage": {
-    "message": "Informațiile despre produs nu au putut fi citite de pe această pagină. Deschide un anunț de produs pe OLX sau eMAG ori pagina demonstrativă de pe localhost și încearcă din nou. Poți folosi și modul Demo."
+    "message": "Pagina nu a putut fi citită. Reîncarc-o, redeschide extensia și încearcă din nou. Unele pagini nu permit accesul extensiilor."
   },
   "errorNoActiveTab": {
-    "message": "Nu a fost găsită nicio filă activă în browser. Deschide un anunț de produs sau folosește modul Demo."
+    "message": "Nu a fost găsită nicio filă activă în browser. Deschide o pagină web și încearcă din nou."
   },
   "errorAnalysisTimeout": {
     "message": "Analiza durează prea mult. Încearcă din nou."
@@ -110,6 +110,9 @@
   },
   "imageAnalysis": {
     "message": "Analiza imaginilor"
+  },
+  "photoSummary": {
+    "message": "Rezumatul fotografiilor"
   },
   "imageCountOne": {
     "message": "$COUNT$ imagine",
@@ -165,6 +168,9 @@
   "trustDisclaimer": {
     "message": "Scor orientativ de încredere. Nu reprezintă o garanție de siguranță."
   },
+  "trustScoreInsufficientChecks": {
+    "message": "Nu există suficiente verificări specifice vânzătorului pentru a calcula un scor."
+  },
   "noTrustChecks": {
     "message": "Nu au fost returnate verificări ale vânzătorului."
   },
@@ -176,6 +182,31 @@
   },
   "legalReport": {
     "message": "Raport juridic"
+  },
+  "legalRightsTitle": { "message": "Drepturi pentru această achiziție" },
+  "legalWithdrawal": { "message": "Dreptul de retragere" },
+  "legalGuarantee": { "message": "Garanția legală" },
+  "legalComplaints": { "message": "Reclamații și soluționarea litigiilor" },
+  "legalWarningsTitle": { "message": "Avertizări din verificările vânzătorului" },
+  "legalNoCitedAssessment": { "message": "Nu a fost furnizată o evaluare cu surse pentru această situație." },
+  "legalNoCitedWarnings": { "message": "Nu a fost furnizată o evaluare juridică cu surse pentru verificările eșuate." },
+  "legalTermsTitle": { "message": "Termeni și clauze semnalate" },
+  "legalQuotedClause": { "message": "Textul citat din termenii magazinului" },
+  "legalTermsUnknown": { "message": "Nu sunt disponibile informații despre citirea și verificarea termenilor magazinului." },
+  "legalTermsUnreadable": { "message": "Termenii și politica de retur nu au putut fi citite. Clauzele nu au fost evaluate." },
+  "legalCheckUnavailable": { "message": "Termenii au fost găsiți, dar verificarea lor juridică nu este disponibilă." },
+  "legalTermsIncomplete": { "message": "Datele disponibile nu permit afișarea unei evaluări complete, cu surse, a clauzelor." },
+  "legalNoFlaggedClauses": { "message": "În textul verificat nu au fost semnalate clauze potențial problematice." },
+  "legalFlaggedIntro": { "message": "Serviciul de analiză a semnalat următoarele clauze pentru verificare." },
+  "legalPrivateSeller": { "message": "Raportul indică un vânzător privat. Sunt afișate doar evaluările marcate ca aplicabile acestei situații." },
+  "legalSellerUnknown": { "message": "Tipul vânzătorului și aplicabilitatea drepturilor pentru această achiziție nu au fost confirmate." },
+  "legalIncomplete": { "message": "Unele informații nu au putut fi afișate deoarece sunt incomplete sau nu au surse valide." },
+  "legalCitationLabel": {
+    "message": "Deschide legislația: $LAW$, $ARTICLE$",
+    "placeholders": {
+      "law": { "content": "$1", "example": "OUG 34/2014" },
+      "article": { "content": "$2", "example": "Art. 9" }
+    }
   },
   "noLegalReport": {
     "message": "Nu este disponibil încă un raport juridic."
@@ -246,5 +277,47 @@
   },
   "errorNoReply": {
     "message": "Nu s-a primit niciun răspuns de la cealaltă componentă a extensiei."
-  }
+  },
+  "authAccountTitle": { "message": "Contul tău" },
+  "authSignIn": { "message": "Conectează-te" },
+  "authSignUp": { "message": "Creează un cont" },
+  "authSignOut": { "message": "Deconectează-te" },
+  "authCloseForm": { "message": "Închide formularul" },
+  "authSwitchToSignup": { "message": "Nu ai cont? Creează unul" },
+  "authSwitchToLogin": { "message": "Ai deja cont? Conectează-te" },
+  "authEmailLabel": { "message": "Email" },
+  "authPasswordLabel": { "message": "Parolă" },
+  "authPasswordHint": { "message": "Folosește 8–128 de caractere. Extensia nu salvează niciodată parola." },
+  "authAnonymousHint": { "message": "Poți analiza produse fără să ai cont." },
+  "authCheckingSession": { "message": "Se verifică sesiunea…" },
+  "authWorking": { "message": "Te rugăm să aștepți…" },
+  "authSignedInAs": {
+    "message": "Conectat ca $EMAIL$",
+    "placeholders": { "email": { "content": "$1", "example": "ana@example.ro" } }
+  },
+  "authSignedOut": { "message": "Te-ai deconectat." },
+  "authRetrySession": { "message": "Verifică din nou sesiunea" },
+  "authInvalidEmail": { "message": "Introdu o adresă de email validă." },
+  "authInvalidPassword": { "message": "Parola trebuie să conțină între 8 și 128 de caractere." },
+  "authInvalidCredentials": { "message": "Emailul sau parola sunt incorecte. Încearcă din nou." },
+  "authEmailTaken": { "message": "Există deja un cont cu acest email. Conectează-te." },
+  "authInvalidInput": { "message": "Verifică emailul și parola, apoi încearcă din nou." },
+  "authRateLimited": { "message": "Prea multe încercări. Așteaptă înainte să încerci din nou." },
+  "authNetworkError": { "message": "Serviciul de conturi nu poate fi contactat. Verifică conexiunea și încearcă din nou." },
+  "authServerError": { "message": "Serviciul de conturi nu este disponibil. Încearcă mai târziu." },
+  "authInvalidResponse": { "message": "Serviciul de conturi a returnat un răspuns nevalid. Încearcă din nou." },
+  "authSessionExpired": { "message": "Sesiunea a expirat sau a fost revocată. Conectează-te din nou." },
+  "authSecureConnectionRequired": { "message": "Conectarea necesită HTTPS, cu excepția HTTP local la localhost, 127.0.0.1 sau [::1]." },
+  "authStorageError": { "message": "Sesiunea nu a putut fi accesată în siguranță. Încearcă din nou." },
+  "authRequestNotAllowed": { "message": "Deschide popup-ul extensiei pentru a gestiona contul." },
+  "nonProductPage": { "message": "Aceasta nu pare o pagină de produs." },
+  "nonProductDescription": { "message": "Pagina poate să nu conțină informațiile despre produs necesare unei analize fiabile. Poți alege totuși să analizezi informațiile găsite." },
+  "analyzeAnyway": { "message": "Analizează totuși" },
+  "errorInaccessiblePage": { "message": "Extensia nu poate citi această pagină a browserului sau pagină protejată. Deschide o pagină web obișnuită și încearcă din nou." },
+  "partialProductData": { "message": "Unele informații lipsesc" },
+  "extractedFields": { "message": "Informații găsite pe această pagină" },
+  "fieldTitle": { "message": "Titlu" },
+  "fieldPrice": { "message": "Preț" },
+  "fieldFound": { "message": "Găsit" },
+  "fieldMissing": { "message": "Lipsă" }
 }

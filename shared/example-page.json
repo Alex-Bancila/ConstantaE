@@ -1,6 +1,7 @@
 {
   "url": "https://www.olx.ro/d/oferta/iphone-15-pro-sigilat-IDexample.html",
   "site": "olx",
+  "sellerType": null,
   "title": "iPhone 15 Pro, sigilat",
   "price": 1200,
   "currency": "RON",
@@ -8,5 +9,6 @@
   "seller": { "name": "SC Exemplu SRL", "cui": "RO12345678" },
   "legalLinks": { "anpc": false, "sol": true },
   "hasReturnPolicy": false,
+  "policyText": null,
   "language": "ro"
 }

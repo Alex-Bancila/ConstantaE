@@ -1,5 +1,5 @@
 from app.ai.rag.articles import LawArticle
-from app.ai.rag.database import ensure_schema, upsert_articles
+from app.ai.rag.database import delete_missing_articles, ensure_schema, upsert_articles
 
 
 class FakeCursor:
@@ -65,4 +65,26 @@ def test_upsert_updates_existing_article_instead_of_duplicating_it():
     query, params = connection.cursor_instance.queries[0]
     assert "ON CONFLICT (law, article) DO UPDATE" in query
     assert params == ("OG 21/1992", "1", "Text", "https://example.test/law", [0.1, 0.2])
+    assert connection.commits == 1
+
+
+def test_delete_missing_articles_removes_only_chunks_of_the_loaded_laws():
+    connection = FakeConnection()
+    articles = [
+        LawArticle("OUG 34/2014", "31", "Text", "https://example.test/oug"),
+        LawArticle("OUG 34/2014", "32", "Text", "https://example.test/oug"),
+        LawArticle("OG 21/1992", "1", "Text", "https://example.test/og"),
+    ]
+
+    delete_missing_articles(connection, articles)
+
+    queries = connection.cursor_instance.queries
+    assert [params for _, params in queries] == [
+        ("OUG 34/2014", ["31", "32"]),
+        ("OG 21/1992", ["1"]),
+    ]
+    assert all(
+        query == "DELETE FROM law_chunks WHERE law = %s AND NOT (article = ANY(%s))"
+        for query, _ in queries
+    )
     assert connection.commits == 1

@@ -34,6 +34,7 @@ class PageData(ApiModel):
 
     url: str
     site: str | None = None
+    seller_type: Literal["shop", "business", "private"] | None = None
     title: str | None = None
     price: float | None = None
     currency: str | None = None
@@ -41,6 +42,9 @@ class PageData(ApiModel):
     seller: Seller = Field(default_factory=Seller)
     legal_links: LegalLinks = Field(default_factory=LegalLinks)
     has_return_policy: bool = False
+    # Text of the shop's return policy and terms pages, read by the extension. Keep the limit
+    # in sync with MAX_POLICY_TEXT in extension/lib/extract.ts.
+    policy_text: str | None = Field(default=None, max_length=20000)
     # Language for user-facing text the backend writes back (e.g. photoSummary).
     language: Language = "ro"
 
@@ -58,8 +62,9 @@ class TrustCheck(ApiModel):
 
 
 class TrustReport(ApiModel):
-    score: int = Field(ge=0, le=100)
+    score: int | None = Field(ge=0, le=100)
     checks: list[TrustCheck]
+    notices: list[str] = Field(default_factory=list)
 
 
 class Citation(ApiModel):
