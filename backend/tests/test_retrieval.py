@@ -6,6 +6,7 @@ from app.ai.rag.articles import LawArticle
 from app.ai.rag.retrieval import (
     ArticleReference,
     fuse_rankings,
+    lookup_articles,
     parse_references,
     retrieve,
 )
@@ -110,6 +111,25 @@ def test_parse_references_understands_laws_and_emergency_ordinances_by_number():
     assert parse_references("art. 11 OUG 140/2021") == [
         ArticleReference(article_number="11", law_name="OUG 140/2021")
     ]
+    assert parse_references("art. 1.707 din Codul civil") == [
+        ArticleReference(article_number="1707", law_name="Codul civil")
+    ]
+
+
+def test_lookup_articles_fetches_each_reference_and_skips_unknown_ones():
+    connection = FakeConnection(stored=[ART_9, ART_6])
+
+    found = lookup_articles(
+        [
+            ArticleReference(article_number="6", law_name="OUG 34/2014"),
+            ArticleReference(article_number="99", law_name="OUG 34/2014"),
+            ArticleReference(article_number="9", law_name="OUG 34/2014"),
+        ],
+        connection=connection,
+    )
+
+    assert found == [ART_6, ART_9]
+    assert lookup_articles([], connection=connection) == []
 
 
 def test_parse_references_without_a_single_law_searches_every_law():

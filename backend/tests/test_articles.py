@@ -102,7 +102,9 @@ EXPECTED_ARTICLES = {
         [str(n) for n in range(1, 14)] + ["13^1", "14", "15", "16", "17", "17^1", "Anexa"]
     ),
     "Legea 365/2002": [str(n) for n in range(1, 33)],
+    "Codul civil": [str(n) for n in range(1650, 1763)],
 }
+STORED_CIVIL_CODE = ["1650", "1672", "1707", "1708", "1709", "1710", "1714"]
 # Repealed: only "Abrogat." and a note are left of them.
 REPEALED_ARTICLES = {
     "OG 21/1992": {"53"},
@@ -140,8 +142,20 @@ def test_only_the_unfair_terms_annex_is_stored_and_repealed_articles_are_not():
             for n in expected
             if n not in REPEALED_ARTICLES.get(law, set())
             and (n != "Anexa" or law == "Legea 193/2000")
+            and (law != "Codul civil" or n in STORED_CIVIL_CODE)
         ]
         assert stored == kept, law
+
+
+def test_civil_code_numbers_with_a_thousands_dot_are_stored_without_it():
+    articles = split_articles(
+        "Articolul 1.707\nCondiții\nTextul.\nArticolul 1.708\nAlt text.\n",
+        law_name="Codul civil",
+        source_url="https://example.test/law",
+    )
+
+    assert [a.article_number for a in articles] == ["1707", "1708"]
+    assert articles[0].text == "Condiții\nTextul."
 
 
 def test_repealed_articles_are_left_out_of_search():

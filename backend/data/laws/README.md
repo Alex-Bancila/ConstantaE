@@ -18,8 +18,11 @@ file, one file per law, named after the law:
 - `legea-365-2002.txt`: e-commerce, information duties of online shops - https://legislatie.just.ro/Public/DetaliiDocumentAfis/77218
   - Republished: Monitorul Oficial nr. 959, 29 November 2006
   - Latest incorporated update: 8 October 2024 (Legea 214/2024)
+- `codul-civil.txt`: **excerpt** of the Civil Code (Legea 287/2009), only the sale chapter (art. 1.650-1.762), for sales by private sellers, where consumer law doesn't apply - https://legislatie.just.ro/Public/DetaliiDocumentAfis/309285
+  - Republished: Monitorul Oficial nr. 505, 15 July 2011
+  - Consolidated form of 3 May 2026; only the seller's duties and the guarantee against hidden defects (art. 1650, 1672, 1707-1710, 1714) are stored for search
 
-The last three were copied from the portal's current consolidated form on
+The last four were copied from the portal's current consolidated form on
 13 December 2026. Each file is the page text, one paragraph per line, as for the
 first two.
 
@@ -47,13 +50,28 @@ Each new law also needs an entry in `LAW_SOURCES` in `app/ai/rag/ingest.py`
 ## Retrieval accuracy
 
 `python -m app.ai.rag.evaluate --retrieval-only`, top 3 articles per question,
-measured on 13 December 2026 with the five laws above:
+measured on 13 December 2026:
 
 | Questions | Expected article retrieved |
 | --- | --- |
 | OUG 34/2014 and OG 21/1992 (1-10) | 3/10, same as before the new laws |
 | OUG 140/2021, Legea 193/2000, Legea 365/2002 (11-20) | 3/10 |
-| All | 6/20 |
+| Civil Code, private sellers (21-22) | 0/2 |
+| All | 6/22 |
 
 Long articles (OUG 34/2014 Art. 6 and 8) are retrieved for many questions and push
-the expected one out of the top 3.
+the expected one out of the top 3. That's why the legal report doesn't rely on search
+for its main topics: each topic asks for its articles by number (`TRADER_TOPICS` and
+`PRIVATE_TOPICS` in `app/ai/rag/report.py`) and search only adds to them.
+
+## Legal report accuracy
+
+`python -m app.ai.rag.evaluate_summary` runs the 12 pages in
+`tests/data/legal_summary_cases.json` (shops, private and unknown sellers, failed
+checks, Romanian and English) and counts, per report section, whether it cites an
+expected article. 24 sections are checked.
+
+| Measured on 13 December 2026 | Result |
+| --- | --- |
+| Expected article given to the LLM (`--no-llm`) | 24/24 |
+| Expected article cited by the report | not measured yet: needs `LLM_API_KEY` |

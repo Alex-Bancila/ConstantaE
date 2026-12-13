@@ -10,8 +10,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
-# Languages the backend writes user-facing text in (e.g. the photo summary and, later,
-# the legal report). "ro" is the team's default UI language.
+# Languages the backend writes user-facing text in (the photo summary and the legal
+# report). "ro" is the team's default UI language.
 Language = Literal["ro", "en"]
 
 
@@ -45,7 +45,7 @@ class PageData(ApiModel):
     # Text of the shop's return policy and terms pages, read by the extension. Keep the limit
     # in sync with MAX_POLICY_TEXT in extension/lib/extract.ts.
     policy_text: str | None = Field(default=None, max_length=20000)
-    # Language for user-facing text the backend writes back (e.g. photoSummary).
+    # Language for user-facing text the backend writes back (photoSummary, legal claims).
     language: Language = "ro"
 
 
@@ -74,9 +74,42 @@ class Citation(ApiModel):
     link: str
 
 
+# Who the seller is, as far as the law is concerned: a trader (shop or business), a
+# private person, or not known. Consumer law only applies to traders.
+SellerKind = Literal["trader", "private", "unknown"]
+AppliesTo = Literal["trader", "private", "all"]
+
+
+class CitedClaim(ApiModel):
+    """One plain-language statement and the law articles it is based on (never empty)."""
+
+    text: str
+    applies_to: AppliesTo
+    citations: list[Citation] = Field(min_length=1)
+
+
+class LegalWarning(CitedClaim):
+    """What the law says about one failed trust check."""
+
+    check_id: str
+
+
+class LegalRights(ApiModel):
+    withdrawal: list[CitedClaim] = Field(default_factory=list)
+    guarantee: list[CitedClaim] = Field(default_factory=list)
+    complaints: list[CitedClaim] = Field(default_factory=list)
+
+
 class LegalReport(ApiModel):
+    # A short text with the citations inline, e.g. "... (OUG 34/2014, art. 9)".
     summary: str
+    # Every article cited anywhere in the report.
     citations: list[Citation]
+    seller_kind: SellerKind = "unknown"
+    rights: LegalRights = Field(default_factory=LegalRights)
+    warnings: list[LegalWarning] = Field(default_factory=list)
+    # True when part of the report could not be generated (e.g. the LLM failed).
+    incomplete: bool = False
 
 
 class AnalysisStatus(StrEnum):

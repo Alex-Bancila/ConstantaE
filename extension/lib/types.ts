@@ -55,13 +55,45 @@ export interface TrustReport {
 export interface Citation {
   law: string;
   article: string;
+  /** The article text, always in Romanian (the only authoritative version). */
   text: string;
   link: string;
 }
 
-export interface LegalReport {
-  summary: string;
+/** trader = shop or business; consumer law only applies to traders. */
+export type SellerKind = 'trader' | 'private' | 'unknown';
+export type AppliesTo = 'trader' | 'private' | 'all';
+
+/** One plain-language statement in the request language, with the articles it is based on. */
+export interface CitedClaim {
+  text: string;
+  appliesTo: AppliesTo;
+  /** Never empty. */
   citations: Citation[];
+}
+
+/** What the law says about one failed trust check. */
+export interface LegalWarning extends CitedClaim {
+  checkId: string;
+}
+
+export interface LegalRights {
+  withdrawal: CitedClaim[];
+  guarantee: CitedClaim[];
+  complaints: CitedClaim[];
+}
+
+export interface LegalReport {
+  /** All claims in one text, citations inline, e.g. "... (OUG 34/2014, art. 9)". */
+  summary: string;
+  /** Every article cited anywhere in the report. */
+  citations: Citation[];
+  // The fields below are always sent since #99, but results saved before it lack them.
+  sellerKind?: SellerKind;
+  rights?: LegalRights;
+  warnings?: LegalWarning[];
+  /** True when part of the report could not be generated (e.g. the LLM failed). */
+  incomplete?: boolean;
 }
 
 export type AnalysisStatus = 'pending' | 'done' | 'failed';

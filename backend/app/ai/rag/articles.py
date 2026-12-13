@@ -7,7 +7,7 @@ from app.ai.rag.text import normalize_diacritics
 
 _ARTICLE_HEADING = re.compile(
     r"(?m)^[ \t]*(?:Articolul|Art\.)[ \t]+"
-    r"(?P<number>\d+(?:\^\d+)?)(?:[ \t]*:[ \t]*(?P<title>[^\r\n]*))?[ \t]*$"
+    r"(?P<number>\d+(?:\.\d{3})*(?:\^\d+)?)(?:[ \t]*:[ \t]*(?P<title>[^\r\n]*))?[ \t]*$"
 )
 # "Anexă", "ANEXA nr. 2": an annex is its own chunk, named "Anexa" or "Anexa 2".
 _ANNEX_HEADING = re.compile(
@@ -31,6 +31,11 @@ def article_label(article_number: str) -> str:
     return f"Art. {article_number}" if article_number[:1].isdigit() else article_number
 
 
+def normalize_article_number(number: str) -> str:
+    """The Civil Code writes "1.707" for article 1707; store and look it up as "1707"."""
+    return re.sub(r"(?<=\d)\.(?=\d{3}\b)", "", number)
+
+
 @dataclass(frozen=True)
 class _Boundary:
     start: int
@@ -41,9 +46,15 @@ class _Boundary:
 
 def _boundaries(text: str, article_numbers: set[str] | None) -> list[_Boundary]:
     boundaries = [
-        _Boundary(match.start(), match.end(), match.group("number"), match.group("title"))
+        _Boundary(
+            match.start(),
+            match.end(),
+            normalize_article_number(match.group("number")),
+            match.group("title"),
+        )
         for match in _ARTICLE_HEADING.finditer(text)
-        if article_numbers is None or match.group("number") in article_numbers
+        if article_numbers is None
+        or normalize_article_number(match.group("number")) in article_numbers
     ]
     for match in _ANNEX_HEADING.finditer(text):
         number = f"Anexa {match.group('number')}" if match.group("number") else "Anexa"

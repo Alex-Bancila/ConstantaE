@@ -1,0 +1,187 @@
+[
+  {
+    "name": "Shop, every check passes",
+    "sellerType": "shop",
+    "language": "ro",
+    "failedChecks": [],
+    "expected": {
+      "withdrawal": [{ "law": "OUG 34/2014", "article": "9" }],
+      "guarantee": [
+        { "law": "OUG 140/2021", "article": "9" },
+        { "law": "OUG 140/2021", "article": "11" }
+      ],
+      "complaints": [
+        { "law": "OUG 34/2014", "article": "27" },
+        { "law": "OG 21/1992", "article": "10" },
+        { "law": "Legea 365/2002", "article": "20" }
+      ]
+    }
+  },
+  {
+    "name": "Shop, every check passes, English",
+    "sellerType": "shop",
+    "language": "en",
+    "failedChecks": [],
+    "expected": {
+      "withdrawal": [{ "law": "OUG 34/2014", "article": "9" }],
+      "guarantee": [
+        { "law": "OUG 140/2021", "article": "9" },
+        { "law": "OUG 140/2021", "article": "11" }
+      ]
+    }
+  },
+  {
+    "name": "Shop without a return policy",
+    "sellerType": "shop",
+    "language": "ro",
+    "failedChecks": [{ "id": "return_policy", "message": "No return policy was found." }],
+    "expected": {
+      "withdrawal": [{ "law": "OUG 34/2014", "article": "9" }],
+      "warning:return_policy": [{ "law": "OUG 34/2014", "article": "6" }]
+    }
+  },
+  {
+    "name": "Shop without a CUI",
+    "sellerType": "shop",
+    "language": "ro",
+    "failedChecks": [
+      { "id": "cui_valid", "message": "No company registration number (CUI) was found on the page." }
+    ],
+    "expected": {
+      "warning:cui_valid": [
+        { "law": "Legea 365/2002", "article": "5" },
+        { "law": "OUG 34/2014", "article": "6" }
+      ]
+    }
+  },
+  {
+    "name": "Business with a CUI ANAF doesn't know",
+    "sellerType": "business",
+    "language": "en",
+    "failedChecks": [{ "id": "cui_anaf", "message": "ANAF has no company registered with CUI 12345674." }],
+    "expected": {
+      "guarantee": [
+        { "law": "OUG 140/2021", "article": "9" },
+        { "law": "OUG 140/2021", "article": "11" }
+      ],
+      "warning:cui_anaf": [
+        { "law": "Legea 365/2002", "article": "5" },
+        { "law": "OUG 34/2014", "article": "6" }
+      ]
+    }
+  },
+  {
+    "name": "Shop without the SAL/SOL link",
+    "sellerType": "shop",
+    "language": "ro",
+    "failedChecks": [
+      { "id": "sol_link", "message": "The SAL/SOL (ANPC or EU online dispute resolution) link is missing." }
+    ],
+    "expected": {
+      "complaints": [
+        { "law": "OUG 34/2014", "article": "27" },
+        { "law": "OG 21/1992", "article": "10" },
+        { "law": "Legea 365/2002", "article": "20" }
+      ],
+      "warning:sol_link": [
+        { "law": "Legea 365/2002", "article": "20" },
+        { "law": "OUG 34/2014", "article": "6" },
+        { "law": "OUG 34/2014", "article": "27" }
+      ]
+    }
+  },
+  {
+    "name": "Shop failing three checks",
+    "sellerType": "shop",
+    "language": "ro",
+    "failedChecks": [
+      { "id": "cui_valid", "message": "No company registration number (CUI) was found on the page." },
+      { "id": "anpc_link", "message": "The ANPC link required by law is missing." },
+      { "id": "return_policy", "message": "No return policy was found." }
+    ],
+    "expected": {
+      "withdrawal": [{ "law": "OUG 34/2014", "article": "9" }],
+      "warning:cui_valid": [
+        { "law": "Legea 365/2002", "article": "5" },
+        { "law": "OUG 34/2014", "article": "6" }
+      ],
+      "warning:return_policy": [{ "law": "OUG 34/2014", "article": "6" }]
+    }
+  },
+  {
+    "name": "Seller type unknown",
+    "sellerType": null,
+    "language": "ro",
+    "failedChecks": [],
+    "expected": {
+      "withdrawal": [{ "law": "OUG 34/2014", "article": "9" }],
+      "guarantee": [
+        { "law": "OUG 140/2021", "article": "9" },
+        { "law": "OUG 140/2021", "article": "11" }
+      ]
+    }
+  },
+  {
+    "name": "Private seller",
+    "sellerType": "private",
+    "language": "ro",
+    "failedChecks": [],
+    "expected": {
+      "withdrawal": [
+        { "law": "OUG 34/2014", "article": "1" },
+        { "law": "OUG 34/2014", "article": "2" }
+      ],
+      "guarantee": [
+        { "law": "Codul civil", "article": "1707" },
+        { "law": "Codul civil", "article": "1710" }
+      ]
+    }
+  },
+  {
+    "name": "Private seller, English",
+    "sellerType": "private",
+    "language": "en",
+    "failedChecks": [],
+    "expected": {
+      "withdrawal": [
+        { "law": "OUG 34/2014", "article": "1" },
+        { "law": "OUG 34/2014", "article": "2" }
+      ],
+      "guarantee": [
+        { "law": "Codul civil", "article": "1707" },
+        { "law": "Codul civil", "article": "1710" }
+      ]
+    }
+  },
+  {
+    "name": "Private seller with a suspicious price",
+    "sellerType": "private",
+    "language": "ro",
+    "failedChecks": [
+      {
+        "id": "suspicious_price",
+        "message": "The price (900 RON) is 75% below the typical price of about 3 600 RON for iPhone 13. Offers this cheap are often scams."
+      }
+    ],
+    "expected": {
+      "guarantee": [
+        { "law": "Codul civil", "article": "1707" },
+        { "law": "Codul civil", "article": "1710" }
+      ]
+    }
+  },
+  {
+    "name": "Shop over plain HTTP",
+    "sellerType": "shop",
+    "language": "en",
+    "failedChecks": [{ "id": "https", "message": "The site does not use HTTPS." }],
+    "expected": {
+      "withdrawal": [{ "law": "OUG 34/2014", "article": "9" }],
+      "complaints": [
+        { "law": "OUG 34/2014", "article": "27" },
+        { "law": "OG 21/1992", "article": "10" },
+        { "law": "Legea 365/2002", "article": "20" }
+      ]
+    }
+  }
+]

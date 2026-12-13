@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-from app.ai.rag.articles import LawArticle
+from app.ai.rag.articles import LawArticle, normalize_article_number
 from app.ai.rag.database import FULL_TEXT_CONFIG, connect_database
 from app.ai.rag.text import normalize_diacritics
 from app.config import get_settings
@@ -37,9 +37,11 @@ _LAW_REFERENCE = re.compile(
     re.IGNORECASE,
 )
 _ARTICLE_REFERENCE = re.compile(
-    r"\bart(?:icolul|icol|\.)?\s*(?P<number>\d+(?:\s*\^\s*\d+)?)",
+    r"\bart(?:icolul|icol|\.)?\s*(?P<number>\d+(?:\.\d{3})*(?:\s*\^\s*\d+)?)",
     re.IGNORECASE,
 )
+_CIVIL_CODE_REFERENCE = re.compile(r"\bCod(?:ul|ului)?\s+civil\b", re.IGNORECASE)
+CIVIL_CODE = "Codul civil"
 
 
 @dataclass(frozen=True)
@@ -74,11 +76,13 @@ def parse_references(query: str) -> list[ArticleReference]:
         law = f"{kind} {match.group('number')}/{match.group('year')}"
         if law not in laws:
             laws.append(law)
+    if _CIVIL_CODE_REFERENCE.search(query) and CIVIL_CODE not in laws:
+        laws.append(CIVIL_CODE)
     law_name = laws[0] if len(laws) == 1 else None
 
     references: list[ArticleReference] = []
     for match in _ARTICLE_REFERENCE.finditer(query):
-        number = re.sub(r"\s+", "", match.group("number"))
+        number = normalize_article_number(re.sub(r"\s+", "", match.group("number")))
         reference = ArticleReference(article_number=number, law_name=law_name)
         if reference not in references:
             references.append(reference)
@@ -221,3 +225,22 @@ def retrieve(
     by_text = full_text_search(connection, query, limit)
     by_meaning = vector_search(connection, embed_query(query), limit)
     return fuse_rankings(exact, [by_text, by_meaning], k)
+
+
+def lookup_articles(
+    references: Sequence[ArticleReference], *, connection: Any = None
+) -> list[LawArticle]:
+    """Fetch articles by law and number, in the order given; unknown ones are skipped.
+
+    The legal report uses it for the articles each topic always needs (e.g. OUG 34/2014
+    art. 9 for withdrawal), which search alone doesn't reliably rank first.
+    """
+    if not references:
+        return []
+    if connection is None:
+        database_url = get_settings().database_url
+        if not database_url:
+            raise RuntimeError("DATABASE_URL must be set to search the law articles")
+        with connect_database(database_url) as owned_connection:
+            return lookup_articles(references, connection=owned_connection)
+    return find_references(connection, references)
