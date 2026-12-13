@@ -100,6 +100,18 @@ def test_parse_references_understands_common_spellings():
     assert parse_references("în cât timp pot returna un produs") == []
 
 
+def test_parse_references_understands_laws_and_emergency_ordinances_by_number():
+    assert parse_references("art. 4 din Legea nr. 193/2000") == [
+        ArticleReference(article_number="4", law_name="Legea 193/2000")
+    ]
+    assert parse_references("Articolul 5 al Legii 365/2002") == [
+        ArticleReference(article_number="5", law_name="Legea 365/2002")
+    ]
+    assert parse_references("art. 11 OUG 140/2021") == [
+        ArticleReference(article_number="11", law_name="OUG 140/2021")
+    ]
+
+
 def test_parse_references_without_a_single_law_searches_every_law():
     references = parse_references("art. 9 din OUG 34/2014 și OG 21/1992")
     assert references == [ArticleReference(article_number="9", law_name=None)]

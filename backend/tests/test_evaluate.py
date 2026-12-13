@@ -11,15 +11,17 @@ def search(question: str, k: int) -> list[RetrievedArticle]:
     return [RetrievedArticle(article=ART_9, score=1.0), RetrievedArticle(article=ART_13, score=0.5)]
 
 
-def test_test_set_has_ten_questions_whose_expected_articles_exist():
+def test_test_set_covers_every_law_and_its_expected_articles_exist():
     cases = load_cases()
     stored = {(a.law_name, a.article_number) for a in searchable_articles(load_articles())}
 
-    assert len(cases) == 10
-    assert len({case.question for case in cases}) == 10
+    assert len(cases) == 20
+    assert len({case.question for case in cases}) == 20
     for case in cases:
         assert case.expected, case.question
         assert case.expected <= stored, case.question
+    expected_laws = {law for case in cases for law, _ in case.expected}
+    assert expected_laws == {law for law, _ in stored}
 
 
 def test_evaluate_counts_retrieval_and_report_hits():

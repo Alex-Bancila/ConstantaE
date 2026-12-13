@@ -1,4 +1,4 @@
-from app.ai.rag.articles import article_label, split_articles
+from app.ai.rag.articles import LawArticle, article_label, split_articles
 from app.ai.rag.ingest import load_articles, searchable_articles
 
 
@@ -97,6 +97,17 @@ EXPECTED_ARTICLES = {
     "OUG 34/2014": (
         [str(n) for n in range(1, 7)] + ["6^1"] + [str(n) for n in range(7, 33)] + ["Anexa"]
     ),
+    "OUG 140/2021": [str(n) for n in range(1, 21)],
+    "Legea 193/2000": (
+        [str(n) for n in range(1, 14)] + ["13^1", "14", "15", "16", "17", "17^1", "Anexa"]
+    ),
+    "Legea 365/2002": [str(n) for n in range(1, 33)],
+}
+# Repealed: only "Abrogat." and a note are left of them.
+REPEALED_ARTICLES = {
+    "OG 21/1992": {"53"},
+    "OUG 34/2014": {"19"},
+    "Legea 365/2002": {"12", "13", "14", "15", "24", "25", "26", "27", "28", "29"},
 }
 
 
@@ -107,14 +118,37 @@ def test_real_law_files_split_into_exactly_the_expected_articles():
         found = [a.article_number for a in articles if a.law_name == law]
         assert found == expected, law
     assert not [a for a in articles if "PRIM-MINISTRU" in a.text]
-    withdrawal_form = next(a for a in articles if a.article_number == "Anexa")
+    withdrawal_form = next(
+        a for a in articles if a.law_name == "OUG 34/2014" and a.article_number == "Anexa"
+    )
     assert "Model de formular de retragere" in withdrawal_form.text
+    unfair_terms = next(
+        a for a in articles if a.law_name == "Legea 193/2000" and a.article_number == "Anexa"
+    )
+    assert "clauzele considerate ca fiind abuzive" in unfair_terms.text
+    # The OUG 58/2022 articles quoted in a note stay inside Art. 16, not as articles.
+    assert not [a for a in articles if a.article_number in {"IV", "V"}]
 
 
-def test_annexes_are_split_off_but_not_stored_for_search():
+def test_only_the_unfair_terms_annex_is_stored_and_repealed_articles_are_not():
     searchable = searchable_articles(load_articles())
 
-    oug = [a.article_number for a in searchable if a.law_name == "OUG 34/2014"]
-    assert oug == [n for n in EXPECTED_ARTICLES["OUG 34/2014"] if n != "Anexa"]
-    og = [a.article_number for a in searchable if a.law_name == "OG 21/1992"]
-    assert og == EXPECTED_ARTICLES["OG 21/1992"]
+    for law, expected in EXPECTED_ARTICLES.items():
+        stored = [a.article_number for a in searchable if a.law_name == law]
+        kept = [
+            n
+            for n in expected
+            if n not in REPEALED_ARTICLES.get(law, set())
+            and (n != "Anexa" or law == "Legea 193/2000")
+        ]
+        assert stored == kept, law
+
+
+def test_repealed_articles_are_left_out_of_search():
+    articles = [
+        LawArticle("Test law", "1", "Textul articolului.", "https://example.test/law"),
+        LawArticle("Test law", "2", "Abrogat.\n(la 01-01-2020, abrogat de ...)", "x"),
+        LawArticle("Test law", "3", "Abrogată.", "x"),
+    ]
+
+    assert [a.article_number for a in searchable_articles(articles)] == ["1"]

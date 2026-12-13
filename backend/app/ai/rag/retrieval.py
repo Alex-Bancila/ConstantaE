@@ -32,7 +32,7 @@ CANDIDATES_PER_SEARCH = 20
 RRF_CONSTANT = 60
 
 _LAW_REFERENCE = re.compile(
-    r"\b(?P<kind>O\.?\s*U\.?\s*G\.?|O\.?\s*G\.?)\s*(?:nr\.?\s*)?"
+    r"\b(?P<kind>O\.?\s*U\.?\s*G\.?|O\.?\s*G\.?|Leg(?:ea|ii|e)\b|L\.)\s*(?:nr\.?\s*)?"
     r"(?P<number>\d+)\s*/\s*(?P<year>\d{4})\b",
     re.IGNORECASE,
 )
@@ -54,6 +54,14 @@ class ArticleReference:
     law_name: str | None = None
 
 
+def _law_kind(spelling: str) -> str:
+    """ "O.U.G." -> "OUG", "OG" -> "OG", "Legii" / "L." -> "Legea", as stored in law_chunks."""
+    lowered = spelling.lower()
+    if lowered.startswith("l"):
+        return "Legea"
+    return "OUG" if "u" in lowered else "OG"
+
+
 def parse_references(query: str) -> list[ArticleReference]:
     """Find explicit article references such as "art. 9 OUG 34/2014".
 
@@ -62,7 +70,7 @@ def parse_references(query: str) -> list[ArticleReference]:
     """
     laws = []
     for match in _LAW_REFERENCE.finditer(query):
-        kind = "OUG" if "u" in match.group("kind").lower() else "OG"
+        kind = _law_kind(match.group("kind"))
         law = f"{kind} {match.group('number')}/{match.group('year')}"
         if law not in laws:
             laws.append(law)

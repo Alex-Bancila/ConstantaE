@@ -59,8 +59,8 @@ WITHDRAWAL_ARTICLES = 5
 CITATION_TEXT_LIMIT = 500
 
 NOTHING_FOUND_SUMMARY = (
-    "Nu am găsit în legile despre protecția consumatorilor (OUG 34/2014, OG 21/1992) "
-    "articole relevante pentru problemele de pe această pagină."
+    "Nu am găsit în legile despre protecția consumatorilor articole relevante "
+    "pentru problemele de pe această pagină."
 )
 LLM_FAILED_SUMMARY = (
     "Rezumatul nu a putut fi generat acum. Mai jos sunt articolele de lege găsite "
