@@ -12,6 +12,7 @@ from app.schemas import AnalysisResponse
 from app.workers.queue import get_redis_connection as _get_default_connection
 
 KEY_PREFIX: Final[str] = "analysis:"
+PAGE_KEY_PREFIX: Final[str] = "analysis-page:"
 DEFAULT_TTL_SECONDS: Final[int] = 24 * 60 * 60  # 24 hours
 
 
@@ -22,6 +23,10 @@ def get_redis_connection() -> Redis:
 
 def _make_key(analysis_id: str) -> str:
     return f"{KEY_PREFIX}{analysis_id}"
+
+
+def _make_page_key(analysis_id: str) -> str:
+    return f"{PAGE_KEY_PREFIX}{analysis_id}"
 
 
 def save(
@@ -47,6 +52,35 @@ def load(analysis_id: str, connection: Redis | None = None) -> AnalysisResponse 
     if isinstance(data, bytes):
         data = data.decode("utf-8")
     return AnalysisResponse.model_validate_json(data)
+
+
+def save_page(
+    analysis_id: str,
+    meta: dict[str, str | None],
+    ttl: int | None = None,
+    connection: Redis | None = None,
+) -> None:
+    """Saves the URL, title and site for an analysis with the result's TTL."""
+    conn = connection or get_redis_connection()
+    if ttl is None:
+        ttl = get_settings().result_ttl_seconds
+    import json
+
+    conn.set(_make_page_key(analysis_id), json.dumps(meta), ex=ttl)
+
+
+def load_page(analysis_id: str, connection: Redis | None = None) -> dict[str, str | None] | None:
+    """Loads saved page metadata, or None if it is expired or missing."""
+    conn = connection or get_redis_connection()
+    data = conn.get(_make_page_key(analysis_id))
+    if data is None:
+        return None
+    if isinstance(data, bytes):
+        data = data.decode("utf-8")
+    import json
+
+    value = json.loads(data)
+    return value if isinstance(value, dict) else None
 
 
 def get_ttl(analysis_id: str, connection: Redis | None = None) -> int:
