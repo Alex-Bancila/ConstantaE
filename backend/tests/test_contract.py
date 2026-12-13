@@ -3,7 +3,7 @@
 import json
 
 from app.config import MOCK_ANALYSIS_FILE, REPO_ROOT
-from app.schemas import AnalysisResponse, PageData
+from app.schemas import AnalysisResponse, AuthResponse, PageData, User
 
 
 def test_mock_analysis_matches_schema():
@@ -13,3 +13,14 @@ def test_mock_analysis_matches_schema():
 def test_example_page_matches_schema():
     data = json.loads((REPO_ROOT / "shared" / "example-page.json").read_text(encoding="utf-8"))
     PageData.model_validate(data)
+
+
+def test_example_auth_response_matches_schema():
+    data = (REPO_ROOT / "shared" / "example-auth-response.json").read_text(encoding="utf-8")
+    AuthResponse.model_validate_json(data)
+
+
+def test_example_user_matches_schema():
+    User.model_validate_json(
+        (REPO_ROOT / "shared" / "example-user.json").read_text(encoding="utf-8")
+    )
