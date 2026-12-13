@@ -16,7 +16,7 @@ Starts an analysis of one product page.
 | Field | Type | Meaning |
 |---|---|---|
 | `url` | string | Page address |
-| `site` | string \| null | `"olx"`, `"emag"` or the host name |
+| `site` | string \| null | `"olx"`, `"emag"`, `"vinted"`, `"okazii"`, `"publi24"`, `"lajumate"`, `"altex"`, `"flanco"` or the host name |
 | `sellerType` | `"shop"` \| `"business"` \| `"private"` \| null | Seller classification; null means unknown and preserves the existing checks |
 | `title` | string \| null | Product title |
 | `price` | number \| null | Price |
