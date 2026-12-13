@@ -101,6 +101,36 @@ export interface AuthResponse {
   user: AccountUser;
 }
 
+export interface SaveAnalysisRequest {
+  analysisId: string;
+}
+
+export interface SavedAnalysisScores {
+  imageProbability: number | null;
+  sellerScore: number | null;
+  legalSources: number | null;
+}
+
+export interface SavedAnalysisSummary {
+  id: string;
+  analysisId: string;
+  url: string;
+  title: string | null;
+  site: string | null;
+  savedAt: string;
+  scores: SavedAnalysisScores;
+}
+
+export interface SavedAnalysisList {
+  items: SavedAnalysisSummary[];
+  nextCursor: string | null;
+}
+
+export interface SavedAnalysis {
+  entry: SavedAnalysisSummary;
+  analysis: AnalysisResponse;
+}
+
 export type AuthErrorCode =
   | 'authInvalidEmail' | 'authInvalidPassword' | 'authInvalidCredentials'
   | 'authEmailTaken' | 'authInvalidInput' | 'authRateLimited'
