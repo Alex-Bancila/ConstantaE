@@ -5,7 +5,7 @@
     "title": "Adidasi alergare marimea 42, stare foarte buna",
     "price": 140.0,
     "currency": "RON",
-    "images": ["photo1.jpg", "photo2.jpg"],
+    "images": ["photo1.jpg", "photo2.png"],
     "seller": {
       "name": "Vanzator privat V.",
       "cui": null
@@ -26,7 +26,7 @@
         "signals": []
       },
       {
-        "url": "photo2.jpg",
+        "url": "photo2.png",
         "expectedRisk": "low",
         "aiProbabilityRange": [0.0, 0.3],
         "signals": []

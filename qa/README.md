@@ -96,8 +96,10 @@ against a backend with `AI_MODE=real` to check the ranges too.
 ## Extraction accuracy per field and per site
 
 `flow.mjs` also compares the fields extracted by `extension/lib/extract.ts` against each
-page's `expected.json` (`pageData`). Private sellers' names, phone numbers, and personal
-photos are anonymized or replaced with safe offline assets.
+page's `expected.json` (`pageData`). The added site pages are simplified offline fixtures
+modelled on each site (using JSON-LD and Open Graph markup), not live scraped pages. Private
+sellers' names, phone numbers, and personal photos are anonymized or replaced with safe
+offline assets.
 
 | Site / Page | `title` | `price` | `currency` | `images` | `seller.name` | `seller.cui` | `legalLinks.anpc` | `legalLinks.sol` | `hasReturnPolicy` | Site Accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|

@@ -2,8 +2,8 @@
   "scenario": "publi24",
   "description": "Classifieds listing on Publi24.ro by an anonymized private seller (no phone number or personal photo)",
   "pageData": {
-    "title": "Birou lemn masiv 140x70 cm",
-    "price": 450.0,
+    "title": "Palarie de vara din paie, marime universala",
+    "price": 85.0,
     "currency": "RON",
     "images": ["photo1.jpg"],
     "seller": {
