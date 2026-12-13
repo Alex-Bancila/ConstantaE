@@ -1,3 +1,4 @@
+import { adapterById, findAdapter, type SellerType, type SiteAdapter, spacedText } from './adapters.ts';
 import type { PageData } from './types';
 
 /**
@@ -26,6 +27,7 @@ export interface Extraction {
  */
 export function extractProduct(doc: Document, url: string): Extraction {
   const site = detectSite(url, doc);
+  const adapter = adapterById(site);
   const product = findJsonLdProduct(doc);
   const offer = firstOffer(product?.offers);
   const micro = findMicrodataProduct(doc);
@@ -36,7 +38,7 @@ export function extractProduct(doc: Document, url: string): Extraction {
     asString(product?.name) ??
     microText(micro, 'name') ??
     meta(doc, 'og:title') ??
-    (site === 'olx' ? olxTitle(doc) : site === 'emag' ? emagTitle(doc) : null) ??
+    (site === 'olx' ? olxTitle(doc) : site === 'emag' ? emagTitle(doc) : (adapter?.title?.(doc) ?? null)) ??
     loneHeading(doc);
 
   // 2. Price & currency: JSON-LD offer -> microdata -> Open Graph -> site-specific selector -> price element
@@ -62,6 +64,16 @@ export function extractProduct(doc: Document, url: string): Extraction {
       if (currency === null) currency = emag.currency;
     }
   }
+  // Some marketplaces show the buyer a price in another currency than the structured data (Vinted
+  // lists the seller's own currency there), and the visible price is the one that gets paid.
+  const shown = adapter?.priceText?.(doc);
+  if (shown) {
+    const visible = parsePriceText(shown);
+    if (visible.price !== null && visible.currency !== null) {
+      price = visible.price;
+      currency = visible.currency;
+    }
+  }
   // Last resort: a price element on the page. Only used when nothing above found a price, so a
   // price never gets paired with a currency from somewhere else.
   if (price === null) {
@@ -82,14 +94,15 @@ export function extractProduct(doc: Document, url: string): Extraction {
     const emagImgs = emagImages(doc);
     images = emagImgs.length > 0 ? emagImgs : unique([...jsonLdImages, ...optional(meta(doc, 'og:image'))]);
   } else {
-    images = unique([...jsonLdImages, ...optional(meta(doc, 'og:image'))]);
+    const siteImages = adapter?.images?.(doc) ?? [];
+    images = siteImages.length > 0 ? siteImages : unique([...jsonLdImages, ...optional(meta(doc, 'og:image'))]);
   }
 
   if (images.length === 0) {
     images = largeImages(doc);
   }
 
-  // 4. Seller: name (OLX person/company or eMAG vendor) and CUI
+  // 4. Seller: name (OLX person/company, eMAG vendor or a site adapter), CUI and the kind of seller
   let sellerName: string | null = null;
   if (site === 'olx') {
     sellerName = extractOlxSellerName(doc);
@@ -97,17 +110,20 @@ export function extractProduct(doc: Document, url: string): Extraction {
     sellerName = extractEmagSellerName(doc, offer);
   } else {
     sellerName = genericSellerName(offer, microOffer);
+    if (adapter?.sellerName) sellerName = adapter.sellerName(doc, sellerName);
   }
 
-  const cui = extractPageCui(doc);
+  const sellerType = adapter ? adapterSellerType(adapter, doc, sellerName) : null;
+  // The footer of a marketplace, or of a shop whose seller is someone else, describes the platform.
+  const cui = adapter?.marketplace || sellerType === 'business' ? extractCuiOutsideFooter(doc) : extractPageCui(doc);
 
   const page: PageData = {
     url,
     site,
-    sellerType: null,
+    sellerType,
     title,
     price,
-    currency,
+    currency: normalizeCurrency(currency),
     images: images.map((src) => absolute(src, doc)),
     seller: { name: sellerName, cui },
     legalLinks: {
@@ -126,10 +142,10 @@ export function extractProduct(doc: Document, url: string): Extraction {
     ((product !== undefined || micro !== undefined) && !listing) ||
     /^(?:og:)?product(?!\.group)/i.test(meta(doc, 'og:type') ?? '') ||
     meta(doc, 'product:price:amount') !== null;
-  const adapter = (site === 'olx' || site === 'emag') && title !== null && price !== null;
+  const hasAdapter = adapter !== undefined && title !== null && price !== null;
   const heuristic =
     title !== null && price !== null && currency !== null && images.length > 0 && hasBuyButton(doc);
-  return { page, isProductPage: structured || adapter || heuristic };
+  return { page, isProductPage: structured || hasAdapter || heuristic };
 }
 
 export function detectReturnPolicy(doc: Document): boolean {
@@ -204,6 +220,36 @@ function extractPageCui(doc: Document): string | null {
     .join('\n');
   for (const footer of rest.querySelectorAll('footer, [role="contentinfo"]')) footer.remove();
   return extractCui(rest.textContent ?? '') ?? extractCui(footers);
+}
+
+/** A CUI shown in the seller block or in the page body, but not the one in the footer. */
+function extractCuiOutsideFooter(doc: Document): string | null {
+  for (const block of doc.querySelectorAll(SELLER_BLOCKS)) {
+    const cui = extractCui(spacedText(block));
+    if (cui) return cui;
+  }
+  if (!doc.body) return null;
+  const rest = doc.body.cloneNode(true) as HTMLElement;
+  for (const footer of rest.querySelectorAll('footer, [role="contentinfo"], [class*="copyright" i], #footer, .footer')) footer.remove();
+  return extractCui(spacedText(rest));
+}
+
+/**
+ * Asks the site adapter what kind of seller this is. A CUI outside the footer means a company
+ * even when the page has no label for it.
+ */
+function adapterSellerType(adapter: SiteAdapter, doc: Document, name: string | null): SellerType | null {
+  return adapter.sellerType({
+    doc,
+    name,
+    block: adapter.sellerBlock?.(doc) ?? null,
+    cui: extractCuiOutsideFooter(doc),
+  });
+}
+
+/** Some shops write the currency as "LEI" in structured data; the contract uses ISO codes. */
+function normalizeCurrency(currency: string | null): string | null {
+  return currency !== null && /^(?:lei|ron|rol)$/i.test(currency.trim()) ? 'RON' : currency;
 }
 
 function extractOlxSellerName(doc: Document): string | null {
@@ -517,10 +563,10 @@ function flattenJsonLd(data: unknown): JsonObject[] {
   return [data, ...flattenJsonLd(data['@graph'])];
 }
 
-/** JSON-LD images can be a URL, a list of URLs or ImageObjects with a `url`. */
+/** JSON-LD images can be a URL, a list of URLs or ImageObjects with a `url` or `contentUrl`. */
 function imageUrls(value: unknown): string[] {
   return toList(value)
-    .map((image) => (isObject(image) ? image.url : image))
+    .map((image) => (isObject(image) ? (image.url ?? image.contentUrl) : image))
     .filter(isString);
 }
 
@@ -535,8 +581,8 @@ function detectSite(url: string, doc?: Document): string {
   try {
     const parsed = new URL(url);
     const host = parsed.hostname;
-    if (host.endsWith('olx.ro') || host === 'olx.ro') return 'olx';
-    if (host.endsWith('emag.ro') || host === 'emag.ro') return 'emag';
+    const known = findAdapter(host);
+    if (known) return known.id;
     if (host === 'localhost' || host === '127.0.0.1') {
       if (parsed.pathname.includes('olx')) return 'olx';
       if (parsed.pathname.includes('emag')) return 'emag';
