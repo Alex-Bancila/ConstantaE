@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.analyze import router as analyze_router
 from app.api.auth import router as auth_router
+from app.api.saved_analyses import router as saved_analyses_router
 from app.services.rate_limit import RateLimitExceeded
 
 # Uvicorn only sets up its own loggers, so without a handler the app's INFO lines
@@ -61,3 +62,4 @@ def health() -> dict[str, str]:
 
 app.include_router(analyze_router)
 app.include_router(auth_router)
+app.include_router(saved_analyses_router)
