@@ -1,10 +1,13 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.analyze import router as analyze_router
+from app.api.auth import router as auth_router
 from app.services.rate_limit import RateLimitExceeded
 
 # Uvicorn only sets up its own loggers, so without a handler the app's INFO lines
@@ -24,9 +27,22 @@ app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"^(chrome|moz)-extension://.*$",
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type"],
     expose_headers=["Retry-After"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """FastAPI's default 422 echoes the rejected input, which could be a password.
+
+    Keep the same shape but drop `input` and `ctx` from every error.
+    """
+    errors = [
+        {key: value for key, value in error.items() if key not in ("input", "ctx")}
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
 
 @app.exception_handler(RateLimitExceeded)
@@ -44,3 +60,4 @@ def health() -> dict[str, str]:
 
 
 app.include_router(analyze_router)
+app.include_router(auth_router)
