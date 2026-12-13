@@ -13,6 +13,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Protocol
 
+from app.schemas import AnalysisResponse
+
 
 class EmailTaken(Exception):
     """An account with this email already exists."""
@@ -34,6 +36,18 @@ class SessionRecord:
     last_used_at: datetime
 
 
+@dataclass(frozen=True)
+class SavedAnalysisRecord:
+    id: uuid.UUID
+    user_id: uuid.UUID
+    analysis_id: str
+    url: str
+    title: str | None
+    site: str | None
+    result: dict[str, Any]
+    saved_at: datetime
+
+
 class AccountStore(Protocol):
     def create_user(self, email: str, password_hash: str, at: datetime) -> UserRecord: ...
     def get_user_by_email(self, email: str) -> UserRecord | None: ...
@@ -46,6 +60,23 @@ class AccountStore(Protocol):
     def renew_session(self, session_id: uuid.UUID, at: datetime, expires_at: datetime) -> None: ...
     def delete_session(self, session_id: uuid.UUID) -> None: ...
     def delete_expired_sessions(self, at: datetime) -> int: ...
+    def save_analysis(
+        self,
+        user_id: uuid.UUID,
+        analysis_id: str,
+        url: str,
+        title: str | None,
+        site: str | None,
+        result: AnalysisResponse,
+        saved_at: datetime,
+    ) -> tuple[SavedAnalysisRecord, bool]: ...
+    def list_saved_analyses(
+        self, user_id: uuid.UUID, limit: int, after: tuple[datetime, uuid.UUID] | None
+    ) -> list[SavedAnalysisRecord]: ...
+    def get_saved_analysis(
+        self, user_id: uuid.UUID, saved_id: uuid.UUID
+    ) -> SavedAnalysisRecord | None: ...
+    def delete_saved_analysis(self, user_id: uuid.UUID, saved_id: uuid.UUID) -> bool: ...
 
 
 class PostgresAccountStore:
@@ -60,6 +91,8 @@ class PostgresAccountStore:
                 cursor.execute(query, params)
                 if fetch == "one":
                     result = cursor.fetchone()
+                elif fetch == "all":
+                    result = cursor.fetchall()
                 elif fetch == "rowcount":
                     result = cursor.rowcount
                 else:
@@ -135,6 +168,81 @@ class PostgresAccountStore:
     def delete_expired_sessions(self, at: datetime) -> int:
         return self._run("DELETE FROM sessions WHERE expires_at <= %s", (at,), fetch="rowcount")
 
+    def save_analysis(
+        self,
+        user_id: uuid.UUID,
+        analysis_id: str,
+        url: str,
+        title: str | None,
+        site: str | None,
+        result: AnalysisResponse,
+        saved_at: datetime,
+    ) -> tuple[SavedAnalysisRecord, bool]:
+        from psycopg.types.json import Jsonb
+
+        result_json = result.model_dump(mode="json", by_alias=True)
+        row = self._run(
+            "INSERT INTO saved_analyses"
+            " (user_id, analysis_id, url, title, site, result, saved_at)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s)"
+            " ON CONFLICT (user_id, analysis_id) DO NOTHING"
+            " RETURNING id, user_id, analysis_id, url, title, site, result, saved_at",
+            (user_id, analysis_id, url, title, site, Jsonb(result_json), saved_at),
+            fetch="one",
+        )
+        if row is None:
+            row = self._run(
+                "SELECT id, user_id, analysis_id, url, title, site, result, saved_at"
+                " FROM saved_analyses WHERE user_id = %s AND analysis_id = %s",
+                (user_id, analysis_id),
+                fetch="one",
+            )
+            return SavedAnalysisRecord(*row), False
+        return SavedAnalysisRecord(*row), True
+
+    def list_saved_analyses(
+        self, user_id: uuid.UUID, limit: int, after: tuple[datetime, uuid.UUID] | None
+    ) -> list[SavedAnalysisRecord]:
+        if after is None:
+            rows = self._run(
+                "SELECT id, user_id, analysis_id, url, title, site, result, saved_at"
+                " FROM saved_analyses WHERE user_id = %s"
+                " ORDER BY saved_at DESC, id DESC LIMIT %s",
+                (user_id, limit),
+                fetch="all",
+            )
+        else:
+            saved_at, saved_id = after
+            rows = self._run(
+                "SELECT id, user_id, analysis_id, url, title, site, result, saved_at"
+                " FROM saved_analyses WHERE user_id = %s"
+                " AND (saved_at, id) < (%s, %s)"
+                " ORDER BY saved_at DESC, id DESC LIMIT %s",
+                (user_id, saved_at, saved_id, limit),
+                fetch="all",
+            )
+        return [SavedAnalysisRecord(*row) for row in rows]
+
+    def get_saved_analysis(
+        self, user_id: uuid.UUID, saved_id: uuid.UUID
+    ) -> SavedAnalysisRecord | None:
+        row = self._run(
+            "SELECT id, user_id, analysis_id, url, title, site, result, saved_at"
+            " FROM saved_analyses WHERE user_id = %s AND id = %s",
+            (user_id, saved_id),
+            fetch="one",
+        )
+        return SavedAnalysisRecord(*row) if row else None
+
+    def delete_saved_analysis(self, user_id: uuid.UUID, saved_id: uuid.UUID) -> bool:
+        return bool(
+            self._run(
+                "DELETE FROM saved_analyses WHERE user_id = %s AND id = %s",
+                (user_id, saved_id),
+                fetch="rowcount",
+            )
+        )
+
 
 class MemoryAccountStore:
     """In-memory store with the same behaviour, for tests and local runs without Postgres."""
@@ -144,6 +252,7 @@ class MemoryAccountStore:
         self.users: dict[uuid.UUID, UserRecord] = {}
         # token_hash -> session
         self.sessions: dict[str, SessionRecord] = {}
+        self.saved_analyses: dict[uuid.UUID, dict[uuid.UUID, SavedAnalysisRecord]] = {}
 
     def create_user(self, email: str, password_hash: str, at: datetime) -> UserRecord:
         with self._lock:
@@ -194,3 +303,62 @@ class MemoryAccountStore:
             for key in expired:
                 del self.sessions[key]
             return len(expired)
+
+    def save_analysis(
+        self,
+        user_id: uuid.UUID,
+        analysis_id: str,
+        url: str,
+        title: str | None,
+        site: str | None,
+        result: AnalysisResponse,
+        saved_at: datetime,
+    ) -> tuple[SavedAnalysisRecord, bool]:
+        with self._lock:
+            user_pages = self.saved_analyses.setdefault(user_id, {})
+            for record in user_pages.values():
+                if record.analysis_id == analysis_id:
+                    return record, False
+            record = SavedAnalysisRecord(
+                id=uuid.uuid4(),
+                user_id=user_id,
+                analysis_id=analysis_id,
+                url=url,
+                title=title,
+                site=site,
+                result=result.model_dump(mode="json", by_alias=True),
+                saved_at=saved_at,
+            )
+            user_pages[record.id] = record
+            return record, True
+
+    def list_saved_analyses(
+        self, user_id: uuid.UUID, limit: int, after: tuple[datetime, uuid.UUID] | None
+    ) -> list[SavedAnalysisRecord]:
+        rows = list(self.saved_analyses.get(user_id, {}).values())
+        rows.sort(key=lambda row: (row.saved_at, row.id), reverse=True)
+        if after is not None:
+            saved_at, saved_id = after
+            rows = [row for row in rows if (row.saved_at, row.id) < (saved_at, saved_id)]
+        return rows[:limit]
+
+    def get_saved_analysis(
+        self, user_id: uuid.UUID, saved_id: uuid.UUID
+    ) -> SavedAnalysisRecord | None:
+        return self.saved_analyses.get(user_id, {}).get(saved_id)
+
+    def delete_saved_analysis(self, user_id: uuid.UUID, saved_id: uuid.UUID) -> bool:
+        with self._lock:
+            user_pages = self.saved_analyses.get(user_id)
+            if user_pages is None or saved_id not in user_pages:
+                return False
+            del user_pages[saved_id]
+            return True
+
+    def delete_user(self, user_id: uuid.UUID) -> None:
+        with self._lock:
+            self.users.pop(user_id, None)
+            for token_hash, session in list(self.sessions.items()):
+                if session.user_id == user_id:
+                    del self.sessions[token_hash]
+            self.saved_analyses.pop(user_id, None)

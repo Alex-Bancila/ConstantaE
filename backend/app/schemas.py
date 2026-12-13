@@ -98,6 +98,40 @@ class AnalysisResponse(ApiModel):
     photo_summary: str | None = None
 
 
+SAVED_PAGE_DEFAULT = 20
+SAVED_PAGE_MAX = 50
+
+
+class SaveAnalysisRequest(ApiModel):
+    analysis_id: str = Field(min_length=1, max_length=128)
+
+
+class SavedAnalysisScores(ApiModel):
+    image_probability: float | None = Field(default=None, ge=0, le=1)
+    seller_score: int | None = Field(default=None, ge=0, le=100)
+    legal_sources: int | None = Field(default=None, ge=0)
+
+
+class SavedAnalysisSummary(ApiModel):
+    id: UUID
+    analysis_id: str
+    url: str
+    title: str | None = None
+    site: str | None = None
+    saved_at: datetime
+    scores: SavedAnalysisScores
+
+
+class SavedAnalysisList(ApiModel):
+    items: list[SavedAnalysisSummary]
+    next_cursor: str | None = None
+
+
+class SavedAnalysis(ApiModel):
+    entry: SavedAnalysisSummary
+    analysis: AnalysisResponse
+
+
 # --- Accounts (docs/accounts.md) ---
 
 PASSWORD_MIN_LENGTH = 8
