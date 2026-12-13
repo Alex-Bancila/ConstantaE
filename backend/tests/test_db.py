@@ -83,6 +83,7 @@ def test_schema_has_both_tables_and_cascading_foreign_key():
     ((query, _),) = connection.cursor_instance.queries
     assert "CREATE TABLE IF NOT EXISTS analyses" in query
     assert "CREATE TABLE IF NOT EXISTS image_results" in query
+    assert "CREATE TABLE IF NOT EXISTS image_phashes" in query
     assert "REFERENCES analyses (id) ON DELETE CASCADE" in query
     assert connection.commits == 1
 
@@ -171,7 +172,7 @@ def test_alembic_migrations_generate_expected_tables_and_cascades():
     config = _alembic_config(output)
     script = ScriptDirectory.from_config(config)
 
-    assert script.get_heads() == ["0002"]
+    assert script.get_heads() == ["0003"]
 
     command.upgrade(config, "head", sql=True)
     sql = output.getvalue()
@@ -194,17 +195,29 @@ def test_alembic_migrations_generate_expected_tables_and_cascades():
     assert "result JSONB NOT NULL" in sql
     assert "saved_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL" in sql
     assert "CONSTRAINT uq_saved_analyses_user_analysis UNIQUE (user_id, analysis_id)" in sql
+    assert "CREATE TABLE IF NOT EXISTS image_phashes" in sql
+    assert "phash TEXT NOT NULL" in sql
+    assert "seller_key TEXT NOT NULL" in sql
+    assert "FOREIGN KEY(analysis_id) REFERENCES analyses (id) ON DELETE CASCADE" in sql
 
 
 def test_alembic_downgrade_sql_drops_tables_in_reverse_order():
     output = io.StringIO()
     config = _alembic_config(output)
 
-    command.downgrade(config, "0002:base", sql=True)
+    command.downgrade(config, "0003:base", sql=True)
     sql = output.getvalue()
 
-    for table in ("saved_analyses", "sessions", "users", "image_results", "analyses"):
+    for table in (
+        "image_phashes",
+        "saved_analyses",
+        "sessions",
+        "users",
+        "image_results",
+        "analyses",
+    ):
         assert "DROP TABLE" in sql and table in sql
+    assert sql.index("DROP TABLE image_phashes") < sql.index("DROP TABLE IF EXISTS analyses")
     assert sql.index("DROP TABLE saved_analyses") < sql.index("DROP TABLE users")
     assert sql.index("DROP TABLE sessions") < sql.index("DROP TABLE users")
     assert sql.index("DROP TABLE IF EXISTS image_results") < sql.index(

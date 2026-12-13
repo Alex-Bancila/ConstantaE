@@ -14,6 +14,7 @@ Create the tables once with `python -m app.db`.
 
 import logging
 from typing import Any
+from urllib.parse import urlparse
 
 from app.config import get_settings
 from app.schemas import AnalysisResponse, PageData
@@ -41,6 +42,18 @@ CREATE TABLE IF NOT EXISTS image_results (
     signals JSONB NOT NULL DEFAULT '[]',
     UNIQUE (analysis_id, position)
 );
+
+CREATE TABLE IF NOT EXISTS image_phashes (
+    id BIGSERIAL PRIMARY KEY,
+    analysis_id TEXT NOT NULL REFERENCES analyses (id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    phash TEXT NOT NULL,
+    seller_key TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_image_phashes_seller_key ON image_phashes (seller_key);
+CREATE INDEX IF NOT EXISTS ix_image_phashes_analysis_id ON image_phashes (analysis_id);
 """
 
 
@@ -111,6 +124,77 @@ def save_analysis(connection: Any, result: AnalysisResponse, page: PageData | No
     except Exception:
         connection.rollback()
         raise
+
+
+def seller_key(page: PageData | None) -> str:
+    """A stable identity for the listing's seller, used to tell sellers apart (issue #104).
+
+    Prefers the seller CUI (unique per company), then the seller name, then the page host.
+    An empty page gives "unknown", which never matches another seller.
+    """
+    if page is None:
+        return "unknown"
+    if page.seller and page.seller.cui:
+        return f"cui:{page.seller.cui.strip().lower()}"
+    if page.seller and page.seller.name:
+        return f"name:{page.seller.name.strip().lower()}"
+    host = urlparse(page.url).hostname if page.url else None
+    return f"host:{host.lower()}" if host else "unknown"
+
+
+def save_image_phashes(
+    connection: Any,
+    analysis_id: str,
+    entries: list[tuple[str, str]],
+    seller: str,
+) -> None:
+    """Store the perceptual hash of each analysed image (issue #104).
+
+    `entries` is (url, phash) per image. Re-inserting the same analysis first clears its
+    old rows, so a re-run does not pile up duplicate hashes for one listing.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute("DELETE FROM image_phashes WHERE analysis_id = %s", (analysis_id,))
+        for url, phash in entries:
+            cursor.execute(
+                """
+                INSERT INTO image_phashes (analysis_id, url, phash, seller_key)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (analysis_id, url, phash, seller),
+            )
+    connection.commit()
+
+
+def count_reuse_by_other_sellers(
+    connection: Any,
+    phash: str,
+    seller: str,
+    max_distance: int,
+    exclude_analysis_id: str | None = None,
+) -> int:
+    """Count distinct earlier listings by *other* sellers whose photo matches `phash`.
+
+    "Matches" means a Hamming distance within `max_distance` between the stored dHash and
+    `phash`. Postgres can't index arbitrary Hamming distance, so candidate rows from other
+    sellers are fetched and compared in Python; the seller_key filter keeps the scan small.
+    A listing is counted once even if several of its photos match.
+    """
+    from app.ai.vision.reuse import hamming_distance
+
+    params: list[Any] = [seller]
+    query = "SELECT analysis_id, phash FROM image_phashes WHERE seller_key <> %s"
+    if exclude_analysis_id is not None:
+        query += " AND analysis_id <> %s"
+        params.append(exclude_analysis_id)
+
+    matched: set[str] = set()
+    with connection.cursor() as cursor:
+        cursor.execute(query, tuple(params))
+        for other_analysis_id, stored in cursor.fetchall():
+            if hamming_distance(phash, stored) <= max_distance:
+                matched.add(other_analysis_id)
+    return len(matched)
 
 
 def record(result: AnalysisResponse, page: PageData | None = None) -> None:

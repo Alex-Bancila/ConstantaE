@@ -145,3 +145,38 @@ def test_summary_stays_within_three_sentences_with_listing_match_and_failures():
     text = summary.summarize(images, "en")
     assert text is not None
     assert text.count(".") <= 3
+
+
+def test_reuse_signal_feeds_the_summary_english():
+    from app.ai.vision.reuse import reuse_signal
+
+    # Two of this listing's photos were found in other sellers' listings.
+    images = [_img(0.1, reuse_signal(3)), _img(0.1, reuse_signal(1)), _img(0.1)]
+    text = summary.summarize(images, "en")
+    assert text is not None
+    assert "2 photos also appear in other sellers' listings" in text
+
+
+def test_reuse_signal_feeds_the_summary_romanian():
+    from app.ai.vision.reuse import reuse_signal
+
+    images = [_img(0.1, reuse_signal(1))]
+    text = summary.summarize(images, "ro")
+    assert text is not None
+    assert "apare și în anunțuri ale altor vânzători" in text
+
+
+def test_reuse_note_takes_priority_over_listing_match_within_three_sentences():
+    from app.ai.vision.reuse import reuse_signal
+
+    images = [
+        _img(0.9, "C2PA content credentials indicate AI generation"),
+        _img(0.1, reuse_signal(2)),
+        _img(0.1, "Looks like a stock or catalogue photo"),
+        _img(0.0, "Image download failed: x"),
+    ]
+    text = summary.summarize(images, "en")
+    assert text is not None
+    assert text.count(".") <= 3
+    # The reuse note is kept; the lower-priority failure tail is dropped at the cap.
+    assert "other sellers' listings" in text
