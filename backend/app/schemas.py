@@ -42,6 +42,9 @@ class PageData(ApiModel):
     seller: Seller = Field(default_factory=Seller)
     legal_links: LegalLinks = Field(default_factory=LegalLinks)
     has_return_policy: bool = False
+    # Text of the shop's return policy and terms pages, read by the extension. Keep the limit
+    # in sync with MAX_POLICY_TEXT in extension/lib/extract.ts.
+    policy_text: str | None = Field(default=None, max_length=20000)
     # Language for user-facing text the backend writes back (e.g. photoSummary).
     language: Language = "ro"
 

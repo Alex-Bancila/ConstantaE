@@ -127,13 +127,27 @@ def record(result: AnalysisResponse, page: PageData | None = None) -> None:
         logger.warning("Could not save analysis %s to Postgres: %s", result.analysis_id, error)
 
 
+def migrate(database_url: str | None = None, revision: str = "head") -> None:
+    """Apply Alembic database migrations up to ``revision``."""
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+
+    url = database_url or get_settings().database_url
+    if not url:
+        raise RuntimeError("DATABASE_URL is not set")
+
+    backend_dir = Path(__file__).resolve().parents[1]
+    config = Config(str(backend_dir / "alembic.ini"))
+    config.set_main_option("script_location", str(backend_dir / "migrations"))
+    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
+    command.upgrade(config, revision)
+
+
 def main() -> None:
-    connection = connect()
-    try:
-        ensure_schema(connection)
-    finally:
-        connection.close()
-    print("Tables analyses and image_results are ready.")
+    migrate()
+    print("Database migrations applied.")
 
 
 if __name__ == "__main__":
