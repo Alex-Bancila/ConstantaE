@@ -231,6 +231,29 @@ describe('sellerType on OLX and eMAG', () => {
   });
 });
 
+describe('QA demo pages (checked by qa/e2e/flow.mjs)', () => {
+  const qa = path.resolve(dir, '../../../../qa/pages');
+  const demo = (id: string) => {
+    const html = readFileSync(path.join(qa, id, 'product.html'), 'utf-8');
+    const url = `http://localhost:8001/${id}/product.html`;
+    return extractProduct(new JSDOM(html, { url }).window.document, url).page;
+  };
+
+  test('the OLX-style private listing is private, so the backend drops the company checks', () => {
+    assert.equal(demo('marketplace-individual').sellerType, 'private');
+  });
+
+  test('the eMAG-style shop is a shop and keeps the company CUI from its footer', () => {
+    const page = demo('legitimate-shop');
+    assert.equal(page.sellerType, 'shop');
+    assert.equal(page.seller.cui, 'RO14399840');
+  });
+
+  test('pages on other hosts stay unknown', () => {
+    for (const id of ['ai-photos', 'suspicious-seller', 'sample']) assert.equal(demo(id).sellerType, null, id);
+  });
+});
+
 describe('what an adapter must not guess', () => {
   test('a site without an adapter keeps sellerType null', () => {
     const page = snippet(

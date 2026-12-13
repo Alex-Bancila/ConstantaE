@@ -173,7 +173,8 @@ const emag: SiteAdapter = {
   sellerBlock: (doc) => blockBySelector(doc, '.product-vendor-details, .seller-info, [data-test="seller-name"]'),
   sellerType({ name }) {
     if (!name) return null;
-    return /^emag\b/i.test(name) ? 'shop' : 'business';
+    // Dante International is eMAG's company; its name is shown as the seller on some pages.
+    return /^(?:emag|dante\s+international)\b/i.test(name) ? 'shop' : 'business';
   },
 };
 
