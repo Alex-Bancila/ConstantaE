@@ -26,6 +26,8 @@ export interface PageData {
   seller: Seller;
   legalLinks: LegalLinks;
   hasReturnPolicy: boolean;
+  /** Text of the shop's return policy and terms pages (up to 20000 characters); null or absent if not readable. */
+  policyText?: string | null;
   /** Defaults to 'ro' if the content script omits it. */
   language?: Language;
 }
