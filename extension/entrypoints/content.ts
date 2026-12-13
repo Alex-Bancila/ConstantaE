@@ -1,5 +1,5 @@
 import { drawBadges } from '@/lib/badges';
-import { extractPage } from '@/lib/extract';
+import { extractPage, fetchPolicyText } from '@/lib/extract';
 import { type Message, reply } from '@/lib/messages';
 
 type MessageListener = (message: Message, sender: unknown, sendResponse: (response: unknown) => void) => boolean;
@@ -26,7 +26,10 @@ export default defineContentScript({
     const listener: MessageListener = (message, _sender, sendResponse) => {
       switch (message.type) {
         case 'EXTRACT_PAGE':
-          void reply(() => extractPage(document, location.href), sendResponse);
+          void reply(async () => {
+            const page = extractPage(document, location.href);
+            return { ...page, policyText: await fetchPolicyText(document) };
+          }, sendResponse);
           return true;
         case 'SHOW_BADGES':
           void reply(() => drawBadges(message.images), sendResponse);

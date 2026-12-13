@@ -650,3 +650,74 @@ function isString(value: unknown): value is string {
 function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+/** Longest policy text sent to the backend, in characters. Keep in sync with schemas.py. */
+export const MAX_POLICY_TEXT = 20000;
+const MAX_POLICY_PAGES = 2;
+const RETURN_LINK = /politica\s+de\s+retur|drept(?:ul)?\s+de\s+retragere|\bretur|returnar|\breturn/i;
+const TERMS_LINK = /termeni|condi[t\u021b\u0163]ii|\bterms\b/i;
+
+/**
+ * Same-origin links to the shop's return policy and terms, return pages first.
+ * Other origins are skipped: the content script can only read the shop's own pages.
+ */
+export function findPolicyLinks(doc: Document): string[] {
+  const base = doc.baseURI || 'https://localhost/';
+  let origin: string;
+  try {
+    origin = new URL(base).origin;
+  } catch {
+    return [];
+  }
+  const returns: string[] = [];
+  const terms: string[] = [];
+  for (const link of doc.links) {
+    const raw = link.getAttribute('href') || '';
+    let target: URL;
+    try {
+      target = new URL(raw, base);
+    } catch {
+      continue;
+    }
+    if (target.origin !== origin || !/^https?:$/.test(target.protocol)) continue;
+    target.hash = '';
+    const href = target.href;
+    if (href === base.split('#')[0] || returns.includes(href) || terms.includes(href)) continue;
+    const label = `${decodeURIComponent(target.pathname).replace(/[/_-]+/g, ' ')} ${link.textContent ?? ''}`;
+    if (RETURN_LINK.test(label)) returns.push(href);
+    else if (TERMS_LINK.test(label)) terms.push(href);
+  }
+  return [...returns, ...terms].slice(0, MAX_POLICY_PAGES);
+}
+
+/** Visible text of an HTML document, without scripts, styles and page chrome. */
+export function htmlToText(html: string, doc: Document): string {
+  const parsed = doc.implementation.createHTMLDocument('');
+  parsed.documentElement.innerHTML = html;
+  parsed.querySelectorAll('script, style, noscript, template, nav, header, footer').forEach((el) => el.remove());
+  const main = parsed.querySelector('main, article') ?? parsed.body;
+  return (main?.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Fetches the shop's return policy and terms pages and returns their text, or null when
+ * none could be read. A failed page is skipped; this never throws.
+ */
+export async function fetchPolicyText(
+  doc: Document,
+  fetchPage: (url: string) => Promise<Response> = (url) => fetch(url, { credentials: 'omit' }),
+): Promise<string | null> {
+  const parts: string[] = [];
+  for (const url of findPolicyLinks(doc)) {
+    try {
+      const response = await fetchPage(url);
+      if (!response.ok || !/html|text/i.test(response.headers.get('content-type') ?? 'text/html')) continue;
+      const text = htmlToText(await response.text(), doc);
+      if (text) parts.push(text);
+    } catch {
+      // Unreachable or blocked page: leave it out.
+    }
+  }
+  const text = parts.join('\n\n').slice(0, MAX_POLICY_TEXT).trim();
+  return text || null;
+}
