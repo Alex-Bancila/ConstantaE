@@ -55,11 +55,12 @@ paste it in a chat or put it in an issue.
 docker compose -f deploy/compose.yml up -d --build
 ```
 
-The first build downloads PyTorch and takes several minutes. Then, once:
+The first build downloads PyTorch and takes several minutes. The `api` container creates
+and updates the database tables itself each time it starts (`alembic upgrade head`). Then,
+once, load the law texts for the legal report:
 
 ```bash
-docker compose -f deploy/compose.yml run --rm api python -m app.db              # analyses tables
-docker compose -f deploy/compose.yml run --rm api python -m app.ai.rag.ingest    # law texts for the legal report
+docker compose -f deploy/compose.yml run --rm api python -m app.ai.rag.ingest
 ```
 
 ## 5. Check it
@@ -94,7 +95,8 @@ git pull
 docker compose -f deploy/compose.yml up -d --build
 ```
 
-When the law texts or the chunking change, run the `ingest` command from step 4 again.
+New database migrations are applied when the `api` container restarts. When the law texts
+or the chunking change, run the `ingest` command from step 4 again.
 It updates the stored articles and removes the ones that no longer exist.
 
 ## Backups
@@ -134,5 +136,4 @@ docker compose -f deploy/compose.yml down        # add -v to also delete the dat
 
 ## Before going public
 
-- Rate limiting for `/analyze` and log-in ([#85](https://github.com/Alex-Bancila/ConstantaE/issues/85)) should be merged first.
 - When accounts land ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78)), their token secret goes in `deploy/.env` too.

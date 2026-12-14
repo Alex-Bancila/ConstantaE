@@ -26,6 +26,10 @@ x-backend: &backend
     DATABASE_URL: postgresql://constantae:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@db:5432/constantae
     REDIS_URL: redis://redis:6379/0
     ASYNC: "true"
+    # Rate limits count per caller IP (#135). Every request arrives from Caddy, which puts
+    # the real client IP in X-Forwarded-For; the api port isn't published, so only Caddy
+    # can set that header.
+    TRUST_PROXY_HEADERS: "true"
   volumes:
     # The image and law models (about 1 GB) are downloaded once and kept here.
     - hf-cache:/root/.cache/huggingface
