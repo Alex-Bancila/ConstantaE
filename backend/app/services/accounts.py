@@ -181,24 +181,27 @@ class PostgresAccountStore:
         from psycopg.types.json import Jsonb
 
         result_json = result.model_dump(mode="json", by_alias=True)
-        row = self._run(
-            "INSERT INTO saved_analyses"
-            " (user_id, analysis_id, url, title, site, result, saved_at)"
-            " VALUES (%s, %s, %s, %s, %s, %s, %s)"
-            " ON CONFLICT (user_id, analysis_id) DO NOTHING"
-            " RETURNING id, user_id, analysis_id, url, title, site, result, saved_at",
-            (user_id, analysis_id, url, title, site, Jsonb(result_json), saved_at),
-            fetch="one",
-        )
-        if row is None:
+        for _ in range(2):
+            row = self._run(
+                "INSERT INTO saved_analyses"
+                " (user_id, analysis_id, url, title, site, result, saved_at)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s)"
+                " ON CONFLICT (user_id, analysis_id) DO NOTHING"
+                " RETURNING id, user_id, analysis_id, url, title, site, result, saved_at",
+                (user_id, analysis_id, url, title, site, Jsonb(result_json), saved_at),
+                fetch="one",
+            )
+            if row is not None:
+                return SavedAnalysisRecord(*row), True
             row = self._run(
                 "SELECT id, user_id, analysis_id, url, title, site, result, saved_at"
                 " FROM saved_analyses WHERE user_id = %s AND analysis_id = %s",
                 (user_id, analysis_id),
                 fetch="one",
             )
-            return SavedAnalysisRecord(*row), False
-        return SavedAnalysisRecord(*row), True
+            if row is not None:
+                return SavedAnalysisRecord(*row), False
+        raise RuntimeError("Concurrent delete prevented saving analysis")
 
     def list_saved_analyses(
         self, user_id: uuid.UUID, limit: int, after: tuple[datetime, uuid.UUID] | None
@@ -335,7 +338,8 @@ class MemoryAccountStore:
     def list_saved_analyses(
         self, user_id: uuid.UUID, limit: int, after: tuple[datetime, uuid.UUID] | None
     ) -> list[SavedAnalysisRecord]:
-        rows = list(self.saved_analyses.get(user_id, {}).values())
+        with self._lock:
+            rows = list(self.saved_analyses.get(user_id, {}).values())
         rows.sort(key=lambda row: (row.saved_at, row.id), reverse=True)
         if after is not None:
             saved_at, saved_id = after
@@ -345,7 +349,8 @@ class MemoryAccountStore:
     def get_saved_analysis(
         self, user_id: uuid.UUID, saved_id: uuid.UUID
     ) -> SavedAnalysisRecord | None:
-        return self.saved_analyses.get(user_id, {}).get(saved_id)
+        with self._lock:
+            return self.saved_analyses.get(user_id, {}).get(saved_id)
 
     def delete_saved_analysis(self, user_id: uuid.UUID, saved_id: uuid.UUID) -> bool:
         with self._lock:

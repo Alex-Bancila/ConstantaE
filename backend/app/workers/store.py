@@ -3,6 +3,7 @@
 Results survive API restarts and expire after a set time (default: 24 hours).
 """
 
+import json
 from typing import Final
 
 from redis import Redis
@@ -40,6 +41,7 @@ def save(
         ttl = get_settings().result_ttl_seconds
     key = _make_key(result.analysis_id)
     conn.set(key, result.model_dump_json(), ex=ttl)
+    conn.expire(_make_page_key(result.analysis_id), ttl)
 
 
 def load(analysis_id: str, connection: Redis | None = None) -> AnalysisResponse | None:
@@ -64,8 +66,6 @@ def save_page(
     conn = connection or get_redis_connection()
     if ttl is None:
         ttl = get_settings().result_ttl_seconds
-    import json
-
     conn.set(_make_page_key(analysis_id), json.dumps(meta), ex=ttl)
 
 
@@ -77,8 +77,6 @@ def load_page(analysis_id: str, connection: Redis | None = None) -> dict[str, st
         return None
     if isinstance(data, bytes):
         data = data.decode("utf-8")
-    import json
-
     value = json.loads(data)
     return value if isinstance(value, dict) else None
 
@@ -91,7 +89,8 @@ def get_ttl(analysis_id: str, connection: Redis | None = None) -> int:
 
 
 def delete(analysis_id: str, connection: Redis | None = None) -> bool:
-    """Deletes an analysis from Redis."""
+    """Deletes an analysis and its page metadata from Redis."""
     conn = connection or get_redis_connection()
-    key = _make_key(analysis_id)
-    return bool(conn.delete(key))
+    deleted = bool(conn.delete(_make_key(analysis_id)))
+    conn.delete(_make_page_key(analysis_id))
+    return deleted

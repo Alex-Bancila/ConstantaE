@@ -1,6 +1,5 @@
 import base64
-from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from app.schemas import AnalysisResponse, AnalysisStatus, SavedAnalysisScores
@@ -17,18 +16,6 @@ class AnalysisNotFinished(Exception):
 
 class InvalidCursor(Exception):
     pass
-
-
-@dataclass(frozen=True)
-class SavedAnalysisRecord:
-    id: UUID
-    user_id: UUID
-    analysis_id: str
-    url: str
-    title: str | None
-    site: str | None
-    result: dict
-    saved_at: datetime
 
 
 def scores_from(result: AnalysisResponse) -> SavedAnalysisScores:
@@ -55,10 +42,13 @@ def decode_cursor(cursor: str) -> tuple[datetime, UUID]:
         padded = cursor + "=" * (-len(cursor) % 4)
         value = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
         saved_at_text, saved_id_text = value.rsplit("|", 1)
-        saved_at = datetime.fromisoformat(saved_at_text.replace("Z", "+00:00"))
-        saved_id = UUID(saved_id_text)
         if "|" in saved_at_text:
             raise ValueError
+        saved_at = datetime.fromisoformat(saved_at_text.replace("Z", "+00:00"))
+        if saved_at.tzinfo is None:
+            raise ValueError
+        saved_at = saved_at.astimezone(UTC)
+        saved_id = UUID(saved_id_text)
     except Exception as error:
         raise InvalidCursor from error
     return saved_at, saved_id

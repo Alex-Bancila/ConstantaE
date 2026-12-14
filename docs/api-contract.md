@@ -67,12 +67,12 @@ Returns `{ "status": "ok" }` when the server is up.
 Design and reasons: [`accounts.md`](accounts.md). Analysing a page does not need an
 account: `/analyze` and `/analyze/{analysisId}` never read the token.
 
-> **Status.** `/auth/*` and `GET /me` are built
-> ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78), David): models in
+> **Status.** `/auth/*`, `GET /me` ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78), David)
+> and `/me/analyses` ([#79](https://github.com/Alex-Bancila/ConstantaE/issues/79), David) are built: models in
 > `backend/app/schemas.py` and `extension/lib/types.ts`, examples in
-> `shared/example-auth-response.json` and `shared/example-user.json`. Still to come:
-> [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export` and `DELETE /me`, Marius),
-> [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (`/me/analyses`, David) and
+> `shared/example-auth-response.json`, `shared/example-user.json`,
+> `shared/example-saved-analysis-list.json` and `shared/example-saved-analysis.json`. Still to come:
+> [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export` and `DELETE /me`, Marius) and
 > [#87](https://github.com/Alex-Bancila/ConstantaE/issues/87) / [#88](https://github.com/Alex-Bancila/ConstantaE/issues/88) (extension, Filip).
 
 Errors keep FastAPI's shape: `{ "detail": ... }`. A `422` lists what is wrong without
@@ -190,7 +190,9 @@ return `422`. The response is:
 
 Detail responses are `{ "entry": SavedAnalysisSummary, "analysis": AnalysisResponse }`.
 Each summary includes `id`, `analysisId`, `url`, `title`, `site`, `savedAt`, and
-`scores.imageProbability`, `scores.sellerScore`, and `scores.legalSources`.
+`scores.imageProbability`, `scores.sellerScore`, and `scores.legalSources`. Full examples:
+[`shared/example-saved-analysis-list.json`](../shared/example-saved-analysis-list.json) and
+[`shared/example-saved-analysis.json`](../shared/example-saved-analysis.json).
 
 `GET /me/analyses/{id}` and `DELETE /me/analyses/{id}` return `404` for unknown ids,
 malformed UUIDs, or pages owned by another user.
