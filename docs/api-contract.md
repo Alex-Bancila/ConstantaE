@@ -16,7 +16,7 @@ Starts an analysis of one product page.
 | Field | Type | Meaning |
 |---|---|---|
 | `url` | string | Page address |
-| `site` | string \| null | `"olx"`, `"emag"` or the host name |
+| `site` | string \| null | `"olx"`, `"emag"`, `"vinted"`, `"okazii"`, `"publi24"`, `"lajumate"`, `"altex"`, `"flanco"` or the host name |
 | `sellerType` | `"shop"` \| `"business"` \| `"private"` \| null | Seller classification; null means unknown and preserves the existing checks |
 | `title` | string \| null | Product title |
 | `price` | number \| null | Price |
@@ -27,6 +27,7 @@ Starts an analysis of one product page.
 | `legalLinks.anpc` | boolean | Page links to anpc.ro |
 | `legalLinks.sol` | boolean | Page links to an out-of-court dispute resolution site: the ANPC SAL (`reclamatiisal.anpc.ro`) or EU online dispute resolution platform (`ec.europa.eu/consumers/odr`) |
 | `hasReturnPolicy` | boolean | Page shows or links to a return policy |
+| `policyText` | string \| null | Text of the shop's return policy and terms pages, read from same-origin links on the page. At most 20000 characters (longer is rejected with `422`). Optional; null when no page could be read |
 | `language` | `"ro"` \| `"en"` | Language for user-facing response text. Optional, defaults to `"ro"` |
 
 **Response: `AnalysisResponse`**
