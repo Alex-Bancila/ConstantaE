@@ -33,6 +33,19 @@ class Settings(BaseSettings):
     allow_private_image_urls: bool = Field(
         default=False, validation_alias="ALLOW_PRIVATE_IMAGE_URLS"
     )
+    # Rate limits (Redis-backed, with an in-memory fallback when Redis is down).
+    rate_limit_enabled: bool = Field(default=True, validation_alias="RATE_LIMIT_ENABLED")
+    analyze_rate_limit_anon: int = Field(default=20, validation_alias="ANALYZE_RATE_LIMIT_ANON")
+    analyze_rate_limit_auth: int = Field(default=100, validation_alias="ANALYZE_RATE_LIMIT_AUTH")
+    analyze_rate_limit_window_seconds: int = Field(
+        default=3600, validation_alias="ANALYZE_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    login_rate_limit_email: int = Field(default=5, validation_alias="LOGIN_RATE_LIMIT_EMAIL")
+    login_rate_limit_ip: int = Field(default=5, validation_alias="LOGIN_RATE_LIMIT_IP")
+    login_rate_limit_window_seconds: int = Field(
+        default=900, validation_alias="LOGIN_RATE_LIMIT_WINDOW_SECONDS"
+    )
+    trust_proxy_headers: bool = Field(default=False, validation_alias="TRUST_PROXY_HEADERS")
 
 
 @lru_cache

@@ -1,12 +1,16 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.schemas import AnalysisResponse, PageData
-from app.services import analysis
+from app.services import analysis, rate_limit
 
 router = APIRouter(tags=["analysis"])
 
 
-@router.post("/analyze", response_model=AnalysisResponse)
+@router.post(
+    "/analyze",
+    response_model=AnalysisResponse,
+    dependencies=[Depends(rate_limit.enforce_analyze_rate_limit)],
+)
 def analyze(page: PageData) -> AnalysisResponse:
     return analysis.start(page)
 
