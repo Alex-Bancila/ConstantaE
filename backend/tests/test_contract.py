@@ -3,7 +3,14 @@
 import json
 
 from app.config import MOCK_ANALYSIS_FILE, REPO_ROOT
-from app.schemas import AnalysisResponse, AuthResponse, PageData, User
+from app.schemas import (
+    AnalysisResponse,
+    AuthResponse,
+    PageData,
+    SavedAnalysis,
+    SavedAnalysisList,
+    User,
+)
 
 
 def test_mock_analysis_matches_schema():
@@ -24,3 +31,13 @@ def test_example_user_matches_schema():
     User.model_validate_json(
         (REPO_ROOT / "shared" / "example-user.json").read_text(encoding="utf-8")
     )
+
+
+def test_example_saved_analysis_list_matches_schema():
+    data = (REPO_ROOT / "shared" / "example-saved-analysis-list.json").read_text(encoding="utf-8")
+    SavedAnalysisList.model_validate_json(data)
+
+
+def test_example_saved_analysis_matches_schema():
+    data = (REPO_ROOT / "shared" / "example-saved-analysis.json").read_text(encoding="utf-8")
+    SavedAnalysis.model_validate_json(data)

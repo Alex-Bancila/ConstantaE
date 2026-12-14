@@ -67,12 +67,12 @@ Returns `{ "status": "ok" }` when the server is up.
 Design and reasons: [`accounts.md`](accounts.md). Analysing a page does not need an
 account: `/analyze` and `/analyze/{analysisId}` never read the token.
 
-> **Status.** `/auth/*` and `GET /me` are built
-> ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78), David): models in
+> **Status.** `/auth/*`, `GET /me` ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78), David)
+> and `/me/analyses` ([#79](https://github.com/Alex-Bancila/ConstantaE/issues/79), David) are built: models in
 > `backend/app/schemas.py` and `extension/lib/types.ts`, examples in
-> `shared/example-auth-response.json` and `shared/example-user.json`. Still to come:
-> [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export` and `DELETE /me`, Marius),
-> [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (`/me/analyses`, David) and
+> `shared/example-auth-response.json`, `shared/example-user.json`,
+> `shared/example-saved-analysis-list.json` and `shared/example-saved-analysis.json`. Still to come:
+> [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export` and `DELETE /me`, Marius) and
 > [#87](https://github.com/Alex-Bancila/ConstantaE/issues/87) / [#88](https://github.com/Alex-Bancila/ConstantaE/issues/88) (extension, Filip).
 
 Errors keep FastAPI's shape: `{ "detail": ... }`. A `422` lists what is wrong without
@@ -164,15 +164,35 @@ Errors: `401`.
 Backed by the `saved_analyses` table
 ([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)):
 
-- `POST /me/analyses` — saves an analysis by `analysisId`
-- `GET /me/analyses` — lists saved analyses newest first, with pagination
-- `GET /me/analyses/{id}` — returns one saved result without re-running the analysis
-- `DELETE /me/analyses/{id}` — removes it
+| Endpoint | Success | What it does |
+|---|---|---|
+| `POST /me/analyses` | `201` first save, `200` duplicate | Saves an analysis by `analysisId` |
+| `GET /me/analyses` | `200` | Lists saved pages newest first with cursor pagination |
+| `GET /me/analyses/{id}` | `200` | Returns the saved result without running it again |
+| `DELETE /me/analyses/{id}` | `204` | Removes the saved page |
 
-All of them need the token (`401` if missing or invalid), and another user's saved page
-returns `404`.
+All endpoints require `Authorization: Bearer <token>` (`401` otherwise) and return `503`
+when the account database is unavailable. Saving is idempotent; duplicate saves keep
+the original `id` and `savedAt`. The path `id` is the saved entry UUID, not the analysis ID.
 
-Exact field shapes are tracked in
-[#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) and will be agreed by
-Thursday: Filip builds the saved-pages list
-([#88](https://github.com/Alex-Bancila/ConstantaE/issues/88)) against them on Friday.
+`POST` accepts only `{ "analysisId": "..." }`. The result must exist in Redis and be
+finished; expired or unknown analyses return `404`, and pending or failed analyses return
+`409`. Page URL, title and site are captured server-side and saving is only available
+while the Redis result and page metadata still exist (24 hours by default).
+
+List queries accept `limit` (1 to 50, default 20) and an opaque `cursor`. The cursor
+is a base64url keyset cursor for `(savedAt, id)`. Invalid cursors and invalid limits
+return `422`. The response is:
+
+```json
+{ "items": [SavedAnalysisSummary], "nextCursor": "opaque" | null }
+```
+
+Detail responses are `{ "entry": SavedAnalysisSummary, "analysis": AnalysisResponse }`.
+Each summary includes `id`, `analysisId`, `url`, `title`, `site`, `savedAt`, and
+`scores.imageProbability`, `scores.sellerScore`, and `scores.legalSources`. Full examples:
+[`shared/example-saved-analysis-list.json`](../shared/example-saved-analysis-list.json) and
+[`shared/example-saved-analysis.json`](../shared/example-saved-analysis.json).
+
+`GET /me/analyses/{id}` and `DELETE /me/analyses/{id}` return `404` for unknown ids,
+malformed UUIDs, or pages owned by another user.
