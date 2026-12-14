@@ -67,14 +67,17 @@ Returns `{ "status": "ok" }` when the server is up.
 Design and reasons: [`accounts.md`](accounts.md). Analysing a page does not need an
 account: `/analyze` and `/analyze/{analysisId}` never read the token.
 
-> **Not in code yet.** These endpoints are agreed here first. The matching models in
-> `backend/app/schemas.py`, `extension/lib/types.ts` and `shared/` are added in
-> [#78](https://github.com/Alex-Bancila/ConstantaE/issues/78) (`/auth/*` and `GET /me`, David),
+> **Status.** `/auth/*` and `GET /me` are built
+> ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78), David): models in
+> `backend/app/schemas.py` and `extension/lib/types.ts`, examples in
+> `shared/example-auth-response.json` and `shared/example-user.json`. Still to come:
 > [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export` and `DELETE /me`, Marius),
 > [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (`/me/analyses`, David) and
 > [#87](https://github.com/Alex-Bancila/ConstantaE/issues/87) / [#88](https://github.com/Alex-Bancila/ConstantaE/issues/88) (extension, Filip).
 
-Errors keep FastAPI's shape: `{ "detail": ... }`.
+Errors keep FastAPI's shape: `{ "detail": ... }`. A `422` lists what is wrong without
+echoing the rejected value (`input` is left out), so a password is never sent back.
+The account endpoints return `503` when the server has no database configured.
 
 The endpoints below that need a signed-in user take the session token in a header:
 
