@@ -1,0 +1,50 @@
+{
+  "scenario": "lajumate",
+  "description": "Classifieds listing on Lajumate.ro by an anonymized private seller (no phone number or personal photo)",
+  "pageData": {
+    "title": "Consola PlayStation 5 Disc Edition 825GB",
+    "price": 1950.0,
+    "currency": "RON",
+    "images": ["photo1.png"],
+    "seller": {
+      "name": "Vanzator privat L.",
+      "cui": null
+    },
+    "legalLinks": {
+      "anpc": false,
+      "sol": false
+    },
+    "hasReturnPolicy": false
+  },
+  "expectedAnalysis": {
+    "status": "done",
+    "images": [
+      {
+        "url": "photo1.png",
+        "expectedRisk": "low",
+        "aiProbabilityRange": [0.0, 0.3],
+        "signals": []
+      }
+    ],
+    "trust": {
+      "expectedScore": 0,
+      "checks": {
+        "https": { "passed": false, "note": "Localhost / unencrypted HTTP" },
+        "cui_valid": { "passed": false, "note": "Private seller; no CUI" },
+        "anpc_link": { "passed": false, "note": "No ANPC link" },
+        "sol_link": { "passed": false, "note": "No SOL link" },
+        "return_policy": { "passed": false, "note": "No return policy" }
+      }
+    },
+    "legal": {
+      "summary": "Private individual C2C classifieds listing; consumer protection rules under OUG 34/2014 do not apply.",
+      "citations": [
+        {
+          "law": "OUG 34/2014",
+          "article": "Art. 2",
+          "subject": "Definitia profesionistului"
+        }
+      ]
+    }
+  }
+}

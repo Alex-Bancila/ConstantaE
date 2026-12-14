@@ -1,0 +1,50 @@
+{
+  "scenario": "altex",
+  "description": "Legitimate Romanian electronics retailer (Altex.ro) with valid CUI, ANPC/SOL links and 14-day return policy",
+  "pageData": {
+    "title": "Telefon Apple iPhone 15 128GB Black",
+    "price": 3499.9,
+    "currency": "RON",
+    "images": ["photo1.png"],
+    "seller": {
+      "name": "Altex Romania S.R.L.",
+      "cui": "RO2864518"
+    },
+    "legalLinks": {
+      "anpc": true,
+      "sol": true
+    },
+    "hasReturnPolicy": true
+  },
+  "expectedAnalysis": {
+    "status": "done",
+    "images": [
+      {
+        "url": "photo1.png",
+        "expectedRisk": "low",
+        "aiProbabilityRange": [0.0, 0.3],
+        "signals": []
+      }
+    ],
+    "trust": {
+      "expectedScoreLocalhostHttp": 80,
+      "checks": {
+        "https": { "passed": false, "note": "Localhost / unencrypted HTTP" },
+        "cui_valid": { "passed": true, "note": "RO2864518 present and valid" },
+        "anpc_link": { "passed": true, "note": "Link to anpc.ro present" },
+        "sol_link": { "passed": true, "note": "Link to ec.europa.eu/consumers/odr present" },
+        "return_policy": { "passed": true, "note": "14-day return policy present" }
+      }
+    },
+    "legal": {
+      "summary": "The trader is compliant with legal disclosure obligations (CUI, ANPC/SOL links, 14-day right of withdrawal under OUG 34/2014).",
+      "citations": [
+        {
+          "law": "OUG 34/2014",
+          "article": "Art. 9",
+          "subject": "Dreptul de retragere in 14 zile"
+        }
+      ]
+    }
+  }
+}
