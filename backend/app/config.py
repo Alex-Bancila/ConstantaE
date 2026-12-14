@@ -46,6 +46,12 @@ class Settings(BaseSettings):
         default=900, validation_alias="LOGIN_RATE_LIMIT_WINDOW_SECONDS"
     )
     trust_proxy_headers: bool = Field(default=False, validation_alias="TRUST_PROXY_HEADERS")
+    # Sign-in sessions (docs/accounts.md): a token lives this long and is renewed when used,
+    # but at most once per SESSION_RENEW_AFTER_SECONDS to avoid a write on every request.
+    session_ttl_days: int = Field(default=30, validation_alias="SESSION_TTL_DAYS")
+    session_renew_after_seconds: int = Field(
+        default=86400, validation_alias="SESSION_RENEW_AFTER_SECONDS"
+    )
 
 
 @lru_cache
