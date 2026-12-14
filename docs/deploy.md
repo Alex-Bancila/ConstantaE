@@ -134,6 +134,9 @@ curl -k https://localhost:8443/health
 docker compose -f deploy/compose.yml down        # add -v to also delete the data volumes
 ```
 
-## Before going public
+## Accounts
 
-- When accounts land ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78)), their token secret goes in `deploy/.env` too.
+Sign-in tokens are random values stored only as hashes ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78)),
+so there is no token secret to set. Log-in is limited per email and per IP
+([#135](https://github.com/Alex-Bancila/ConstantaE/pull/135)). If many people share one network,
+for example at a demo on the university Wi-Fi, raise `LOGIN_RATE_LIMIT_IP` in `deploy/.env`.
