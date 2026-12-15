@@ -16,6 +16,8 @@ const require = createRequire(import.meta.url);
 const json = (file: string) => JSON.parse(readFileSync(path.resolve(root, file), 'utf8'));
 const analysis = () => json('../shared/mock-analysis.json');
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+// Compare page elements with assert.ok(a === b), never assert.equal(element, ...): when that
+// fails, Node prints the element with React's whole component tree, which can use many GB.
 
 // Explicit UI fixtures, NOT backend response examples or real legal advice.
 const citation = (): Citation => ({ law: 'OUG 34/2014', article: 'Art. 9',
@@ -181,7 +183,7 @@ test('only warnings attached to actual failed checks can be shown', async () => 
     const h = harness({ view: view(), trust });
     const ui = await mount(h);
     try {
-      assert.equal(ui.doc.querySelector('.legal-warnings .legal-claim'), null);
+      assert.ok(ui.doc.querySelector('.legal-warnings .legal-claim') === null, '.legal-warnings .legal-claim should not be shown');
       assert.ok(ui.doc.querySelector('.legal-warnings')!.textContent!.includes(h.text('legalNoCitedWarnings')));
     } finally { await ui.close(); }
   }
@@ -216,7 +218,7 @@ for (const bad of [
     const h = harness({ view: data });
     const ui = await mount(h);
     try {
-      assert.equal(ui.doc.querySelector('.legal-flag'), null);
+      assert.ok(ui.doc.querySelector('.legal-flag') === null, '.legal-flag should not be shown');
       assert.equal(ui.doc.body.textContent!.includes('UNSUPPORTED QUOTATION'), false);
       assert.equal(ui.doc.body.textContent!.includes(h.text('legalNoFlaggedClauses')), false);
       assert.ok(ui.doc.body.textContent!.includes(h.text('legalTermsIncomplete')));
@@ -233,7 +235,7 @@ for (const [status, message] of [
     const ui = await mount(h);
     try {
       assert.ok(ui.doc.querySelector('.legal-terms [role="status"]')!.textContent!.includes(h.text(message)));
-      assert.equal(ui.doc.querySelector('.legal-flag'), null);
+      assert.ok(ui.doc.querySelector('.legal-flag') === null, '.legal-flag should not be shown');
       assert.equal(ui.doc.body.textContent!.includes(h.text('legalNoFlaggedClauses')), false);
     } finally { await ui.close(); }
   });
@@ -244,7 +246,7 @@ test('a confirmed completed check with an explicit empty array has the no-flags 
   const ui = await mount(h);
   try {
     assert.equal(ui.doc.querySelector('.legal-terms [role="status"]')!.textContent, h.text('legalNoFlaggedClauses'));
-    assert.equal(ui.doc.querySelector('.legal-flag'), null);
+    assert.ok(ui.doc.querySelector('.legal-flag') === null, '.legal-flag should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -290,8 +292,8 @@ test('private-seller assessments are explicit; trader-specific rights, warnings 
     assert.ok(ui.doc.body.textContent!.includes(h.text('legalPrivateSeller')));
     assert.ok(ui.doc.body.textContent!.includes('[TEST] Cited assessment for a private purchase.'));
     assert.equal(ui.doc.body.textContent!.includes('[TEST] Backend guarantee assessment.'), false);
-    assert.equal(ui.doc.querySelector('.legal-warnings .legal-claim'), null);
-    assert.equal(ui.doc.querySelector('.legal-flag'), null);
+    assert.ok(ui.doc.querySelector('.legal-warnings .legal-claim') === null, '.legal-warnings .legal-claim should not be shown');
+    assert.ok(ui.doc.querySelector('.legal-flag') === null, '.legal-flag should not be shown');
     assert.equal(ui.doc.body.textContent!.includes(h.text('legalNoFlaggedClauses')), false);
     assert.ok(ui.doc.body.textContent!.includes(h.text('legalTermsIncomplete')));
   } finally { await ui.close(); }
@@ -323,7 +325,7 @@ test('incomplete optional sections remain unavailable rather than generating cla
   const h = harness({ view: { sellerKind: 'trader', rights: { withdrawal: null, guarantee: 42 }, warnings: 'invalid' } });
   const ui = await mount(h);
   try {
-    assert.equal(ui.doc.querySelector('.legal-claim'), null);
+    assert.ok(ui.doc.querySelector('.legal-claim') === null, '.legal-claim should not be shown');
     assert.ok(ui.doc.body.textContent!.includes(h.text('legalIncomplete')));
     assert.ok(ui.doc.body.textContent!.includes(h.text('legalTermsUnknown')));
     assert.equal(ui.doc.body.textContent!.includes(h.text('legalNoFlaggedClauses')), false);
@@ -342,7 +344,7 @@ test('all supplied text is rendered literally, including quotations, explanation
     assert.equal(ui.doc.querySelector('blockquote')!.textContent, data.terms.clauses[0].quote);
     assert.equal(ui.doc.querySelector('.legal-explanation')!.textContent, unsafe);
     assert.equal(ui.doc.querySelector('.legal-flag .citation-text')!.textContent, unsafe);
-    assert.equal(ui.doc.querySelector('.legal-details img, .legal-details script, .legal-details b, .legal-details i'), null);
+    assert.ok(ui.doc.querySelector('.legal-details img, .legal-details script, .legal-details b, .legal-details i') === null, '.legal-details img, .legal-details script, .legal-details b, .legal-details i should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -385,19 +387,41 @@ for (const language of ['ro-RO', 'en-GB']) {
   });
 }
 
-test('the real unset adapter shows only the legacy summary/citations, with no placeholder notes', async () => {
+test('a report from before #99/#100 shows only the legacy summary/citations, with no placeholder notes', async () => {
   const h = harness(); const ui = await mount(h);
   try {
     const text = ui.doc.body.textContent!;
     assert.ok(text.includes(analysis().legal.summary));
     assert.equal(ui.doc.querySelectorAll('.citation').length, analysis().legal.citations.length);
     assert.equal(ui.doc.querySelectorAll('a[target="_blank"][rel="noopener noreferrer"]').length, 2);
-    assert.equal(ui.doc.querySelector('.legal-rights'), null);
-    assert.equal(ui.doc.querySelector('.legal-terms'), null);
-    assert.equal(ui.doc.querySelector('.legal-note'), null);
+    assert.ok(ui.doc.querySelector('.legal-rights') === null, '.legal-rights should not be shown');
+    assert.ok(ui.doc.querySelector('.legal-terms') === null, '.legal-terms should not be shown');
+    assert.ok(ui.doc.querySelector('.legal-note') === null, '.legal-note should not be shown');
     for (const key of ['legalSellerUnknown', 'legalTermsUnknown', 'legalNoFlaggedClauses', 'legalIncomplete']) {
       assert.equal(text.includes(h.text(key)), false, key);
     }
+  } finally { await ui.close(); }
+});
+
+test('the real adapter shows a structured report sent in the backend format', async () => {
+  const data = view();
+  const h = harness({ legal: { ...analysis().legal, ...data } }); const ui = await mount(h);
+  try {
+    assert.ok(ui.doc.querySelector('.legal-rights') !== null, '.legal-rights should be shown');
+    for (const claims of Object.values(data.rights) as CitedClaim[][]) assert.ok(ui.doc.body.textContent!.includes(claims[0]!.text));
+    // anpc_link fails in the shared mock's trust report, so its warning is shown.
+    assert.ok(ui.doc.querySelector('.legal-warnings')!.textContent!.includes(data.warnings[0].text));
+    assert.ok(ui.doc.body.textContent!.includes(h.text('legalNoFlaggedClauses')));
+    assert.equal(ui.doc.body.textContent!.includes(h.text('legalIncomplete')), false);
+  } finally { await ui.close(); }
+});
+
+test('a structured report that fails validation shows the summary with the incomplete note', async () => {
+  const h = harness({ legal: { ...analysis().legal, sellerKind: 'someone' } as any }); const ui = await mount(h);
+  try {
+    assert.ok(ui.doc.body.textContent!.includes(analysis().legal.summary));
+    assert.ok(ui.doc.body.textContent!.includes(h.text('legalIncomplete')));
+    assert.ok(ui.doc.querySelector('.legal-rights') === null, '.legal-rights should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -410,13 +434,13 @@ test('legacy unsafe/nonofficial links retain citation text without clickable anc
   const ui = await mount(harness({ legal }));
   try {
     assert.ok(ui.doc.body.textContent!.includes(legal.summary));
-    assert.equal(ui.doc.querySelector('b'), null);
+    assert.ok(ui.doc.querySelector('b') === null, 'b should not be shown');
     assert.equal(ui.doc.querySelectorAll('.citation').length, 4);
-    assert.equal(ui.doc.querySelector('a'), null);
+    assert.ok(ui.doc.querySelector('a') === null, 'a should not be shown');
   } finally { await ui.close(); }
 });
 
-for (const settings of [{ view: null }, { view: {} }, { view: undefined }, { adapterThrows: true }]) {
+for (const settings of [{ view: {} }, { view: undefined }, { adapterThrows: true }]) {
   test(`invalid optional detail falls back to the legacy report: ${JSON.stringify(settings)}`, async () => {
     const h = harness(settings); const ui = await mount(h);
     try {
@@ -431,8 +455,8 @@ test('a completely missing legal report has its own unavailable state', async ()
   const h = harness({ legal: null }); const ui = await mount(h);
   try {
     assert.ok(ui.doc.body.textContent!.includes(h.text('noLegalReport')));
-    assert.equal(ui.doc.querySelector('.legal-rights'), null);
-    assert.equal(ui.doc.querySelector('.legal-terms'), null);
+    assert.ok(ui.doc.querySelector('.legal-rights') === null, '.legal-rights should not be shown');
+    assert.ok(ui.doc.querySelector('.legal-terms') === null, '.legal-terms should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -441,7 +465,7 @@ test('an empty legacy citation list remains empty without claiming that terms we
   try {
     assert.ok(ui.doc.body.textContent!.includes('Original backend text.'));
     assert.ok(ui.doc.body.textContent!.includes(h.text('noCitations')));
-    assert.equal(ui.doc.querySelector('.legal-terms'), null);
+    assert.ok(ui.doc.querySelector('.legal-terms') === null, '.legal-terms should not be shown');
     assert.equal(ui.doc.body.textContent!.includes(h.text('legalNoFlaggedClauses')), false);
   } finally { await ui.close(); }
 });
@@ -469,7 +493,7 @@ test('the complete popup keeps anonymous analysis, badges, all tabs and keyboard
     assert.equal(ui.doc.getElementById('result-panel-images')!.hidden, false);
     await act(async () => { tabs[0]!.dispatchEvent(new ui.doc.defaultView!.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); });
     assert.equal(tabs[2]!.getAttribute('aria-selected'), 'true');
-    assert.equal(ui.doc.activeElement, tabs[2]);
+    assert.ok(ui.doc.activeElement === tabs[2], 'the third tab should have focus');
     assert.equal(ui.doc.getElementById('result-panel-legal')!.hidden, false);
     assert.ok(ui.doc.querySelector('.legal-rights'));
     await act(async () => { tabs[2]!.dispatchEvent(new ui.doc.defaultView!.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); });

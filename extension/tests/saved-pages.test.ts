@@ -305,6 +305,29 @@ test('saved private-seller results keep a null score and notices; results saved 
   assert.equal((await h.send(actions[2])).code, 'savedInvalidResponse');
 });
 
+test('a saved structured legal report is kept in its validated form, without extra fields', async () => {
+  const analysis = json('../shared/mock-analysis.json');
+  const cite = { law: 'OUG 34/2014', article: 'Art. 9', text: '[TEST] Article text.',
+    link: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/269119' };
+  const claim = { text: '[TEST] 14 days to withdraw.', appliesTo: 'trader', citations: [cite] };
+  const structured = { sellerKind: 'trader', rights: { withdrawal: [claim], guarantee: [], complaints: [] },
+    warnings: [], terms: { status: 'unreadable', clauses: [], incomplete: false }, incomplete: false };
+  const saved = (legal: unknown) => ({ entry: entry('newest', 10), analysis: { ...analysis, legal } });
+  const h = harness({ signedIn: true, detailPayload: saved({ ...analysis.legal, ...structured, secret: token,
+    rights: { ...structured.rights, withdrawal: [{ ...claim, secret: token }] } }) });
+  let reply = await h.send(actions[2]);
+  assert.equal(reply.ok, true);
+  assert.deepEqual(reply.data.analysis.legal, { ...analysis.legal, ...structured });
+  assert.equal(JSON.stringify(reply).includes(token), false);
+  // Invalid structured data keeps only the incomplete flag; a report from before #99/#100 is unchanged.
+  h.settings.detailPayload = saved({ ...analysis.legal, sellerKind: 'someone' });
+  reply = await h.send(actions[2]);
+  assert.deepEqual(reply.data.analysis.legal, { ...analysis.legal, incomplete: true });
+  h.settings.detailPayload = saved(analysis.legal);
+  reply = await h.send(actions[2]);
+  assert.deepEqual(reply.data.analysis.legal, analysis.legal);
+});
+
 test('the popup saves once, shows loading/success and preserves anonymous analysis and badges', async () => {
   let finish!: (value: Response) => void;
   const pending = new Promise<Response>((resolve) => { finish = resolve; });
