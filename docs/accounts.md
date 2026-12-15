@@ -93,7 +93,7 @@ It will not change `/analyze`.
 | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `users`                                                                        | `id` (UUID), `email` (unique, lowercase), `password_hash`, `created_at`                                    | Until the user deletes the account               |
 | `sessions`                                                                     | `id`, `user_id` (deleted with the user), `token_hash` (unique), `created_at`, `expires_at`, `last_used_at` | Until it expires or the user logs out            |
-| `saved_analyses` ([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)) | `user_id` (deleted with the user), `analysis_id`, `created_at`; unique on `(user_id, analysis_id)`         | Until the user removes it or deletes the account |
+| `saved_analyses` ([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)) | `id`, `user_id` (deleted with the user), `analysis_id`, `url`, `title`, `site`, `result`, `saved_at`; unique on `(user_id, analysis_id)` | Until the user removes it or deletes the account |
 
 We do **not** store IP addresses, device names or raw tokens. We log no passwords and
 no tokens. Analyses made while signed out are not linked to anyone.
@@ -125,9 +125,3 @@ Left out on purpose. If one of these becomes a need, it gets its own issue.
 - **Log out everywhere**, and ending other sessions when the password changes. Easy to
   add later, because sessions are rows.
 - **Roles, social log-in, two-factor.**
-- **Saved-analyses field shapes.** The table is in
-  [#83](https://github.com/Alex-Bancila/ConstantaE/issues/83) and the `/me/analyses`
-  endpoints are in [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (listed in
-  [`api-contract.md`](api-contract.md)). Exact field shapes will be agreed by Thursday:
-  Filip builds the saved-pages list
-  ([#88](https://github.com/Alex-Bancila/ConstantaE/issues/88)) against them on Friday.

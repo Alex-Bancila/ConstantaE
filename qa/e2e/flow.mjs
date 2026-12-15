@@ -31,6 +31,12 @@ const DEMO_PAGES = [
   'suspicious-seller',
   'marketplace-individual',
   'sample',
+  'vinted',
+  'okazii',
+  'publi24',
+  'lajumate',
+  'altex',
+  'flanco',
 ];
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : DEMO_PAGES;
 
@@ -55,10 +61,38 @@ async function analyze(id) {
   return { page, result, seconds: (Date.now() - started) / 1000 };
 }
 
+function compareExtracted(page, want) {
+  const actualImages = page.images.map((u) => path.basename(new URL(u).pathname));
+  const checks = [
+    ['title', page.title, want.title],
+    ['price', page.price, want.price],
+    ['currency', page.currency, want.currency],
+    ['images', JSON.stringify(actualImages), JSON.stringify(want.images)],
+    ['seller.name', page.seller?.name ?? null, want.seller?.name ?? null],
+    ['seller.cui', page.seller?.cui ?? null, want.seller?.cui ?? null],
+    ['legalLinks.anpc', page.legalLinks?.anpc, want.legalLinks?.anpc],
+    ['legalLinks.sol', page.legalLinks?.sol, want.legalLinks?.sol],
+    ['hasReturnPolicy', page.hasReturnPolicy, want.hasReturnPolicy],
+  ];
+  const diffs = [];
+  for (const [field, actual, expected] of checks) {
+    if (actual !== expected) {
+      diffs.push(`${field} is ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+    }
+  }
+  return { matched: checks.length - diffs.length, total: checks.length, diffs };
+}
+
 function compare(id, page, result) {
   const file = path.join(pagesDir, id, 'expected.json');
   if (!existsSync(file)) return null;
-  const expected = JSON.parse(readFileSync(file, 'utf-8')).expectedAnalysis;
+  const expectedJson = JSON.parse(readFileSync(file, 'utf-8'));
+  if (expectedJson.pageData) {
+    const { matched, total, diffs } = compareExtracted(page, expectedJson.pageData);
+    console.log(`  extracted: ${matched}/${total} fields match`);
+    for (const diff of diffs) console.log(`  note: extracted ${diff}`);
+  }
+  const expected = expectedJson.expectedAnalysis;
   const problems = [];
 
   if (result.status !== expected.status) {

@@ -26,6 +26,8 @@ export interface PageData {
   seller: Seller;
   legalLinks: LegalLinks;
   hasReturnPolicy: boolean;
+  /** Text of the shop's return policy and terms pages (up to 20000 characters); null or absent if not readable. */
+  policyText?: string | null;
   /** Defaults to 'ro' if the content script omits it. */
   language?: Language;
 }
@@ -77,7 +79,7 @@ export interface AnalysisResponse {
   photoSummary: string | null;
 }
 
-// Provisional account contract from PR #112; analysis contracts above are unchanged.
+// Account contract (docs/api-contract.md, backend issue #78).
 export interface AuthCredentials {
   email: string;
   password: string;
@@ -86,7 +88,47 @@ export interface AuthCredentials {
 export interface AccountUser {
   id: string;
   email: string;
+  /** ISO 8601, UTC. Returned by GET /me, not by sign-up or log-in. */
   createdAt?: string;
+}
+
+/** Response of POST /auth/signup (201) and POST /auth/login (200). */
+export interface AuthResponse {
+  /** The session token. Shown only this once; send it as `Authorization: Bearer`. */
+  token: string;
+  /** When the token stops working (ISO 8601, UTC). */
+  expiresAt: string;
+  user: AccountUser;
+}
+
+export interface SaveAnalysisRequest {
+  analysisId: string;
+}
+
+export interface SavedAnalysisScores {
+  imageProbability: number | null;
+  sellerScore: number | null;
+  legalSources: number | null;
+}
+
+export interface SavedAnalysisSummary {
+  id: string;
+  analysisId: string;
+  url: string;
+  title: string | null;
+  site: string | null;
+  savedAt: string;
+  scores: SavedAnalysisScores;
+}
+
+export interface SavedAnalysisList {
+  items: SavedAnalysisSummary[];
+  nextCursor: string | null;
+}
+
+export interface SavedAnalysis {
+  entry: SavedAnalysisSummary;
+  analysis: AnalysisResponse;
 }
 
 export type AuthErrorCode =

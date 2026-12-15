@@ -16,7 +16,7 @@ Starts an analysis of one product page.
 | Field | Type | Meaning |
 |---|---|---|
 | `url` | string | Page address |
-| `site` | string \| null | `"olx"`, `"emag"` or the host name |
+| `site` | string \| null | `"olx"`, `"emag"`, `"vinted"`, `"okazii"`, `"publi24"`, `"lajumate"`, `"altex"`, `"flanco"` or the host name |
 | `sellerType` | `"shop"` \| `"business"` \| `"private"` \| null | Seller classification; null means unknown and preserves the existing checks |
 | `title` | string \| null | Product title |
 | `price` | number \| null | Price |
@@ -27,6 +27,7 @@ Starts an analysis of one product page.
 | `legalLinks.anpc` | boolean | Page links to anpc.ro |
 | `legalLinks.sol` | boolean | Page links to an out-of-court dispute resolution site: the ANPC SAL (`reclamatiisal.anpc.ro`) or EU online dispute resolution platform (`ec.europa.eu/consumers/odr`) |
 | `hasReturnPolicy` | boolean | Page shows or links to a return policy |
+| `policyText` | string \| null | Text of the shop's return policy and terms pages, read from same-origin links on the page. At most 20000 characters (longer is rejected with `422`). Optional; null when no page could be read |
 | `language` | `"ro"` \| `"en"` | Language for user-facing response text. Optional, defaults to `"ro"` |
 
 **Response: `AnalysisResponse`**
@@ -66,14 +67,17 @@ Returns `{ "status": "ok" }` when the server is up.
 Design and reasons: [`accounts.md`](accounts.md). Analysing a page does not need an
 account: `/analyze` and `/analyze/{analysisId}` never read the token.
 
-> **Not in code yet.** These endpoints are agreed here first. The matching models in
-> `backend/app/schemas.py`, `extension/lib/types.ts` and `shared/` are added in
-> [#78](https://github.com/Alex-Bancila/ConstantaE/issues/78) (`/auth/*` and `GET /me`, David),
-> [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export` and `DELETE /me`, Marius),
-> [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (`/me/analyses`, David) and
+> **Status.** `/auth/*`, `GET /me` ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78), David)
+> and `/me/analyses` ([#79](https://github.com/Alex-Bancila/ConstantaE/issues/79), David) are built: models in
+> `backend/app/schemas.py` and `extension/lib/types.ts`, examples in
+> `shared/example-auth-response.json`, `shared/example-user.json`,
+> `shared/example-saved-analysis-list.json` and `shared/example-saved-analysis.json`. Still to come:
+> [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84) (`GET /me/export` and `DELETE /me`, Marius) and
 > [#87](https://github.com/Alex-Bancila/ConstantaE/issues/87) / [#88](https://github.com/Alex-Bancila/ConstantaE/issues/88) (extension, Filip).
 
-Errors keep FastAPI's shape: `{ "detail": ... }`.
+Errors keep FastAPI's shape: `{ "detail": ... }`. A `422` lists what is wrong without
+echoing the rejected value (`input` is left out), so a password is never sent back.
+The account endpoints return `503` when the server has no database configured.
 
 The endpoints below that need a signed-in user take the session token in a header:
 
@@ -160,15 +164,35 @@ Errors: `401`.
 Backed by the `saved_analyses` table
 ([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)):
 
-- `POST /me/analyses` — saves an analysis by `analysisId`
-- `GET /me/analyses` — lists saved analyses newest first, with pagination
-- `GET /me/analyses/{id}` — returns one saved result without re-running the analysis
-- `DELETE /me/analyses/{id}` — removes it
+| Endpoint | Success | What it does |
+|---|---|---|
+| `POST /me/analyses` | `201` first save, `200` duplicate | Saves an analysis by `analysisId` |
+| `GET /me/analyses` | `200` | Lists saved pages newest first with cursor pagination |
+| `GET /me/analyses/{id}` | `200` | Returns the saved result without running it again |
+| `DELETE /me/analyses/{id}` | `204` | Removes the saved page |
 
-All of them need the token (`401` if missing or invalid), and another user's saved page
-returns `404`.
+All endpoints require `Authorization: Bearer <token>` (`401` otherwise) and return `503`
+when the account database is unavailable. Saving is idempotent; duplicate saves keep
+the original `id` and `savedAt`. The path `id` is the saved entry UUID, not the analysis ID.
 
-Exact field shapes are tracked in
-[#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) and will be agreed by
-Thursday: Filip builds the saved-pages list
-([#88](https://github.com/Alex-Bancila/ConstantaE/issues/88)) against them on Friday.
+`POST` accepts only `{ "analysisId": "..." }`. The result must exist in Redis and be
+finished; expired or unknown analyses return `404`, and pending or failed analyses return
+`409`. Page URL, title and site are captured server-side and saving is only available
+while the Redis result and page metadata still exist (24 hours by default).
+
+List queries accept `limit` (1 to 50, default 20) and an opaque `cursor`. The cursor
+is a base64url keyset cursor for `(savedAt, id)`. Invalid cursors and invalid limits
+return `422`. The response is:
+
+```json
+{ "items": [SavedAnalysisSummary], "nextCursor": "opaque" | null }
+```
+
+Detail responses are `{ "entry": SavedAnalysisSummary, "analysis": AnalysisResponse }`.
+Each summary includes `id`, `analysisId`, `url`, `title`, `site`, `savedAt`, and
+`scores.imageProbability`, `scores.sellerScore`, and `scores.legalSources`. Full examples:
+[`shared/example-saved-analysis-list.json`](../shared/example-saved-analysis-list.json) and
+[`shared/example-saved-analysis.json`](../shared/example-saved-analysis.json).
+
+`GET /me/analyses/{id}` and `DELETE /me/analyses/{id}` return `404` for unknown ids,
+malformed UUIDs, or pages owned by another user.

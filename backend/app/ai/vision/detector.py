@@ -8,15 +8,20 @@ findings into `signals` and `ai_probability`.
 
 from __future__ import annotations
 
+import functools
 import hashlib
+import http.client
 import io
+import ipaddress
+import logging
 import re
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from app.config import get_settings
 from app.schemas import ImageResult
@@ -31,6 +36,8 @@ DOWNLOAD_TIMEOUT_SECONDS = 10.0
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 CHUNK_SIZE = 64 * 1024
 USER_AGENT = "OrderGuard/1.0"
+# Shops serve images on the standard ports; anything else is refused (see _check_url).
+ALLOWED_PORTS = frozenset({80, 443})
 AI_LABELS = {"ai", "artificial", "fake", "generated", "ai-generated", "ai_generated", "sd"}
 
 # First signal of a result that could not be scored. Callers use these to tell a
@@ -101,8 +108,120 @@ AI_SOFTWARE_KEYWORDS: tuple[str, ...] = (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 class DownloadError(Exception):
     """Raised when an image cannot be downloaded within the timeout or size limit."""
+
+
+# The image URLs come from the page being analysed, so anyone can make the server fetch
+# any address. Every request, including each redirect, is checked first: the host must
+# resolve only to public addresses, on port 80 or 443. The connection then goes to the
+# address that was checked, so a second DNS answer cannot swap in an internal one.
+# ALLOW_PRIVATE_IMAGE_URLS turns the check off for local testing (qa/pages on localhost).
+
+
+def _is_public_address(address: str) -> bool:
+    ip = ipaddress.ip_address(address.split("%", 1)[0])  # drop an IPv6 zone such as %eth0
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    if not ip.is_global or ip.is_multicast:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.sixtofour is not None:
+        return _is_public_address(str(ip.sixtofour))
+    return True
+
+
+def _check_url(url: str) -> str:
+    """Returns the address to connect to for `url`, or raises DownloadError."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in {"http", "https"}:
+        raise DownloadError(f"Unsupported URL scheme: {parts.scheme or 'none'}")
+    host = parts.hostname
+    if not host:
+        raise DownloadError("URL has no host")
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError as exc:
+        raise DownloadError("Invalid port") from exc
+    allow_private = get_settings().allow_private_image_urls
+    if not allow_private and port not in ALLOWED_PORTS:
+        raise DownloadError(f"Port {port} is not allowed")
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except (OSError, UnicodeError) as exc:
+        raise DownloadError(f"Cannot resolve {host}: {exc}") from exc
+    addresses = [str(info[4][0]) for info in infos]
+    if not addresses:
+        raise DownloadError(f"Cannot resolve {host}")
+    if not allow_private:
+        internal = [address for address in addresses if not _is_public_address(address)]
+        if internal:
+            raise DownloadError(f"{host} resolves to a non-public address ({internal[0]})")
+    return addresses[0]
+
+
+# Opens the socket; tests replace it to reach a local server.
+_open_socket = socket.create_connection
+
+
+def _connect_to(address: str, target: tuple[str, int], *args: Any) -> socket.socket:
+    return _open_socket((address, target[1]), *args)
+
+
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    """Connects to the checked address; the Host header keeps the host name."""
+
+    def __init__(self, address: str, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._create_connection = functools.partial(_connect_to, address)
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """Connects to the checked address; TLS still verifies the host name's certificate."""
+
+    def __init__(self, address: str, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._create_connection = functools.partial(_connect_to, address)
+
+
+class _CheckedHTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
+        address = _check_url(req.full_url)
+        return self.do_open(functools.partial(_PinnedHTTPConnection, address), req)
+
+
+class _CheckedHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
+        address = _check_url(req.full_url)
+        return self.do_open(
+            functools.partial(_PinnedHTTPSConnection, address), req, context=self._context
+        )
+
+
+def _build_opener() -> urllib.request.OpenerDirector:
+    # Only what an image download needs. No proxy, which would look the host up itself,
+    # and no ftp:, file: or data: handlers, so a redirect cannot lead to those either.
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.UnknownHandler(),
+        _CheckedHTTPHandler(),
+        _CheckedHTTPSHandler(),
+        urllib.request.HTTPDefaultErrorHandler(),
+        urllib.request.HTTPRedirectHandler(),
+        urllib.request.HTTPErrorProcessor(),
+    ):
+        opener.add_handler(handler)
+    return opener
+
+
+_OPENER = _build_opener()
+
+
+def _open_url(request: urllib.request.Request, timeout: float) -> Any:
+    """Opens an image URL through the checked opener. Tests replace this."""
+    return _OPENER.open(request, timeout=timeout)
 
 
 @dataclass
@@ -138,7 +257,7 @@ def _download_image(
 
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _open_url(request, timeout) as response:
             content_length = response.headers.get("Content-Length")
             if content_length and content_length.isdigit() and int(content_length) > max_bytes:
                 raise DownloadError(
@@ -284,10 +403,13 @@ def _real_detect(image_url: str) -> ImageResult:
     try:
         raw_bytes = _download_image(image_url)
     except DownloadError as exc:
+        # The reason stays in the server log. Sent back, it would tell the caller what the
+        # server can reach ("connection refused" against "not allowed" against a timeout).
+        logger.warning("Image download failed for %r: %s", image_url, exc)
         return ImageResult(
             url=image_url,
             ai_probability=0.0,
-            signals=[f"{DOWNLOAD_FAILED_SIGNAL}: {exc}"],
+            signals=[DOWNLOAD_FAILED_SIGNAL],
         )
 
     try:

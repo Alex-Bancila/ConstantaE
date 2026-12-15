@@ -9,5 +9,6 @@
   "seller": { "name": "SC Exemplu SRL", "cui": "RO12345678" },
   "legalLinks": { "anpc": false, "sol": true },
   "hasReturnPolicy": false,
+  "policyText": null,
   "language": "ro"
 }

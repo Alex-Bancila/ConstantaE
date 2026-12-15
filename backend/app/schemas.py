@@ -4,10 +4,12 @@ Keep in sync with docs/api-contract.md, extension/lib/types.ts and shared/*.json
 JSON uses camelCase (aiProbability); Python uses snake_case (ai_probability).
 """
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
 from pydantic.alias_generators import to_camel
 
 # Languages the backend writes user-facing text in (e.g. the photo summary and, later,
@@ -42,6 +44,9 @@ class PageData(ApiModel):
     seller: Seller = Field(default_factory=Seller)
     legal_links: LegalLinks = Field(default_factory=LegalLinks)
     has_return_policy: bool = False
+    # Text of the shop's return policy and terms pages, read by the extension. Keep the limit
+    # in sync with MAX_POLICY_TEXT in extension/lib/extract.ts.
+    policy_text: str | None = Field(default=None, max_length=20000)
     # Language for user-facing text the backend writes back (e.g. photoSummary).
     language: Language = "ro"
 
@@ -91,3 +96,73 @@ class AnalysisResponse(ApiModel):
     # One to three sentences explaining the photo verdict for the whole listing,
     # built only from the image signals. None when there are no images to summarise.
     photo_summary: str | None = None
+
+
+SAVED_PAGE_DEFAULT = 20
+SAVED_PAGE_MAX = 50
+
+
+class SaveAnalysisRequest(ApiModel):
+    analysis_id: str = Field(min_length=1, max_length=128)
+
+
+class SavedAnalysisScores(ApiModel):
+    image_probability: float | None = Field(default=None, ge=0, le=1)
+    seller_score: int | None = Field(default=None, ge=0, le=100)
+    legal_sources: int | None = Field(default=None, ge=0)
+
+
+class SavedAnalysisSummary(ApiModel):
+    id: UUID
+    analysis_id: str
+    url: str
+    title: str | None = None
+    site: str | None = None
+    saved_at: datetime
+    scores: SavedAnalysisScores
+
+
+class SavedAnalysisList(ApiModel):
+    items: list[SavedAnalysisSummary]
+    next_cursor: str | None = None
+
+
+class SavedAnalysis(ApiModel):
+    entry: SavedAnalysisSummary
+    analysis: AnalysisResponse
+
+
+# --- Accounts (docs/accounts.md) ---
+
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MAX_LENGTH = 128
+
+
+class Credentials(ApiModel):
+    """Body of POST /auth/signup and POST /auth/login.
+
+    The password is a SecretStr so it never shows up in a repr, a log line or an error.
+    """
+
+    email: EmailStr
+    password: SecretStr = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _normalize_email(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class AuthUser(ApiModel):
+    id: UUID
+    email: str
+
+
+class User(AuthUser):
+    created_at: datetime
+
+
+class AuthResponse(ApiModel):
+    token: str
+    expires_at: datetime
+    user: AuthUser
