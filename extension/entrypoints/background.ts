@@ -1,5 +1,7 @@
-import { analyzePage, getAnalysis, getMe, initializeAuthStorage, logIn, logOut, signUp } from '@/lib/api';
+import { analyzePage, deleteSavedAnalysis, getAnalysis, getMe, getSavedAnalysis, initializeAuthStorage,
+  listSavedAnalyses, logIn, logOut, saveAnalysis, signUp } from '@/lib/api';
 import { AuthError, type Message, reply } from '@/lib/messages';
+import type { AccountUser } from '@/lib/types';
 
 // All backend calls go through the background worker (owner: Filip). Calls made
 // from inside the shop's page would be blocked by the browser's CORS rules.
@@ -11,6 +13,11 @@ export default defineBackground(() => {
     const task = authQueue.then(work);
     authQueue = task.then(() => undefined, () => undefined);
     return task;
+  }
+
+  function sessionChanged(user: AccountUser | null, expired = false) {
+    // Public account data only; the session token never leaves this worker.
+    void browser.runtime.sendMessage({ type: 'SESSION_CHANGED', user, expired }).catch(() => undefined);
   }
 
   browser.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
@@ -25,17 +32,30 @@ export default defineBackground(() => {
       case 'LOG_IN':
       case 'LOG_OUT':
       case 'GET_ME':
+      case 'SAVE_ANALYSIS':
+      case 'LIST_SAVED_ANALYSES':
+      case 'GET_SAVED_ANALYSIS':
+      case 'DELETE_SAVED_ANALYSIS':
         void reply(async () => {
           if (sender.id !== browser.runtime.id
-            || sender.url?.split(/[?#]/)[0] !== browser.runtime.getURL('/popup.html')) {
+            || !(['/popup.html', '/options.html'] as const).some((path) => sender.url?.split(/[?#]/)[0] === browser.runtime.getURL(path))) {
             throw new AuthError('authRequestNotAllowed');
           }
           return accountAction(async () => {
-            switch (message.type) {
-              case 'SIGN_UP': return signUp(message.credentials);
-              case 'LOG_IN': return logIn(message.credentials);
-              case 'LOG_OUT': return logOut();
-              case 'GET_ME': return getMe();
+            try {
+              switch (message.type) {
+                case 'SIGN_UP': { const user = await signUp(message.credentials); sessionChanged(user); return user; }
+                case 'LOG_IN': { const user = await logIn(message.credentials); sessionChanged(user); return user; }
+                case 'LOG_OUT': await logOut(); sessionChanged(null); return null;
+                case 'GET_ME': return await getMe();
+                case 'SAVE_ANALYSIS': return await saveAnalysis(message.analysisId);
+                case 'LIST_SAVED_ANALYSES': return await listSavedAnalyses(message.cursor);
+                case 'GET_SAVED_ANALYSIS': return await getSavedAnalysis(message.id);
+                case 'DELETE_SAVED_ANALYSIS': return await deleteSavedAnalysis(message.id);
+              }
+            } catch (error) {
+              if (error instanceof AuthError && error.code === 'authSessionExpired') sessionChanged(null, true);
+              throw error;
             }
           });
         }, sendResponse);
