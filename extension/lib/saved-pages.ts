@@ -1,7 +1,7 @@
 import { AuthError } from './messages';
 import type { AnalysisResponse } from './types';
 
-// Frontend view models, not the unfinished wire contract from #79.
+// Frontend view models; saved-pages-contract.ts maps the backend responses into them.
 export interface SavedPageSummary {
   id: string;
   title: string | null;
@@ -23,7 +23,7 @@ export interface SavedPageDetail {
 }
 
 export function validSavedId(value: unknown): value is string {
-  return typeof value === 'string' && Boolean(value.trim()) && value.length <= 512
+  return typeof value === 'string' && Boolean(value.trim()) && value.length <= 128
     && value !== '.' && value !== '..' && !/[\x00-\x1f\x7f]/.test(value);
 }
 

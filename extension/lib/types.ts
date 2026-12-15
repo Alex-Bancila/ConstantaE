@@ -138,4 +138,4 @@ export type AuthErrorCode =
   | 'authSessionExpired' | 'authSecureConnectionRequired'
   | 'authStorageError' | 'authRequestNotAllowed'
   | 'savedSignInRequired' | 'savedUnavailable' | 'savedNotFound'
-  | 'savedInvalidResponse' | 'savedInvalidRequest' | 'savedConflict';
+  | 'savedInvalidResponse' | 'savedInvalidRequest' | 'savedNotFinished' | 'savedExpired';

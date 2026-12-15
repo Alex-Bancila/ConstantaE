@@ -189,10 +189,11 @@ function checkedId(id: string): string {
 export async function saveAnalysis(analysisId: string): Promise<null> {
   checkedId(analysisId);
   const token = await savedPagesToken();
-  // By-analysisId is agreed; confirm this minimal JSON payload with David in #79.
+  // 201 saves it, 200 means it was already saved. 404: the analysis expired (results are
+  // kept for 24 hours) or is unknown; 409: it has not finished, or it failed.
   await authRequest('/me/analyses', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ analysisId }) }, token,
-  { ignoreBody: true, errors: { 404: 'savedUnavailable', 409: 'savedConflict', 422: 'savedInvalidRequest' } });
+  { ignoreBody: true, errors: { 404: 'savedExpired', 409: 'savedNotFinished', 422: 'savedInvalidRequest' } });
   return null;
 }
 
@@ -201,9 +202,9 @@ export async function listSavedAnalyses(cursor: string | null): Promise<SavedPag
   if (!(cursor === null || (typeof cursor === 'string' && Boolean(cursor) && cursor.length <= 2048))) {
     throw new AuthError('savedInvalidRequest');
   }
-  if (!savedPagesContract) throw new AuthError('savedUnavailable');
   const query = new URLSearchParams(savedPagesContract.listParams(cursor)).toString();
   const payload = await authRequest(`/me/analyses${query ? `?${query}` : ''}`, { method: 'GET' }, token,
+    // 404 here means a backend without saved pages (older than #142).
     { errors: { 404: 'savedUnavailable', 422: 'savedInvalidRequest' } });
   return savedList(savedPagesContract.decodeList(payload));
 }
@@ -211,7 +212,6 @@ export async function listSavedAnalyses(cursor: string | null): Promise<SavedPag
 export async function getSavedAnalysis(id: string): Promise<SavedPageDetail> {
   const encoded = checkedId(id);
   const token = await savedPagesToken();
-  if (!savedPagesContract) throw new AuthError('savedUnavailable');
   const payload = await authRequest(`/me/analyses/${encoded}`, { method: 'GET' }, token,
     { errors: { 404: 'savedNotFound' } });
   const detail = savedDetail(savedPagesContract.decodeDetail(payload));

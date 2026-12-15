@@ -1,15 +1,19 @@
 import type { SavedPageDetail, SavedPagesPage } from './saved-pages';
 
+/** Saved analyses per request. The backend allows 1-50 (`SAVED_PAGE_MAX`). */
+export const SAVED_PAGE_SIZE = 20;
+
 /**
- * #79 currently specifies routes, but not list/detail JSON or pagination parameters.
- * These methods must map the agreed wire responses into our FRONTEND view models.
- * Tests supply an explicit mock adapter; production must not guess field aliases.
+ * Maps the backend's saved-analyses responses (#79, backend/app/api/saved_analyses.py)
+ * into the frontend view models. Examples: shared/example-saved-analysis-list.json and
+ * shared/example-saved-analysis.json.
  *
- * David needs to confirm: list envelope and metadata/scores, cursor/offset parameters
- * and page size, the meaning of {id}, detail envelope, save/duplicate behaviour,
- * and whether POST { analysisId } is the final save payload. No response body is
- * assumed for save/delete. Global newest-first ordering is the backend's job.
- * Implement and enable this adapter after those examples are agreed in #79.
+ *   GET /me/analyses?limit=&cursor=  -> { items: [...], nextCursor: string | null }
+ *   GET /me/analyses/{id}            -> { entry: {...}, analysis: AnalysisResponse }
+ *
+ * The wire format already uses the view-model field names, so decoding passes the payload
+ * through; savedList/savedDetail then validate it and keep only the fields the UI uses
+ * (for example, an entry's analysisId is dropped).
  */
 export interface SavedPagesContract {
   listParams(cursor: string | null): Record<string, string>;
@@ -17,4 +21,8 @@ export interface SavedPagesContract {
   decodeDetail(payload: unknown): SavedPageDetail;
 }
 
-export const savedPagesContract: SavedPagesContract | null = null;
+export const savedPagesContract: SavedPagesContract = {
+  listParams: (cursor) => ({ limit: String(SAVED_PAGE_SIZE), ...(cursor ? { cursor } : {}) }),
+  decodeList: (payload) => payload as SavedPagesPage,
+  decodeDetail: (payload) => payload as SavedPageDetail,
+};

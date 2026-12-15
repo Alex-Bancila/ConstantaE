@@ -17,6 +17,8 @@ const user = { id: 'user-1', email: 'ana@example.ro' };
 const token = 'test-session-not-for-ui';
 const credentials = { email: user.email, password: 'a test password' };
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+// Compare page elements with assert.ok(a === b), never assert.equal(element, ...): when that
+// fails, Node prints the element with React's whole component tree, which can use many GB.
 const response = (data: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(data), { status });
 const entry = (id: string, day: number): SavedPageSummary => ({
   id, title: `Product ${id}`, site: 'example.test', url: `https://example.test/${id}`,
@@ -28,7 +30,6 @@ interface Settings {
   signedIn?: boolean;
   surface?: 'popup' | 'options';
   language?: string;
-  configured?: boolean;
   mock?: boolean;
   entries?: SavedPageSummary[];
   listPayload?: unknown;
@@ -74,22 +75,25 @@ function harness(settings: Settings = {}) {
     if (parsed.pathname.startsWith('/analyze')) return response(json('../shared/mock-analysis.json'));
     if (parsed.pathname === '/me/analyses' && init.method === 'POST') {
       const { analysisId } = JSON.parse(init.body as string);
-      entries.push(entry(`saved-${analysisId}`, 10));
-      // Neither save nor delete depends on an invented response envelope.
-      return new Response('', { status: 201 });
+      const saved = entry(`saved-${analysisId}`, 10);
+      entries.push(saved);
+      // The backend answers with the saved entry; the extension does not need it.
+      return response({ ...saved, analysisId }, 201);
     }
     if (parsed.pathname === '/me/analyses') {
       if (settings.listPayload !== undefined) return response(settings.listPayload);
       const sorted = [...entries].sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
-      const start = parsed.searchParams.get('fixtureCursor') === 'page-two' ? 2 : 0;
-      return response({ fixtureItems: sorted.slice(start, start + 2).reverse(), fixtureNext: start + 2 < sorted.length ? 'page-two' : null });
+      // Two per page, in reverse order on purpose: the extension must still show newest first.
+      const start = parsed.searchParams.get('cursor') === 'page-two' ? 2 : 0;
+      return response({ items: sorted.slice(start, start + 2).reverse().map((item) => ({ ...item, analysisId: `analysis-${item.id}` })),
+        nextCursor: start + 2 < sorted.length ? 'page-two' : null });
     }
     const id = decodeURIComponent(parsed.pathname.slice('/me/analyses/'.length));
     const index = entries.findIndex((item) => item.id === id);
     if (index < 0) return response({}, 404);
     if (init.method === 'DELETE') { entries.splice(index, 1); return response(null, 204); }
-    return response(settings.detailPayload ?? { fixtureEntry: entries[index],
-      fixtureAnalysis: { ...json('../shared/mock-analysis.json'), analysisId: `analysis-${id}` } });
+    return response(settings.detailPayload ?? { entry: { ...entries[index], analysisId: `analysis-${id}` },
+      analysis: { ...json('../shared/mock-analysis.json'), analysisId: `analysis-${id}` } });
   }
   const browser = {
     i18n: { getUILanguage: () => settings.language ?? 'en-GB', getMessage: text },
@@ -115,14 +119,6 @@ function harness(settings: Settings = {}) {
     const full = path.resolve(root, file);
     if (cache.has(full)) return cache.get(full)!.exports;
     if (full.endsWith('.json')) return JSON.parse(readFileSync(full, 'utf8'));
-    if (full.endsWith('saved-pages-contract.ts') && settings.configured !== false) {
-      // Explicit TEST wire format. These fixture fields/parameters are not a #79 proposal.
-      return { savedPagesContract: {
-        listParams: (cursor: string | null) => cursor ? { fixtureCursor: cursor } : {},
-        decodeList: (payload: any) => ({ items: payload?.fixtureItems, nextCursor: payload?.fixtureNext }),
-        decodeDetail: (payload: any) => ({ entry: payload?.fixtureEntry, analysis: payload?.fixtureAnalysis }),
-      } };
-    }
     const mod = { exports: {} };
     cache.set(full, mod);
     const source = readFileSync(full, 'utf8')
@@ -202,6 +198,7 @@ test('authenticated saved requests use the agreed routes, bearer token and only 
     ['/me/analyses', 'POST'], ['/me/analyses', 'GET'], ['/me/analyses/newest', 'GET'], ['/me/analyses/newest', 'DELETE'],
   ]);
   assert.deepEqual(JSON.parse(h.requests[0]!.init.body as string), { analysisId: 'analysis-1' });
+  assert.equal(new URL(h.requests[1]!.url).search, '?limit=20');
   for (const request of h.requests) {
     assert.equal(new Headers(request.init.headers).get('Authorization') === `Bearer ${token}`, true);
     assert.equal(request.init.redirect, 'error');
@@ -226,10 +223,18 @@ test('saved messages reject content scripts, other extensions and URL lookalikes
   assert.equal((await h.send({ type: 'GET_ME' }, { ...h.sender, url: h.sender.url + '?test=1#account' })).data.email, user.email);
 });
 
-test('the production adapter fails explicitly without guessing pagination or list/detail JSON', async () => {
-  const h = harness({ signedIn: true, configured: false });
-  for (const message of actions.slice(1, 3)) assert.equal((await h.send(message)).code, 'savedUnavailable');
-  assert.equal(h.requests.length, 0);
+test('the backend examples decode into the saved-pages view models', async () => {
+  const list = json('../shared/example-saved-analysis-list.json');
+  const detail = json('../shared/example-saved-analysis.json');
+  const h = harness({ signedIn: true, entries: [entry(detail.entry.id, 13)], listPayload: list, detailPayload: detail });
+  const page = await h.send(actions[1]);
+  assert.equal(page.ok, true);
+  const { analysisId: _listAnalysisId, ...summary } = list.items[0];
+  assert.deepEqual(page.data, { items: [summary], nextCursor: null });
+  const opened = await h.send({ type: 'GET_SAVED_ANALYSIS', id: detail.entry.id });
+  assert.equal(opened.ok, true);
+  const { analysisId: _entryAnalysisId, ...openedEntry } = detail.entry;
+  assert.deepEqual(opened.data, { entry: openedEntry, analysis: detail.analysis });
 });
 
 for (const message of actions) {
@@ -242,8 +247,9 @@ for (const message of actions) {
 }
 
 for (const [message, status, code] of [
-  [actions[0], 404, 'savedUnavailable'], [actions[2], 404, 'savedNotFound'], [actions[3], 404, 'savedNotFound'],
-  [actions[0], 409, 'savedConflict'], [actions[0], 422, 'savedInvalidRequest'],
+  [actions[0], 404, 'savedExpired'], [actions[1], 404, 'savedUnavailable'], [actions[2], 404, 'savedNotFound'],
+  [actions[3], 404, 'savedNotFound'], [actions[0], 409, 'savedNotFinished'], [actions[0], 422, 'savedInvalidRequest'],
+  [actions[1], 422, 'savedInvalidRequest'],
   [actions[0], 429, 'authRateLimited'], [actions[0], 503, 'authServerError'],
 ] as const) {
   test(`saved error ${status}: ${code} is localized without leaking backend details`, async () => {
@@ -261,23 +267,23 @@ test('saved IDs are encoded and invalid dot-segment IDs are refused', async () =
   const h = harness({ signedIn: true, entries: [item] });
   assert.equal((await h.send({ type: 'GET_SAVED_ANALYSIS', id: item.id })).ok, true);
   assert.ok(h.requests[0]!.url.endsWith('/' + encodeURIComponent(item.id)));
-  for (const id of ['', '.', '..', '\n']) assert.equal((await h.send({ type: 'GET_SAVED_ANALYSIS', id })).code, 'savedInvalidRequest');
+  for (const id of ['', '.', '..', '\n', 'x'.repeat(129)]) assert.equal((await h.send({ type: 'GET_SAVED_ANALYSIS', id })).code, 'savedInvalidRequest');
   assert.equal(h.requests.length, 1);
 });
 
 test('adapter output is validated and projected; extra private fields cannot reach the UI', async () => {
   const item = { ...entry('newest', 10), secret: token };
   const analysis = { ...json('../shared/mock-analysis.json'), secret: token };
-  const h = harness({ signedIn: true, listPayload: { fixtureItems: [item], fixtureNext: null, token },
-    detailPayload: { fixtureEntry: item, fixtureAnalysis: analysis, token } });
+  const h = harness({ signedIn: true, listPayload: { items: [item], nextCursor: null, token },
+    detailPayload: { entry: item, analysis: analysis, token } });
   for (const message of actions.slice(1, 3)) {
     const reply = await h.send(message);
     assert.equal(reply.ok, true);
     assert.equal(JSON.stringify(reply).includes(token), false);
   }
-  h.settings.listPayload = { fixtureItems: [{ ...item, savedAt: 'invalid' }], fixtureNext: null };
+  h.settings.listPayload = { items: [{ ...item, savedAt: 'invalid' }], nextCursor: null };
   assert.equal((await h.send(actions[1])).code, 'savedInvalidResponse');
-  h.settings.detailPayload = { fixtureEntry: item, fixtureAnalysis: { ...analysis, status: 'pending' } };
+  h.settings.detailPayload = { entry: item, analysis: { ...analysis, status: 'pending' } };
   assert.equal((await h.send(actions[2])).code, 'savedInvalidResponse');
 });
 
@@ -285,17 +291,17 @@ test('saved private-seller results keep a null score and notices; results saved 
   const item = entry('newest', 10);
   const analysis = json('../shared/mock-analysis.json');
   const privateSeller = { ...analysis, trust: { score: null, checks: analysis.trust.checks.slice(0, 1), notices: ['Private sale notice.'] } };
-  const h = harness({ signedIn: true, detailPayload: { fixtureEntry: item, fixtureAnalysis: privateSeller } });
+  const h = harness({ signedIn: true, detailPayload: { entry: item, analysis: privateSeller } });
   let reply = await h.send(actions[2]);
   assert.equal(reply.ok, true);
   assert.equal(reply.data.analysis.trust.score, null);
   assert.deepEqual(reply.data.analysis.trust.notices, ['Private sale notice.']);
   const { notices: _notices, ...beforeNotices } = analysis.trust;
-  h.settings.detailPayload = { fixtureEntry: item, fixtureAnalysis: { ...analysis, trust: beforeNotices } };
+  h.settings.detailPayload = { entry: item, analysis: { ...analysis, trust: beforeNotices } };
   reply = await h.send(actions[2]);
   assert.equal(reply.ok, true);
   assert.deepEqual(reply.data.analysis.trust.notices, []);
-  h.settings.detailPayload = { fixtureEntry: item, fixtureAnalysis: { ...analysis, trust: { ...analysis.trust, notices: [1] } } };
+  h.settings.detailPayload = { entry: item, analysis: { ...analysis, trust: { ...analysis.trust, notices: [1] } } };
   assert.equal((await h.send(actions[2])).code, 'savedInvalidResponse');
 });
 
@@ -303,12 +309,12 @@ test('the popup saves once, shows loading/success and preserves anonymous analys
   let finish!: (value: Response) => void;
   const pending = new Promise<Response>((resolve) => { finish = resolve; });
   const h = harness({ signedIn: true, surface: 'popup', fetch: async (url, init, next) =>
-    url.endsWith('/me/analyses') && init.method === 'POST' ? pending : next() });
+    new URL(url).pathname === '/me/analyses' && init.method === 'POST' ? pending : next() });
   const ui = await mount(h);
   try {
     const button = [...ui.doc.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === h.text('savedSave'))!;
     await act(async () => { button.click(); button.click(); await tick(); });
-    assert.equal(h.requests.filter((item) => item.init.method === 'POST' && item.url.endsWith('/me/analyses')).length, 1);
+    assert.equal(h.requests.filter((item) => item.init.method === 'POST' && new URL(item.url).pathname === '/me/analyses').length, 1);
     assert.ok(ui.doc.querySelector('.save-analysis .loading-icon'));
     assert.equal(button.disabled, true);
     await act(async () => { finish(response(null, 204)); await tick(); });
@@ -343,7 +349,7 @@ test('Save while signed out opens the existing login form and waits for an expli
 test('a save network failure keeps the session and can be retried', async () => {
   let fail = true;
   const h = harness({ signedIn: true, surface: 'popup', fetch: async (url, init, next) => {
-    if (fail && url.endsWith('/me/analyses') && init.method === 'POST') throw new Error('private-diagnostic');
+    if (fail && new URL(url).pathname === '/me/analyses' && init.method === 'POST') throw new Error('private-diagnostic');
     return next();
   } });
   const ui = await mount(h);
@@ -393,7 +399,7 @@ test('Saved Pages shows an empty state and requires login when signed out', asyn
     const ui = await mount(h);
     try {
       assert.ok(ui.doc.body.textContent!.includes(h.text(signedIn ? 'savedEmptyTitle' : 'savedSignInPrompt')));
-      assert.equal(ui.doc.querySelector('.saved-card'), null);
+      assert.ok(ui.doc.querySelector('.saved-card') === null, '.saved-card should not be shown');
       if (!signedIn) {
         assert.equal(h.requests.length, 0);
         await ui.click('authSignIn');
@@ -407,28 +413,29 @@ test('list loading has a spinner and a failed list can be retried without displa
   let finish!: (value: Response) => void;
   let pending = true;
   const wait = new Promise<Response>((resolve) => { finish = resolve; });
-  const h = harness({ signedIn: true, fetch: async (url, _init, next) => url.endsWith('/me/analyses') && pending ? wait : next() });
+  const h = harness({ signedIn: true, fetch: async (url, _init, next) => new URL(url).pathname === '/me/analyses' && pending ? wait : next() });
   const ui = await mount(h);
   try {
     assert.equal(ui.doc.querySelector('main')!.getAttribute('aria-busy'), 'true');
     assert.ok(ui.doc.querySelector('main .loading-icon'));
-    assert.equal(ui.doc.querySelector('.saved-empty'), null);
+    assert.ok(ui.doc.querySelector('.saved-empty') === null, '.saved-empty should not be shown');
     await act(async () => { finish(response({}, 503)); await tick(); });
     assert.ok(ui.doc.querySelector('main [role="alert"]')!.textContent!.includes(h.text('authServerError')));
-    assert.equal(ui.doc.querySelector('.saved-empty'), null);
+    assert.ok(ui.doc.querySelector('.saved-empty') === null, '.saved-empty should not be shown');
     pending = false;
     await ui.click('tryAgain');
     assert.equal(ui.doc.querySelectorAll('.saved-card').length, 2);
   } finally { finish(response({}, 503)); await ui.close(); }
 });
 
-test('the unset production contract displays an honest unavailable state rather than fake saved data', async () => {
-  const h = harness({ signedIn: true, configured: false });
+test('a backend without saved pages shows an honest unavailable state rather than an empty list', async () => {
+  const h = harness({ signedIn: true,
+    fetch: async (url, _init, next) => new URL(url).pathname === '/me/analyses' ? response({}, 404) : next() });
   const ui = await mount(h);
   try {
     assert.ok(ui.doc.querySelector('main [role="alert"]')!.textContent!.includes(h.text('savedUnavailable')));
-    assert.equal(ui.doc.querySelector('.saved-list'), null);
-    assert.equal(ui.doc.querySelector('.saved-empty'), null);
+    assert.ok(ui.doc.querySelector('.saved-list') === null, '.saved-list should not be shown');
+    assert.ok(ui.doc.querySelector('.saved-empty') === null, '.saved-empty should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -459,7 +466,7 @@ test('missing saved results show a useful error without starting another analysi
   try {
     await ui.click('savedOpen');
     assert.ok(ui.doc.querySelector('main [role="alert"]')!.textContent!.includes(h.text('savedNotFound')));
-    assert.equal(ui.doc.querySelector('.saved-detail'), null);
+    assert.ok(ui.doc.querySelector('.saved-detail') === null, '.saved-detail should not be shown');
     assert.equal(h.messages.some((item) => item.type === 'ANALYZE'), false);
   } finally { await ui.close(); }
 });
@@ -472,7 +479,7 @@ test('deletion requires confirmation, supports cancel, refreshes the list and re
     assert.ok(ui.doc.querySelector('.saved-confirmation'));
     assert.equal(h.requests.some((item) => item.init.method === 'DELETE'), false);
     await ui.click('savedCancel');
-    assert.equal(ui.doc.querySelector('.saved-confirmation'), null);
+    assert.ok(ui.doc.querySelector('.saved-confirmation') === null, '.saved-confirmation should not be shown');
     await ui.click('savedDelete');
     await ui.click('savedConfirmDelete');
     assert.equal(h.requests.filter((item) => item.init.method === 'DELETE').length, 1);
@@ -491,7 +498,7 @@ test('deleting the last item of a later page returns to the first page', async (
     await ui.click('savedConfirmDelete');
     assert.equal(ui.doc.querySelectorAll('.saved-card').length, 2);
     assert.equal(ui.doc.querySelector('.saved-card h2')!.textContent, 'Product newest');
-    assert.equal(ui.doc.querySelector('.saved-empty'), null);
+    assert.ok(ui.doc.querySelector('.saved-empty') === null, '.saved-empty should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -513,7 +520,7 @@ test('a failed refresh after deleting a later-page item does not pretend the who
   let deleted = false;
   const h = harness({ signedIn: true, fetch: async (url, init, next) => {
     if (init.method === 'DELETE') { const result = next(); deleted = true; return result; }
-    if (deleted && url.includes('fixtureCursor=page-two')) throw new Error('offline');
+    if (deleted && url.includes('cursor=page-two')) throw new Error('offline');
     return next();
   } });
   const ui = await mount(h);
@@ -532,9 +539,9 @@ test('an account change discards an earlier in-flight list rather than showing a
   const pending = new Promise<Response>((resolve) => { finish = resolve; });
   let listRequests = 0;
   const h = harness({ signedIn: true, fetch: async (url, _init, next) => {
-    if (!url.endsWith('/me/analyses')) return next();
+    if (new URL(url).pathname !== '/me/analyses') return next();
     if (++listRequests === 1) return pending;
-    return response({ fixtureItems: [entry('new-account', 10)], fixtureNext: null });
+    return response({ items: [entry('new-account', 10)], nextCursor: null });
   } });
   const ui = await mount(h);
   try {
@@ -543,11 +550,11 @@ test('an account change discards an earlier in-flight list rather than showing a
       await h.send({ type: 'SESSION_CHANGED', user: { id: 'user-2', email: 'other@example.ro' } }, h.workerSender);
       await tick();
     });
-    assert.equal(ui.doc.querySelector('.saved-card'), null);
-    await act(async () => { finish(response({ fixtureItems: [entry('old-account', 1)], fixtureNext: null })); await tick(); });
+    assert.ok(ui.doc.querySelector('.saved-card') === null, '.saved-card should not be shown');
+    await act(async () => { finish(response({ items: [entry('old-account', 1)], nextCursor: null })); await tick(); });
     assert.equal(ui.doc.querySelector('.saved-card h2')!.textContent, 'Product new-account');
     assert.equal(ui.doc.body.textContent!.includes('Product old-account'), false);
-  } finally { finish(response({ fixtureItems: [], fixtureNext: null })); await ui.close(); }
+  } finally { finish(response({ items: [], nextCursor: null })); await ui.close(); }
 });
 
 for (const surface of ['popup', 'options'] as const) {
@@ -559,7 +566,7 @@ for (const surface of ['popup', 'options'] as const) {
       assert.equal(h.stored.sessionToken, undefined);
       assert.ok(ui.doc.querySelector('#account-form'));
       assert.ok(ui.doc.querySelector('.account-panel [role="alert"]')!.textContent!.includes(h.text('authSessionExpired')));
-      assert.equal(ui.doc.querySelector('.saved-card'), null);
+      assert.ok(ui.doc.querySelector('.saved-card') === null, '.saved-card should not be shown');
       if (surface === 'popup') assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
     } finally { await ui.close(); }
   });
@@ -575,7 +582,7 @@ test('forged session notifications are ignored; a real background logout clears 
     });
     assert.equal(ui.doc.querySelectorAll('.saved-card').length, 2);
     await act(async () => { await h.send({ type: 'LOG_OUT' }, { ...h.sender, url: 'chrome-extension://test-extension/popup.html' }); await tick(); });
-    assert.equal(ui.doc.querySelector('.saved-list'), null);
+    assert.ok(ui.doc.querySelector('.saved-list') === null, '.saved-list should not be shown');
     assert.ok(ui.doc.body.textContent!.includes(h.text('savedSignInPrompt')));
     assert.equal(h.stored.sessionToken, undefined);
   } finally { await ui.close(); }
@@ -603,7 +610,7 @@ for (const language of ['ro-RO', 'en-GB']) {
       .filter((button) => button.textContent?.trim() === h.text('authSignIn'));
     try {
       assert.equal(ui.doc.querySelectorAll('.account-panel').length, 1);
-      assert.equal(ui.doc.querySelector('.saved-empty'), null);
+      assert.ok(ui.doc.querySelector('.saved-empty') === null, '.saved-empty should not be shown');
       assert.equal(signInActions().length, 1);
       assert.ok(signInActions()[0]!.closest('.account-panel'));
       assert.equal(signInActions()[0]!.className, 'account-toggle');
@@ -626,8 +633,8 @@ for (const language of ['ro-RO', 'en-GB']) {
         assert.ok(ui.doc.body.textContent!.includes(h.text('savedEmptyTitle')));
         await ui.click('authSignOut');
         assert.equal(h.stored.sessionToken, undefined);
-        assert.equal(ui.doc.querySelector('#account-form'), null);
-        assert.equal(ui.doc.querySelector('.saved-empty'), null);
+        assert.ok(ui.doc.querySelector('#account-form') === null, '#account-form should not be shown');
+        assert.ok(ui.doc.querySelector('.saved-empty') === null, '.saved-empty should not be shown');
         assert.equal(signInActions().length, 1);
       }
     } finally { await ui.close(); }
@@ -647,24 +654,24 @@ for (const language of ['ro-RO', 'en-GB']) {
         assert.equal(button.classList.contains('button'), false);
         const account = ui.doc.querySelector('.account-panel-compact')!;
         assert.ok(account);
-        assert.equal(ui.doc.querySelector('.popup-header')!.nextElementSibling, account);
-        assert.equal(account.nextElementSibling, ui.doc.querySelector('.popup-main'));
-        assert.equal(account.querySelector('.account-heading')!.nextElementSibling, button);
+        assert.ok(ui.doc.querySelector('.popup-header')!.nextElementSibling === account, 'the account section should follow the header');
+        assert.ok(account.nextElementSibling === ui.doc.querySelector('.popup-main'), 'the main section should follow the account section');
+        assert.ok(account.querySelector('.account-heading')!.nextElementSibling === button, 'the saved pages button should follow the account heading');
         assert.equal(button.parentElement, account);
-        assert.equal(ui.doc.querySelector('.popup-main')!.lastElementChild, ui.doc.querySelector('.popup-footer'));
-        assert.equal(ui.doc.querySelector('#account-form'), null);
+        assert.ok(ui.doc.querySelector('.popup-main')!.lastElementChild === ui.doc.querySelector('.popup-footer'), 'the footer should be last');
+        assert.ok(ui.doc.querySelector('#account-form') === null, '#account-form should not be shown');
         button.focus();
-        assert.equal(ui.doc.activeElement, button);
+        assert.ok(ui.doc.activeElement === button, 'the saved pages button should have focus');
         if (!signedIn) {
           const signIn = account.querySelector('button.account-toggle')!;
           assert.equal(signIn.textContent, h.text('authSignIn'));
           assert.equal(signIn.getAttribute('aria-expanded'), 'false');
-          assert.equal(account.querySelector('.account-hint'), null);
+          assert.ok(account.querySelector('.account-hint') === null, '.account-hint should not be shown');
           await ui.click('authSignIn');
           assert.ok(account.querySelector('#account-form'));
           assert.equal(signIn.getAttribute('aria-expanded'), 'true');
           await ui.click('authCloseForm');
-          assert.equal(account.querySelector('#account-form'), null);
+          assert.ok(account.querySelector('#account-form') === null, '#account-form should not be shown');
         }
         await ui.click('savedPagesTitle');
         assert.equal(h.optionsOpened(), 1);
