@@ -18,6 +18,8 @@ const authResponse = { token: 'test-session-value', expiresAt: '2099-01-01T00:00
 const credentials = { email: ' Ana@Example.ro ', password: 'a test password' };
 const response = (data: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(data), { status });
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+// Compare page elements with assert.ok(a === b), never assert.equal(element, ...): when that
+// fails, Node prints the element with React's whole component tree, which can use many GB.
 
 // WXT modules need browser APIs and import.meta.env. Compile only to memory and
 // exercise the actual API, message listeners and React components with those mocked.
@@ -393,7 +395,7 @@ for (const language of ['ro-RO', 'en-GB', 'fr-FR']) {
       await ui.fill(user.email, credentials.password);
       await ui.submit();
       assert.ok(ui.doc.body.textContent!.includes(h.text('authSignedInAs', user.email)));
-      assert.equal(ui.doc.querySelector('input[type="password"]'), null);
+      assert.ok(ui.doc.querySelector('input[type="password"]') === null, 'input[type="password"] should not be shown');
       await ui.button('authSignOut');
       assert.ok(ui.doc.body.textContent!.includes(h.text('authSignedOut')));
       await ui.button('authSignIn');
@@ -441,11 +443,11 @@ for (const failure of ['network', 401, 'storage'] as const) {
       if (failure === 'storage') {
         assert.equal(account.querySelector('[role="alert"]')!.textContent, h.text('authStorageError'));
         assert.ok(account.textContent!.includes(h.text('authSignedInAs', user.email)));
-        assert.equal(account.querySelector('.account-notice'), null);
+        assert.ok(account.querySelector('.account-notice') === null, '.account-notice should not be shown');
         assert.equal(h.stored.sessionToken, 'saved-session');
       } else {
-        assert.equal(account.querySelector('[role="alert"]'), null);
-        assert.equal(account.querySelector('form'), null);
+        assert.ok(account.querySelector('[role="alert"]') === null, '[role="alert"] should not be shown');
+        assert.ok(account.querySelector('form') === null, 'form should not be shown');
         assert.equal(account.querySelector('.account-notice')!.textContent, h.text('authSignedOut'));
         assert.equal(account.textContent!.includes(user.email), false);
         assert.equal(h.stored.sessionToken, undefined);
@@ -464,8 +466,8 @@ test('the compact account card follows the header and precedes product analysis'
   try {
     const account = ui.doc.querySelector('.account-panel')!;
     assert.ok(account.classList.contains('account-panel-compact'));
-    assert.equal(ui.doc.querySelector('.popup-header')!.nextElementSibling, account);
-    assert.equal(account.nextElementSibling, ui.doc.querySelector('.popup-main'));
+    assert.ok(ui.doc.querySelector('.popup-header')!.nextElementSibling === account, 'the account panel should follow the header');
+    assert.ok(account.nextElementSibling === ui.doc.querySelector('.popup-main'), '.popup-main should follow the account panel');
     for (const selector of ['.product-summary', '.analysis-results']) {
       const section = ui.doc.querySelector(selector)!;
       assert.ok(account.compareDocumentPosition(section) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
@@ -505,6 +507,6 @@ test('a pending session restore shows a spinner while anonymous analysis remains
     await act(async () => { finish(response(user)); await tick(); });
     assert.equal(account.getAttribute('aria-busy'), 'false');
     assert.ok(account.textContent!.includes(h.text('authSignedInAs', user.email)));
-    assert.equal(account.querySelector('.loading-icon'), null);
+    assert.ok(account.querySelector('.loading-icon') === null, '.loading-icon should not be shown');
   } finally { finish(response(user)); await ui.close(); }
 });
