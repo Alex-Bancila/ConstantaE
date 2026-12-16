@@ -43,7 +43,8 @@ cd ConstantaE
 cp deploy/.env.example deploy/.env
 chmod 600 deploy/.env
 openssl rand -hex 24              # paste this as POSTGRES_PASSWORD
-nano deploy/.env                  # DOMAIN, POSTGRES_PASSWORD, LLM_API_KEY
+openssl rand -hex 32              # paste this as SELLER_HASH_SECRET
+nano deploy/.env                  # DOMAIN, POSTGRES_PASSWORD, SELLER_HASH_SECRET, LLM_API_KEY
 ```
 
 The secrets live only in `deploy/.env` on the server. It is git-ignored; never commit it,
