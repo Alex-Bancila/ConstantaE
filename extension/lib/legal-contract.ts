@@ -1,23 +1,22 @@
 import type { LegalReport } from './types';
 
 /**
- * #99/#100 still publish only the legacy {summary, citations} contract.
- * Keep this adapter disabled until Lucas agrees the real wire examples with Filip.
- * decode() must map backend data into the INTERNAL model in legal-view.ts.
- * Tests inject explicit fixtures; production never reads guessed optional keys.
+ * Maps the backend's legal report (#99/#100, `LegalReport` in backend/app/schemas.py) to the
+ * input of normalizeLegalView in legal-view.ts. The backend already uses the same names
+ * (sellerKind, rights, warnings with checkId, terms, incomplete), so the structured parts are
+ * passed through and normalizeLegalView validates them; nothing is guessed or renamed here.
  *
- * Confirm with Lucas:
- * - section names/envelopes and claim-to-citation association (inline or IDs);
- * - trader/private/unknown classification and each claim/flag's applicability (#80);
- * - legal warnings linked to actual failed trust-check IDs;
- * - #96 policyText availability versus #100 check completion/failure;
- * - a checked empty list versus missing, unreadable or partial findings;
- * - exact original quotations, backend explanations and supporting articles;
- * - language handling, official source URLs, and legacy-field compatibility.
- * If legacy fields are replaced, App.tsx's existing response validator must also
- * be coordinated with the authoritative contract update. Do not guess here.
- * PageData.language already exists; #99 must honour it. Request-language work
- * from the separate photo-summary PR #120 is intentionally not copied here.
+ * A report with none of those fields comes from a backend older than #99/#100: decode returns
+ * null and the popup shows only its summary and citations, with no notes about missing parts.
  */
 export interface LegalReportAdapter { decode(report: LegalReport): unknown }
-export const legalReportAdapter: LegalReportAdapter | null = null;
+
+const STRUCTURED_FIELDS = ['sellerKind', 'rights', 'warnings', 'terms', 'incomplete'] as const;
+
+export const legalReportAdapter: LegalReportAdapter = {
+  decode(report) {
+    const data = report as unknown as Record<string, unknown>;
+    if (!STRUCTURED_FIELDS.some((field) => data[field] !== undefined)) return null;
+    return Object.fromEntries(STRUCTURED_FIELDS.map((field) => [field, data[field]]));
+  },
+};
