@@ -73,6 +73,8 @@ other parts are still returned.
 | `ANAF_CHECK` | `true` | Confirm the seller's CUI with ANAF's public API. If ANAF is slow or down, the check is skipped |
 | `ANAF_TIMEOUT_SECONDS` | `3` | How long to wait for ANAF |
 | `ANAF_CACHE_TTL_SECONDS` | `86400` | How long a looked-up company stays cached (default: 1 day) |
+| `SELLER_HASH_SECRET` | _(empty)_ | Key for the HMAC that stores seller identities for photo-reuse checks ([docs/photo-reuse.md](../docs/photo-reuse.md)). Set a long random value on any public server; empty falls back to an unkeyed SHA-256 |
+| `PHOTO_REUSE_RETENTION_DAYS` | `90` | Stored photo fingerprints older than this are deleted and no longer matched |
 | `LLM_API_KEY` | | Anthropic API key for the legal report (`AI_MODE=real`) |
 | `LLM_MODEL` | `claude-sonnet-4-6` | Claude model that writes the legal report summary |
 
