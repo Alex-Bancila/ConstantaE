@@ -49,19 +49,26 @@ Each new law also needs an entry in `LAW_SOURCES` in `app/ai/rag/ingest.py`
 
 ## Retrieval accuracy
 
-`python -m app.ai.rag.evaluate --retrieval-only`, top 3 articles per question,
-measured on 13 December 2026:
+`python -m app.ai.rag.evaluate --retrieval-only`, top 3 articles per question, with
+every law above. Measured on 16 December 2026, after adding the title search and the
+everyday-word expansion (see `app/ai/rag/retrieval.py`):
 
-| Questions | Expected article retrieved |
-| --- | --- |
-| OUG 34/2014 and OG 21/1992 (1-10) | 3/10, same as before the new laws |
-| OUG 140/2021, Legea 193/2000, Legea 365/2002 (11-20) | 3/10 |
-| Civil Code, private sellers (21-22) | 0/2 |
-| All | 6/22 |
+| Questions | Before (body text + vectors) | Now (+ titles, expanded words) |
+| --- | --- | --- |
+| OUG 34/2014 and OG 21/1992 (1-10) | 3/10 | 6/10 |
+| OUG 140/2021, Legea 193/2000, Legea 365/2002 (11-20) | 3/10 | 4/10 |
+| Civil Code, private sellers (21-22) | 0/2 | 0/2 |
+| All | 6/22 | 10/22 |
 
-Long articles (OUG 34/2014 Art. 6 and 8) are retrieved for many questions and push
-the expected one out of the top 3. That's why the legal report doesn't rely on search
-for its main topics: each topic asks for its articles by number (`TRADER_TOPICS` and
+Without the Civil Code excerpt, questions 1-20 score 11/20 (Q17 is lost to Civil Code
+art. 1707 once it is stored). The title search and the word expansion put OUG 34/2014
+art. 9 back in the top 3 for "în cât timp pot returna un produs": the new laws had
+pushed it out of the top 5. The word list was written while looking at these
+questions, so these numbers are optimistic.
+
+Long articles (OUG 34/2014 Art. 6, 8, 13 and 29) still take places that belong to the
+expected article. That's why the legal report doesn't rely on search for its main
+topics: each topic asks for its articles by number (`TRADER_TOPICS` and
 `PRIVATE_TOPICS` in `app/ai/rag/report.py`) and search only adds to them.
 
 ## Legal report accuracy
