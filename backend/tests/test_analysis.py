@@ -285,8 +285,8 @@ def test_real_mode_flags_a_reused_photo_and_stores_the_listing(monkeypatch, exam
         calls["find"] = (len(fingerprints), listing, seller, retention_days)
         return [3, 0][: len(fingerprints)]
 
-    def save(connection, fingerprints, listing, seller, retention_days):
-        calls["save"] = (len(fingerprints), listing, seller, retention_days)
+    def save(connection, analysis_id, fingerprints, listing, seller, retention_days):
+        calls["save"] = (analysis_id, len(fingerprints), listing, seller, retention_days)
 
     monkeypatch.setattr(db, "find_photo_reuse", find)
     monkeypatch.setattr(db, "save_photo_fingerprints", save)
@@ -299,7 +299,7 @@ def test_real_mode_flags_a_reused_photo_and_stores_the_listing(monkeypatch, exam
     listing = "https://olx.ro/d/oferta/iphone-15-pro-sigilat-IDexample.html"
     seller = db.seller_hash("cui:12345678")
     assert calls["find"] == (2, listing, seller, 90)
-    assert calls["save"] == (2, listing, seller, 90)
+    assert calls["save"] == ("reuse-wiring", 2, listing, seller, 90)
     first, second = result.images
     assert "This photo also appears in 3 other listings" in first.signals
     assert not any(signal.startswith("This photo also appears") for signal in second.signals)
@@ -361,8 +361,8 @@ def test_reanalysing_a_listing_counts_it_once_in_a_real_database(monkeypatch, ex
                 rows = cursor.fetchall()
         finally:
             connection.close()
-        assert len(rows) == 1  # four analyses, one listing, one photo
-        assert "vanzator" not in rows[0][0].lower()
+        assert len(rows) == 4  # append-only: one row per analysis, counted once
+        assert all("vanzator" not in row[0].lower() for row in rows)
     finally:
         connection = db.connect(url)
         try:

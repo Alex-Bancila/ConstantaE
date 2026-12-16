@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS image_results (
 
 CREATE TABLE IF NOT EXISTS image_phashes (
     id BIGSERIAL PRIMARY KEY,
+    analysis_id TEXT NOT NULL,
     listing_url TEXT NOT NULL,
     seller_hash TEXT NOT NULL,
     dhash TEXT NOT NULL,
@@ -55,7 +56,6 @@ CREATE TABLE IF NOT EXISTS image_phashes (
     seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS ix_image_phashes_listing_url ON image_phashes (listing_url);
 CREATE INDEX IF NOT EXISTS ix_image_phashes_seen_at ON image_phashes (seen_at);
 """
 
@@ -129,13 +129,37 @@ def save_analysis(connection: Any, result: AnalysisResponse, page: PageData | No
         raise
 
 
-def listing_key(url: str | None) -> str | None:
-    """The listing's canonical URL: scheme, host and path, without query or fragment.
+# Marketplaces whose listing URL path identifies the listing (OLX "-ID....html", eMAG
+# "/pd/<code>/", Vinted "/items/<id>-...", and so on: the sites in extension/lib/adapters.ts).
+# Their query strings only carry search and tracking state, so they are dropped.
+PATH_IDENTIFIED_HOSTS = (
+    "olx.ro",
+    "emag.ro",
+    "vinted.ro",
+    "lajumate.ro",
+    "okazii.ro",
+    "publi24.ro",
+    "altex.ro",
+    "flanco.ro",
+)
 
-    Reuse is counted per listing (issue #104), so every analysis of one page must map to
-    the same key. Lowercases the scheme and host, drops a leading "www." and a trailing
-    slash. Returns None when the URL has no host.
+# Query parameters that never identify a listing (dropped on every other site).
+_TRACKING_PARAMS = frozenset(
+    {"fbclid", "gclid", "gbraid", "wbraid", "msclkid", "yclid", "mc_cid", "mc_eid", "ref", "_ga"}
+)
+
+
+def listing_key(url: str | None) -> str | None:
+    """The listing's canonical URL, so every analysis of one listing gets the same key.
+
+    Scheme, host (lowercase, without "www.") and path (without a trailing slash). On the
+    marketplaces in PATH_IDENTIFIED_HOSTS the path identifies the listing, so the query
+    is dropped. Elsewhere a shop may identify the product in the query
+    (?product_id=123), so the query is kept, sorted, minus utm_* and other tracking
+    parameters. The fragment is always dropped. Returns None when the URL has no host.
     """
+    from urllib.parse import parse_qsl, urlencode
+
     if not url:
         return None
     parts = urlparse(url.strip())
@@ -143,8 +167,15 @@ def listing_key(url: str | None) -> str | None:
     if not host:
         return None
     scheme = (parts.scheme or "https").lower()
-    path = parts.path.rstrip("/")
-    return f"{scheme}://{host}{path}"
+    key = f"{scheme}://{host}{parts.path.rstrip('/')}"
+    if any(host == domain or host.endswith(f".{domain}") for domain in PATH_IDENTIFIED_HOSTS):
+        return key
+    params = sorted(
+        (name, value)
+        for name, value in parse_qsl(parts.query, keep_blank_values=True)
+        if not name.lower().startswith("utm_") and name.lower() not in _TRACKING_PARAMS
+    )
+    return f"{key}?{urlencode(params)}" if params else key
 
 
 def seller_identity(page: PageData | None) -> str:
@@ -201,10 +232,10 @@ def find_photo_reuse(
 ) -> list[int]:
     """For each fingerprint, count the other listings, by other sellers, with that photo.
 
-    One query per analysis: it loads the recent fingerprints of every other listing
-    whose seller hash differs from `seller`, then compares them in Python (Postgres
-    cannot index Hamming distance). A listing counts once per photo, however many of
-    its photos match, and however many times it was analysed.
+    One query per analysis: it loads the recent fingerprints stored by every analysis of
+    another listing whose seller hash differs from `seller`, compares them in Python
+    (Postgres cannot index Hamming distance), and counts distinct listing URLs. Rows are
+    append-only, so a listing analysed many times still counts once.
     """
     from app.ai.vision.reuse import Fingerprint, is_match
 
@@ -213,7 +244,7 @@ def find_photo_reuse(
     with connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT listing_url, dhash, phash FROM image_phashes
+            SELECT DISTINCT listing_url, dhash, phash FROM image_phashes
             WHERE seller_hash <> %s
               AND listing_url <> %s
               AND seen_at >= now() - make_interval(days => %s)
@@ -230,15 +261,18 @@ def find_photo_reuse(
 
 def save_photo_fingerprints(
     connection: Any,
+    analysis_id: str,
     fingerprints: list["Fingerprint"],
     listing: str,
     seller: str,
     retention_days: int,
 ) -> None:
-    """Replace a listing's stored fingerprints and drop rows past the retention limit.
+    """Append this analysis's fingerprints and drop rows past the retention limit.
 
-    A listing keeps only the fingerprints of its latest analysis, so re-analysing a
-    page never adds rows. Rows older than `retention_days` are deleted on every save.
+    Rows are keyed by the server-side analysis_id and never deleted or replaced by a
+    later submission: the listing URL and seller come from the client, so letting one
+    submission remove another's rows would let anyone hide a reused photo by posting
+    the listing's URL with other images. The only delete is by age.
     """
     try:
         with connection.cursor() as cursor:
@@ -246,14 +280,13 @@ def save_photo_fingerprints(
                 "DELETE FROM image_phashes WHERE seen_at < now() - make_interval(days => %s)",
                 (retention_days,),
             )
-            cursor.execute("DELETE FROM image_phashes WHERE listing_url = %s", (listing,))
             for fingerprint in fingerprints:
                 cursor.execute(
                     """
-                    INSERT INTO image_phashes (listing_url, seller_hash, dhash, phash)
-                    VALUES (%s, %s, %s, %s)
+                    INSERT INTO image_phashes (analysis_id, listing_url, seller_hash, dhash, phash)
+                    VALUES (%s, %s, %s, %s, %s)
                     """,
-                    (listing, seller, fingerprint.dhash, fingerprint.phash),
+                    (analysis_id, listing, seller, fingerprint.dhash, fingerprint.phash),
                 )
         connection.commit()
     except Exception:

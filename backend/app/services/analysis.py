@@ -110,7 +110,7 @@ def run_timed(analysis_id: str, page: PageData) -> tuple[AnalysisResponse, Stage
         if settings.llm_api_key:
             _, match_ms = _timed(lambda: _add_listing_match_signals(page, images, downloaded))
         if settings.database_url:
-            _, reuse_ms = _timed(lambda: _check_photo_reuse(page, images, downloaded))
+            _, reuse_ms = _timed(lambda: _check_photo_reuse(analysis_id, page, images, downloaded))
 
     timings = StageTimings(
         trust_ms=trust_ms,
@@ -206,15 +206,20 @@ def _add_listing_match_signals(
 
 
 def _check_photo_reuse(
-    page: PageData, images: list[ImageResult], downloaded: list[tuple[str, bytes]]
+    analysis_id: str,
+    page: PageData,
+    images: list[ImageResult],
+    downloaded: list[tuple[str, bytes]],
 ) -> None:
     """Flag photos already seen in other sellers' listings, then remember this listing's.
 
     Issue #104. Appends "This photo also appears in N other listings" to the matching
     ImageResult, where N counts distinct listings (canonical URLs) by sellers other
-    than this one. Then replaces this listing's stored fingerprints, so analysing the
-    same page again never inflates the count. Needs DATABASE_URL; any error is logged
-    and leaves the images unchanged.
+    than this one, so analysing the same page again never inflates the count. Then
+    appends this analysis's fingerprints under its server-side analysis_id; nothing a
+    client submits can delete or replace rows stored by another submission. The URL
+    and seller are client-reported, so the signal stays a hedged observation, never an
+    accusation. Needs DATABASE_URL; any error is logged and leaves the images unchanged.
     """
     from app.ai.vision import reuse
 
@@ -239,7 +244,9 @@ def _check_photo_reuse(
         connection = db.connect()
         try:
             counts = db.find_photo_reuse(connection, fingerprints, listing, seller, retention_days)
-            db.save_photo_fingerprints(connection, fingerprints, listing, seller, retention_days)
+            db.save_photo_fingerprints(
+                connection, analysis_id, fingerprints, listing, seller, retention_days
+            )
         finally:
             connection.close()
     except Exception as error:  # noqa: BLE001 - reuse detection must not break the analysis

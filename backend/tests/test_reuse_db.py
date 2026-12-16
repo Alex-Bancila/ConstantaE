@@ -65,8 +65,18 @@ class FetchConnection:
         "https://olx.ro/d/oferta/iphone-13-IDabc.html",
     ],
 )
-def test_listing_key_drops_query_fragment_and_case(url):
+def test_listing_key_on_a_marketplace_drops_query_fragment_and_case(url):
     assert db.listing_key(url) == "https://olx.ro/d/oferta/iphone-13-IDabc.html"
+
+
+def test_listing_key_on_other_sites_keeps_identifying_query_parameters():
+    # A shop that is not one of the supported marketplaces may put the product in the query.
+    first = db.listing_key("https://shop.example/product.php?id=1&utm_source=fb&fbclid=x#top")
+    assert first == "https://shop.example/product.php?id=1"
+    assert db.listing_key("https://shop.example/product.php?id=2") != first
+    assert db.listing_key("https://shop.example/p?b=2&a=1") == db.listing_key(
+        "https://shop.example/p?a=1&b=2"
+    )
 
 
 def test_listing_key_keeps_different_listings_apart():
@@ -121,22 +131,25 @@ def test_seller_hash_without_a_secret_is_plain_sha256(monkeypatch):
     assert db.seller_hash("cui:2864518") == hashlib.sha256(b"cui:2864518").hexdigest()
 
 
-def test_save_photo_fingerprints_expires_old_rows_then_replaces_the_listing():
+def test_save_photo_fingerprints_only_appends_and_expires_by_age():
     connection = FetchConnection()
 
-    db.save_photo_fingerprints(connection, [PHOTO, OTHER_PHOTO], "https://x.ro/p", "seller1", 90)
+    db.save_photo_fingerprints(
+        connection, "analysis-1", [PHOTO, OTHER_PHOTO], "https://x.ro/p", "seller1", 90
+    )
 
     queries = connection.cursor_instance.queries
-    assert queries[0] == (
-        "DELETE FROM image_phashes WHERE seen_at < now() - make_interval(days => %s)",
-        (90,),
-    )
-    assert queries[1] == ("DELETE FROM image_phashes WHERE listing_url = %s", ("https://x.ro/p",))
+    deletes = [q for q in queries if q[0].startswith("DELETE")]
+    # The only delete is by age: no submission can remove rows stored by another one.
+    assert deletes == [
+        ("DELETE FROM image_phashes WHERE seen_at < now() - make_interval(days => %s)", (90,))
+    ]
     inserts = [q[1] for q in queries if q[0].startswith("INSERT INTO image_phashes")]
     assert inserts == [
-        ("https://x.ro/p", "seller1", PHOTO.dhash, PHOTO.phash),
-        ("https://x.ro/p", "seller1", OTHER_PHOTO.dhash, OTHER_PHOTO.phash),
+        ("analysis-1", "https://x.ro/p", "seller1", PHOTO.dhash, PHOTO.phash),
+        ("analysis-1", "https://x.ro/p", "seller1", OTHER_PHOTO.dhash, OTHER_PHOTO.phash),
     ]
+    assert not any(q[0].startswith("UPDATE") for q in queries)
     assert connection.commits == 1
 
 
@@ -179,23 +192,28 @@ def test_reuse_counts_listings_in_a_real_database():
     listing_b = f"https://seller-b-{run}.ro/listing"
     listing_b2 = f"https://seller-b-{run}.ro/other-listing"
     connection = db.connect(url)
+
+    def save(fingerprints, listing, seller):
+        db.save_photo_fingerprints(
+            connection, f"test-{uuid.uuid4().hex}", fingerprints, listing, seller, 90
+        )
+
+    def find(fingerprint, listing, seller):
+        return db.find_photo_reuse(connection, [fingerprint], listing, seller, 90)
+
     try:
         # Seller B's one listing analysed four times: still one listing.
         for _ in range(4):
-            db.save_photo_fingerprints(connection, [PHOTO], listing_b, "seller-b", 90)
-        assert db.find_photo_reuse(connection, [PHOTO_COPY], listing_a, "seller-a", 90) == [1]
+            save([PHOTO], listing_b, "seller-b")
+        assert find(PHOTO_COPY, listing_a, "seller-a") == [1]
 
         # The same seller's own photos are not reuse; neither is the same listing.
-        assert db.find_photo_reuse(connection, [PHOTO], listing_b2, "seller-b", 90) == [0]
-        assert db.find_photo_reuse(connection, [PHOTO], listing_b, "seller-x", 90) == [0]
+        assert find(PHOTO, listing_b2, "seller-b") == [0]
+        assert find(PHOTO, listing_b, "seller-x") == [0]
 
         # A second listing by seller B with the same photo: two other listings.
-        db.save_photo_fingerprints(connection, [PHOTO], listing_b2, "seller-b", 90)
-        assert db.find_photo_reuse(connection, [PHOTO], listing_a, "seller-a", 90) == [2]
-
-        # Re-analysing a listing replaces its rows: B's first listing no longer has it.
-        db.save_photo_fingerprints(connection, [OTHER_PHOTO], listing_b, "seller-b", 90)
-        assert db.find_photo_reuse(connection, [PHOTO], listing_a, "seller-a", 90) == [1]
+        save([PHOTO], listing_b2, "seller-b")
+        assert find(PHOTO, listing_a, "seller-a") == [2]
 
         # Rows past the retention limit are not matched, and the next save deletes them.
         with connection.cursor() as cursor:
@@ -205,8 +223,8 @@ def test_reuse_counts_listings_in_a_real_database():
                 (listing_b2,),
             )
         connection.commit()
-        assert db.find_photo_reuse(connection, [PHOTO], listing_a, "seller-a", 90) == [0]
-        db.save_photo_fingerprints(connection, [PHOTO], listing_a, "seller-a", 90)
+        assert find(PHOTO, listing_a, "seller-a") == [1]
+        save([OTHER_PHOTO], listing_a, "seller-a")
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT count(*) FROM image_phashes WHERE listing_url = %s", (listing_b2,)
@@ -217,6 +235,45 @@ def test_reuse_counts_listings_in_a_real_database():
             cursor.execute(
                 "DELETE FROM image_phashes WHERE listing_url = ANY(%s)",
                 ([listing_a, listing_b, listing_b2],),
+            )
+        connection.commit()
+        connection.close()
+
+
+# Security: page.url comes from the client, so posting a known listing's URL with other
+# images must not wipe or replace the hashes an earlier submission stored for it.
+@pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="TEST_DATABASE_URL not set")
+def test_a_second_submission_of_the_same_url_keeps_the_first_ones_hashes():
+    url = os.environ["TEST_DATABASE_URL"]
+    db.migrate(url)
+    run = uuid.uuid4().hex[:8]
+    scam_listing = f"https://olx.ro/d/oferta/scam-{run}.html"
+    my_listing = f"https://olx.ro/d/oferta/mine-{run}.html"
+    connection = db.connect(url)
+    try:
+        db.save_photo_fingerprints(connection, f"first-{run}", [PHOTO], scam_listing, "scammer", 90)
+        # Same URL again, with a different photo and even a different seller.
+        db.save_photo_fingerprints(
+            connection, f"second-{run}", [OTHER_PHOTO], scam_listing, "someone-else", 90
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT analysis_id, dhash FROM image_phashes WHERE listing_url = %s"
+                " ORDER BY analysis_id",
+                (scam_listing,),
+            )
+            assert cursor.fetchall() == [
+                (f"first-{run}", PHOTO.dhash),
+                (f"second-{run}", OTHER_PHOTO.dhash),
+            ]
+        # The first submission's photo is still found, and the listing counts once.
+        assert db.find_photo_reuse(connection, [PHOTO_COPY], my_listing, "me", 90) == [1]
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "DELETE FROM image_phashes WHERE listing_url = ANY(%s)",
+                ([scam_listing, my_listing],),
             )
         connection.commit()
         connection.close()

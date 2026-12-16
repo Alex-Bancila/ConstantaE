@@ -104,8 +104,9 @@ the user:
 - **Photo reuse** ([#104](https://github.com/Alex-Bancila/ConstantaE/issues/104),
   [details](photo-reuse.md)): the `image_phashes` table keeps, for up to 3 photos of each
   analysed listing, two perceptual hashes (64-bit numbers that cannot be turned back into
-  the photo), the listing's URL without its query string, and a keyed hash (HMAC) of the
-  seller's CUI or name, never the name itself. Rows are deleted after
+  the photo), the listing's URL (without tracking parameters), and a keyed hash (HMAC) of
+  the seller's CUI or name, never the name itself. Rows are only ever added, never
+  replaced by a later submission. Rows are deleted after
   `PHOTO_REUSE_RETENTION_DAYS` (90 days by default) and are not linked to any user.
 - **Listing match** ([#103](https://github.com/Alex-Bancila/ConstantaE/issues/103),
   [details](listing-match.md)): when `LLM_API_KEY` is set, up to 3 of the listing's

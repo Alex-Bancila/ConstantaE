@@ -49,13 +49,30 @@ hashes must agree.
 
 ## Counting listings, not analyses
 
-Rows are keyed by the listing's **canonical URL** (`app/db.py`, `listing_key`): scheme,
-host (lowercase, without `www.`) and path, with no query string or fragment. Analysing
-a listing again **replaces** its rows, so it never counts twice. N is the number of
-distinct other listings whose photo matches.
+Each analysis **appends** its fingerprints under its own server-generated
+`analysis_id`, together with the listing's **canonical URL** (`app/db.py`,
+`listing_key`). N is computed at read time as the number of **distinct** listing URLs,
+other than the current one, whose seller differs and whose photo matches. A listing
+analysed many times therefore counts once.
 
-Limitation: a site that puts the listing ID only in the query string would make its
-listings share one key. That can only lower N, never raise it.
+The canonical URL is the scheme, host (lowercase, without `www.`) and path, without the
+fragment. On the supported marketplaces (OLX, eMAG, Vinted, LaJumate, Okazii, Publi24,
+Altex, Flanco; see `extension/lib/adapters.ts`) the path identifies the listing, so the
+query string, which only carries search and tracking state, is dropped. On any other
+site the query is kept (a shop may use `?id=123`), sorted, minus `utm_*` and other
+tracking parameters.
+
+## Trust model
+
+The listing URL, the seller and the photos all come from the client: anyone can post
+`/analyze` with any URL. So:
+
+- **Nothing a submission sends can delete or replace another submission's rows.** Rows
+  are only ever inserted; the only delete is the retention clean-up by age. Posting a
+  known scam listing's URL with other photos therefore cannot hide its reused photos.
+- A client can still *add* rows with a made-up URL and seller. That is inherent to the
+  design, so the signal stays a hedged observation ("This photo also appears in N other
+  listings"), never an accusation, and it is one signal among several in the summary.
 
 ## Telling sellers apart
 
@@ -74,14 +91,15 @@ set `SELLER_HASH_SECRET`**. Changing the secret makes old rows stop matching sel
 
 ## Storage and retention
 
-Migration `0003_add_image_phashes.py` adds `image_phashes`:
+Migration `0003_add_image_phashes.py` adds `image_phashes` (append-only):
 
 | Column | Note |
 |---|---|
+| `analysis_id` | the server-generated id of the analysis that stored the row |
 | `listing_url` | canonical listing URL (see above) |
 | `seller_hash` | HMAC of the seller identity, never the name or CUI |
 | `dhash`, `phash` | 16-char hex perceptual hashes |
-| `seen_at` | when the listing was last analysed |
+| `seen_at` | when the row was stored |
 
 Rows older than `PHOTO_REUSE_RETENTION_DAYS` (default **90**) are not matched, and every
 save deletes them. Only the hashes are stored, never the image bytes or the image URLs.
@@ -92,7 +110,7 @@ save deletes them. Only the hashes are stored, never the image bytes or the imag
 |---|---|
 | Model / API calls | 0 (local hashes, no LLM) |
 | Extra image downloads | up to 3 per analysis, shared with the #103 check; none when neither `LLM_API_KEY` nor `DATABASE_URL` is set |
-| Postgres queries per analysis | 1 read (recent rows of other sellers), 1 retention delete, 1 listing delete, up to 3 inserts |
+| Postgres queries per analysis | 1 read (recent rows of other sellers' listings), 1 retention delete, up to 3 inserts |
 | Per-analysis overhead | logged as `reuse=<ms>` in the analysis log line |
 
 The lookup compares hashes in Python (Postgres cannot index Hamming distance); the

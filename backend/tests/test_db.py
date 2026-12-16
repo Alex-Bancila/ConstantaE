@@ -196,6 +196,7 @@ def test_alembic_migrations_generate_expected_tables_and_cascades():
     assert "saved_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL" in sql
     assert "CONSTRAINT uq_saved_analyses_user_analysis UNIQUE (user_id, analysis_id)" in sql
     assert "CREATE TABLE IF NOT EXISTS image_phashes" in sql
+    assert "analysis_id TEXT NOT NULL" in sql
     assert "listing_url TEXT NOT NULL" in sql
     assert "seller_hash TEXT NOT NULL" in sql
     assert "dhash TEXT NOT NULL" in sql
