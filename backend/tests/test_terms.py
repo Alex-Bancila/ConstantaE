@@ -298,6 +298,7 @@ def test_patterns_recognise_clear_cut_clauses(sentence, kind):
         "Garanția comercială este de 12 luni, pe lângă garanția legală de 2 ani.",
         "Produsele personalizate nu pot fi returnate.",
         "Produsele de igienă desigilate nu pot fi returnate.",
+        "Hrana pentru animale desigilată nu poate fi returnată.",
         "Nu acceptăm colete trimise cu ramburs.",
         "Comenzile sunt livrate în 2 zile lucrătoare.",
         "Banii se returnează în 14 zile de la primirea coletului returnat.",

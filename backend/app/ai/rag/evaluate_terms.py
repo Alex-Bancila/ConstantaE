@@ -28,6 +28,7 @@ patterns of terms.py flag anything, and a clean text passes when nothing is flag
 
 import argparse
 import json
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -178,6 +179,8 @@ def main() -> None:
 
     if args.rules_only:
         write_summary: WriteSummary = _llm_unavailable
+        # Every check would log the "failed" LLM call with a traceback.
+        logging.getLogger("app.ai.rag.terms").setLevel(logging.CRITICAL)
     else:
         from app.ai.rag.llm import write_summary
 

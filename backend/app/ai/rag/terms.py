@@ -310,7 +310,7 @@ _CLAUSE_BREAK = re.compile(r"[,;:()]|\s(?:iar|dar|insa|and|but)\s")
 # or a rule about how to return, not whether.
 _EXCEPTION = re.compile(
     r"personaliz|la\s+comanda|dupa\s+specificati|igien|cosmetic|lenjerie|costum\w*\s+de\s+baie"
-    r"|perisabil|aliment|sigilat\w*\s+(?:audio|video|software)|bilet|continut\w*\s+digital"
+    r"|perisabil|aliment|hran[aei]|sigilat\w*\s+(?:audio|video|software)|bilet|continut\w*\s+digital"
     r"|\bramburs\b|plata\s+la\s+destinatie|fara\s+awb|nesolicitat|neanuntat"
 )
 _NO_RETURNS = re.compile(
