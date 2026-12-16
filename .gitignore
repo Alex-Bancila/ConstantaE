@@ -13,6 +13,9 @@ node_modules/
 .env.*
 !.env.example
 
+# Database dumps from the production backup service (deploy/compose.yml)
+deploy/backups/
+
 # Test output
 qa/e2e/screenshots/
 qa/images_extra/
