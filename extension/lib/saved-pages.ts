@@ -1,5 +1,7 @@
+import { legalReportAdapter } from './legal-contract';
+import { normalizeLegalView } from './legal-view';
 import { AuthError } from './messages';
-import type { AnalysisResponse } from './types';
+import type { AnalysisResponse, LegalReport } from './types';
 
 // Frontend view models; saved-pages-contract.ts maps the backend responses into them.
 export interface SavedPageSummary {
@@ -74,8 +76,19 @@ export function savedDetail(value: SavedPageDetail): SavedPageDetail {
     trust: analysis.trust === null ? null : { score: analysis.trust.score,
       checks: analysis.trust.checks.map((check) => ({ id: check.id, passed: check.passed, message: check.message })),
       notices: [...(analysis.trust.notices ?? [])] },
-    legal: analysis.legal === null ? null : { summary: analysis.legal.summary,
-      citations: analysis.legal.citations.map((citation) => ({ law: citation.law, article: citation.article, text: citation.text, link: citation.link })) },
+    legal: analysis.legal === null ? null : savedLegal(analysis.legal),
     photoSummary: analysis.photoSummary ?? null,
   } };
+}
+
+// A structured legal report (#90) is kept only in the form normalizeLegalView accepts, so a
+// reopened analysis shows the same sections as a live one and extra fields are dropped.
+function savedLegal(legal: LegalReport): LegalReport {
+  const report = { summary: legal.summary,
+    citations: legal.citations.map((citation) => ({ law: citation.law, article: citation.article, text: citation.text, link: citation.link })) };
+  const decoded = legalReportAdapter.decode(legal);
+  if (decoded === null) return report;
+  const view = normalizeLegalView(decoded);
+  // Invalid structured data keeps only the flag, so the popup still shows its incomplete note.
+  return (view ? { ...report, ...view } : { ...report, incomplete: true }) as LegalReport;
 }

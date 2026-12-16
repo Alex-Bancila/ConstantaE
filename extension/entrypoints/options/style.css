@@ -21,3 +21,14 @@ html.saved-options { width: auto; }
 .saved-detail > .analysis-results { margin-top: 24px; }
 .saved-footer { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--separator); color: var(--secondary); font-size: 12px; }
 @media (max-width: 600px) { .saved-pages { padding: 14px; } }
+.account-data { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--separator); }
+.account-data h3 { font-size: 13px; font-weight: 600; }
+.account-data-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
+.account-data-actions .button { width: auto; }
+.button-danger { background: var(--surface); border-color: var(--risk); color: var(--risk); }
+.button-danger:hover { background: var(--error-surface); }
+.button-danger-solid { background: var(--risk); color: #121819; }
+.button-danger-solid:hover { background: #f59da0; }
+.account-confirmation { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--risk); border-radius: 6px; background: var(--error-surface); }
+.account-notice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (forced-colors: active) { .button-danger, .button-danger-solid { border-color: ButtonText; } }

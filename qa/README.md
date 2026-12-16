@@ -6,6 +6,7 @@
 | `images/real/`, `images/ai/` | Labeled images for measuring the AI detector's accuracy |
 | `e2e/` | End-to-end tests that load the built extension into Chromium |
 | `terms/` | Return-policy and terms texts with the illegal clauses they contain, for the terms check (see `terms/README.md`) |
+| `demo2-dry-run.md` | The Demo 2 rehearsal checklist: steps and expected results on the hosted backend (#108) |
 
 The repository is public: only commit pages and images you are allowed to publish
 (your own photos, AI images you generated, or openly licensed ones). Keep the rest in
@@ -85,9 +86,19 @@ When a test fails, `smoke.mjs` saves `<page>-FAILED-popup.png` and
 ### In CI
 
 The `e2e` job in `.github/workflows/ci.yml` runs on every pull request. It starts Redis,
-the backend in mock mode (`AI_MODE=mock`, `ANAF_CHECK=false`) and the demo pages, builds
-the extension, then runs `flow.mjs` and `smoke.mjs` in headless Chromium. When it fails,
-the screenshots and the server logs are uploaded as the `e2e-failure` artifact of the run.
+Postgres (migrated with `alembic upgrade head`), the backend in mock mode
+(`AI_MODE=mock`, `ANAF_CHECK=false`) and the demo pages, builds the extension, then runs
+`flow.mjs`, `accounts.mjs` and `smoke.mjs` in headless Chromium. When it fails, the
+screenshots and the server logs are uploaded as the `e2e-failure` artifact of the run.
+
+### An account from start to end (`accounts.mjs`)
+
+`node --test qa/e2e/accounts.mjs` signs up, analyses a demo page, saves it, finds it in
+the list and opens it, checks that another account gets 404 and that a logged-out token
+stops working, deletes the account, then checks that the token gets 401 and the saved
+page is gone. It needs the same servers as `flow.mjs`, and the backend needs
+`DATABASE_URL`: accounts answer 503 without a database. The security rules behind it
+are tested in `backend/tests/test_account_security.py` (issue #107).
 
 In mock mode every image gets a fixed fake score, so `flow.mjs` skips the
 `aiProbabilityRange` check of `expected.json` for each score marked `[MOCK]`. Real scores

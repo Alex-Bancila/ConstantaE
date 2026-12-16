@@ -109,17 +109,20 @@ export function TrustSection({ trust }: { trust: TrustReport | null }) {
 export function LegalSection({ legal, trust }: { legal: LegalReport | null; trust?: TrustReport | null }) {
   let details: LegalView | null = null;
   let invalidDetails = false;
-  if (legal && legalReportAdapter) {
-    try { details = normalizeLegalView(legalReportAdapter.decode(legal)); invalidDetails = details === null; }
-    catch { invalidDetails = true; }
+  if (legal) {
+    try {
+      // null: a report from before #99/#100, which only has {summary, citations}.
+      const decoded = legalReportAdapter.decode(legal);
+      if (decoded !== null) { details = normalizeLegalView(decoded); invalidDetails = details === null; }
+    } catch { invalidDetails = true; }
   }
   const legacy = legal && typeof legal.summary === 'string' && Array.isArray(legal.citations);
   return (
     <section className="report-section" aria-labelledby="legal-heading">
       <h3 className="section-title" id="legal-heading">{t('legalReport')}</h3>
       {details ? <StructuredLegalReport details={details} trust={trust}/> : !legacy ? <p className="muted">{t('noLegalReport')}</p> : (
-        // Until #99/#100 the backend sends only {summary, citations}: show exactly that, with
-        // no notes about the parts that don't exist yet, so every report looks finished.
+        // A report from before #99/#100 is shown exactly as sent, with no notes about the parts
+        // it doesn't have. A structured report that fails validation adds the incomplete note.
         <>
           <p>{legal.summary}</p>
           <LegalCitations citations={legal.citations} descriptiveLabels={false}/>

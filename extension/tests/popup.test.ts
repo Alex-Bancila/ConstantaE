@@ -566,8 +566,12 @@ test('all result tabs and keyboard navigation preserve the photo summary and raw
     assert.equal(tabs[2]!.getAttribute('aria-selected'), 'true');
     assert.ok(ui.doc.activeElement === tabs[2], 'the third tab should have focus');
     assert.equal(ui.doc.getElementById('result-panel-images')!.hidden, true);
-    assert.ok(ui.doc.getElementById('result-panel-legal')!.textContent!.includes(result().legal!.summary));
-    assert.equal(ui.doc.querySelectorAll('#result-panel-legal a[rel="noopener noreferrer"]').length, 2);
+    // The shared mock sends a structured report (#99/#100), shown as rights, warnings and clauses.
+    const legalRights = (result().legal as unknown as { rights: { withdrawal: Array<{ text: string }> } }).rights;
+    assert.ok(ui.doc.getElementById('result-panel-legal')!.textContent!.includes(legalRights.withdrawal[0]!.text));
+    const legalLinks = ui.doc.querySelectorAll('#result-panel-legal a').length;
+    assert.ok(legalLinks > 0, 'the legal panel should link to the cited articles');
+    assert.equal(ui.doc.querySelectorAll('#result-panel-legal a[rel="noopener noreferrer"]').length, legalLinks);
     await ui.click('tabSeller');
     assert.equal(tabs[1]!.getAttribute('aria-selected'), 'true');
     assert.equal(ui.doc.getElementById('result-panel-seller')!.hidden, false);
