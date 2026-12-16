@@ -137,12 +137,6 @@ def _build_photo_summary(images: list[ImageResult], language: Language) -> str |
     return photo_summary.summarize(images, language)
 
 
-def _localize_image(image: ImageResult, language: Language) -> ImageResult:
-    """A copy of the (possibly cached) result with its signals in `language`."""
-    signals = [i18n.signal(signal, language) for signal in image.signals]
-    return image.model_copy(update={"signals": signals})
-
-
 def is_failed_image(result: ImageResult) -> bool:
     """True if the image could not be scored, so its result must not be cached."""
     return any(
@@ -150,6 +144,12 @@ def is_failed_image(result: ImageResult) -> bool:
         for signal in result.signals
         for prefix in (*FAILURE_SIGNALS, IMAGE_FAILED_SIGNAL)
     )
+
+
+def _localize_image(image: ImageResult, language: Language) -> ImageResult:
+    """A copy of the (possibly cached) result with its signals in `language`."""
+    signals = [i18n.signal(signal, language) for signal in image.signals]
+    return image.model_copy(update={"signals": signals})
 
 
 def _safe_trust(page: PageData) -> TrustReport | None:
