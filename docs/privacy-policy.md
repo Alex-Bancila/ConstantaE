@@ -1,8 +1,5 @@
 # ConstantaE privacy policy
 
-> **Draft (#111).** Before publishing, fill in the `[TO FILL]` contact email. Keep it in
-> sync with the code: it describes what the extension and backend actually do.
-
 [Română mai jos](#politica-de-confidențialitate-constantae)
 
 **Last updated:** 16 December 2026
@@ -107,7 +104,7 @@ object to its use, and complain to the Romanian data protection authority (ANSPD
 www.dataprotection.ro). You can export or delete your account data yourself from the
 extension's settings page. Because analyses that are not saved to an account are not
 linked to people, we can usually find one only by its page address. Write to us at
-**[TO FILL: contact email]**.
+**[ionut.bancila@stud.ubbcluj.ro](mailto:ionut.bancila@stud.ubbcluj.ro)**.
 
 ## 7. Changes
 
@@ -217,7 +214,7 @@ Conform GDPR poți cere ce date avem despre tine, corectarea sau ștergerea lor,
 opune folosirii lor și poți depune plângere la ANSPDCP (www.dataprotection.ro). Datele
 contului le poți descărca sau șterge singur din pagina de setări a extensiei. Pentru că
 analizele care nu sunt salvate într-un cont nu sunt legate de persoane, de obicei putem
-găsi una doar după adresa paginii. Scrie-ne la **[DE COMPLETAT: email de contact]**.
+găsi una doar după adresa paginii. Scrie-ne la **[ionut.bancila@stud.ubbcluj.ro](mailto:ionut.bancila@stud.ubbcluj.ro)**.
 
 ## 7. Modificări
 
