@@ -1,12 +1,11 @@
 # ConstantaE privacy policy
 
-> **Draft (#111).** Before publishing, fill in the `[TO FILL]` items (date, hosting,
-> contact email). Keep it in sync with the code: it describes what the extension and
-> backend actually do.
+> **Draft (#111).** Before publishing, fill in the `[TO FILL]` contact email. Keep it in
+> sync with the code: it describes what the extension and backend actually do.
 
 [Română mai jos](#politica-de-confidențialitate-constantae)
 
-**Last updated:** [TO FILL: date of publishing]
+**Last updated:** 16 December 2026
 
 ConstantaE is a browser extension made by a student team at Babeș-Bolyai University,
 Cluj-Napoca. It helps you check an online product listing: whether its photos look
@@ -69,7 +68,7 @@ To produce the analysis, the server:
   three product photos show the product in the title (it sends those photos and the title).
   Nothing about you is sent. Anthropic is in the United States.
 
-Our server runs at [TO FILL: hosting provider and country].
+Our server runs on Microsoft Azure, in its Austria East region (Vienna, Austria, in the EU).
 
 ## 5. How long we keep data
 
@@ -118,7 +117,7 @@ If this policy changes, we update it here and change the date at the top.
 
 # Politica de confidențialitate ConstantaE
 
-**Ultima actualizare:** [DE COMPLETAT: data publicării]
+**Ultima actualizare:** 16 decembrie 2026
 
 ConstantaE este o extensie de browser făcută de o echipă de studenți de la Universitatea
 Babeș-Bolyai din Cluj-Napoca. Te ajută să verifici un anunț de produs online: dacă pozele
@@ -180,7 +179,7 @@ Pentru analiză, serverul:
   activată, să verifice dacă cel mult trei poze arată produsul din titlu (trimite pozele și
   titlul). Nu se trimite nimic despre tine. Anthropic se află în Statele Unite.
 
-Serverul nostru rulează la [DE COMPLETAT: furnizorul de hosting și țara].
+Serverul nostru rulează pe Microsoft Azure, în regiunea Austria East (Viena, Austria, în UE).
 
 ## 5. Cât timp păstrăm datele
 
