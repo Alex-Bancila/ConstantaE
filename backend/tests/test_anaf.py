@@ -50,7 +50,7 @@ def anaf_reply(monkeypatch, anaf_on):
 
 
 def anaf_check(cui: str | None = CUI):
-    page = PageData(url="https://shop.ro", seller=Seller(cui=cui))
+    page = PageData(url="https://shop.ro", seller=Seller(cui=cui), language="en")
     checks = run_trust_checks(page).checks
     return next((check for check in checks if check.id == "cui_anaf"), None)
 

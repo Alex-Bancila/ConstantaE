@@ -6,7 +6,9 @@ from app.services.trust import run_trust_checks
 
 
 def price_check(title: str | None, price: float | None, currency: str | None = "RON"):
-    page = PageData(url="https://shop.ro", title=title, price=price, currency=currency)
+    page = PageData(
+        url="https://shop.ro", title=title, price=price, currency=currency, language="en"
+    )
     checks = run_trust_checks(page).checks
     return next((check for check in checks if check.id == "suspicious_price"), None)
 

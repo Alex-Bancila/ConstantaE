@@ -28,7 +28,7 @@ Starts an analysis of one product page.
 | `legalLinks.sol` | boolean | Page links to an out-of-court dispute resolution site: the ANPC SAL (`reclamatiisal.anpc.ro`) or EU online dispute resolution platform (`ec.europa.eu/consumers/odr`) |
 | `hasReturnPolicy` | boolean | Page shows or links to a return policy |
 | `policyText` | string \| null | Text of the shop's return policy and terms pages, read from same-origin links on the page. At most 20000 characters (longer is rejected with `422`). Optional; null when no page could be read |
-| `language` | `"ro"` \| `"en"` | Language for user-facing response text. Optional, defaults to `"ro"` |
+| `language` | `"ro"` \| `"en"` | Language of the texts in the response, see [Language](#language). Optional, defaults to `"ro"`; any other value is rejected with `422` |
 
 **Response: `AnalysisResponse`**
 
@@ -95,6 +95,41 @@ status is `"done"` or `"failed"`.
 ## `GET /health`
 
 Returns `{ "status": "ok" }` when the server is up.
+
+## Language
+
+The extension sends the browser UI language as `language` (`"ro"` or `"en"`; Romanian
+when the browser is in any other language). Without `language` the backend uses Romanian.
+Any other value, `null` included, is rejected with `422`, like any invalid field.
+
+The response splits into prose and codes:
+
+- **Prose follows `language`:** the trust `checks[].message` and `notices[]`,
+  `photoSummary` and the legal report. (With `AI_MODE=real`, the legal summary is still
+  always Romanian until the legal report work of #137 lands.)
+- **Image `signals[]` are canonical English codes in every language**, such as
+  `"No camera EXIF data"` or `"Model score 0.87 (<model>)"`. The photo summary, the image
+  cache and the tests rely on them, so they never change with `language`. The extension
+  translates them for display (`extension/lib/signals.ts`); a signal it does not know is
+  shown as it is.
+
+So a Romanian popup has no English text: the backend writes the prose in Romanian and the
+extension translates the signals.
+
+An analysis keeps the language of the `POST /analyze` that started it:
+`GET /analyze/{analysisId}` and a saved analysis return the same texts. Analysing again in
+the other language gives a new `analysisId`. The image results that are reused between
+analyses hold only the language-neutral signal codes, so a cached image never brings back
+the other language.
+
+Error details (`{ "detail": "..." }`) follow the `Accept-Language` request header, which
+the extension sets to the same language: `ro` or `en` by weight, Romanian when the header
+is missing or names neither. A `422` from request validation keeps FastAPI's list of
+errors, whose `msg` texts stay in English; read `type` and `loc` instead.
+
+Not translated: names and data from the page or from ANAF (product, company, camera and
+AI tool names), law names and the quoted article texts in `citations[].text`, which stay
+in Romanian.
 
 ## Accounts
 
