@@ -1,7 +1,9 @@
 """Add image_phashes for cross-listing photo reuse detection (issue #104).
 
-Stores a perceptual hash (dHash) of every analysed image, never the image itself, so
-we can tell when the same photo shows up in listings by different sellers.
+Stores two perceptual hashes of each analysed photo, never the image itself, keyed by
+the listing's canonical URL, so we can tell when the same photo shows up in listings by
+different sellers. The seller is stored only as a keyed hash. Rows expire after
+PHOTO_REUSE_RETENTION_DAYS (see docs/photo-reuse.md).
 
 Revision ID: 0003
 Revises: 0002
@@ -23,40 +25,40 @@ def upgrade() -> None:
     op.create_table(
         "image_phashes",
         sa.Column("id", sa.BigInteger(), primary_key=True, autoincrement=True),
-        sa.Column("analysis_id", sa.Text(), nullable=False),
-        sa.Column("url", sa.Text(), nullable=False),
-        # 64-bit dHash as a 16-char hex string (app.ai.vision.reuse.phash).
+        # Canonical listing URL: scheme, host and path, no query (app.db.listing_key).
+        # Reuse is counted per listing, and a re-analysis replaces the listing's rows.
+        sa.Column("listing_url", sa.Text(), nullable=False),
+        # HMAC-SHA256 of the seller's CUI, name or page host (app.db.seller_hash), so
+        # photos a seller reuses in their own listings are not flagged. Never the name.
+        sa.Column("seller_hash", sa.Text(), nullable=False),
+        # Two 64-bit perceptual hashes as 16-char hex (app.ai.vision.reuse.fingerprint).
+        sa.Column("dhash", sa.Text(), nullable=False),
         sa.Column("phash", sa.Text(), nullable=False),
-        # Identifies the seller of the listing, so reuse across the *same* seller
-        # (re-analysing one page, a seller's own catalogue) is not flagged. Derived in
-        # app.db.seller_key: CUI, else name, else the page host.
-        sa.Column("seller_key", sa.Text(), nullable=False),
         sa.Column(
-            "created_at",
+            "seen_at",
             sa.DateTime(timezone=True),
             nullable=False,
             server_default=sa.text("now()"),
         ),
-        sa.ForeignKeyConstraint(["analysis_id"], ["analyses.id"], ondelete="CASCADE"),
         if_not_exists=True,
     )
-    # Reuse lookup filters by seller_key (<> current) and scans the hashes; this index
-    # keeps that scan off the full table and speeds the per-seller dedup on insert.
+    # A re-analysis replaces the rows of its listing.
     op.create_index(
-        "ix_image_phashes_seller_key",
+        "ix_image_phashes_listing_url",
         "image_phashes",
-        ["seller_key"],
+        ["listing_url"],
         if_not_exists=True,
     )
+    # Retention: rows older than PHOTO_REUSE_RETENTION_DAYS are deleted and not matched.
     op.create_index(
-        "ix_image_phashes_analysis_id",
+        "ix_image_phashes_seen_at",
         "image_phashes",
-        ["analysis_id"],
+        ["seen_at"],
         if_not_exists=True,
     )
 
 
 def downgrade() -> None:
-    op.drop_index("ix_image_phashes_analysis_id", table_name="image_phashes")
-    op.drop_index("ix_image_phashes_seller_key", table_name="image_phashes")
+    op.drop_index("ix_image_phashes_seen_at", table_name="image_phashes")
+    op.drop_index("ix_image_phashes_listing_url", table_name="image_phashes")
     op.drop_table("image_phashes")

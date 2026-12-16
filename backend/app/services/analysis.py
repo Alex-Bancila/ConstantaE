@@ -98,16 +98,19 @@ def run_timed(analysis_id: str, page: PageData) -> tuple[AnalysisResponse, Stage
         images, images_ms = images_future.result()
         legal, legal_ms = legal_future.result()
 
-    # Optional listing-photo check (issue #103) and photo-reuse check (issue #104). Both
-    # need the first few images' bytes, so download them once and share them. Real mode
-    # only; failures are swallowed so they never break the rest of the analysis.
+    # Optional listing-photo check (issue #103, needs LLM_API_KEY) and photo-reuse check
+    # (issue #104, needs DATABASE_URL). Both need the first few images' bytes, so they
+    # are downloaded once and shared, and only when one of the checks can run. Real mode
+    # only; failures are logged and never break the rest of the analysis.
     match_ms = 0.0
     reuse_ms = 0.0
-    downloaded: list[tuple[str, bytes]] = []
-    if get_settings().ai_mode == "real":
+    settings = get_settings()
+    if settings.ai_mode == "real" and (settings.llm_api_key or settings.database_url):
         downloaded = _download_listing_images(page, images)
-        _, match_ms = _timed(lambda: _add_listing_match_signals(page, images, downloaded))
-        _, reuse_ms = _timed(lambda: _add_reuse_signals(page, images, downloaded, analysis_id))
+        if settings.llm_api_key:
+            _, match_ms = _timed(lambda: _add_listing_match_signals(page, images, downloaded))
+        if settings.database_url:
+            _, reuse_ms = _timed(lambda: _check_photo_reuse(page, images, downloaded))
 
     timings = StageTimings(
         trust_ms=trust_ms,
@@ -133,10 +136,6 @@ def run_timed(analysis_id: str, page: PageData) -> tuple[AnalysisResponse, Stage
         photo_summary=_build_photo_summary(images, page.language),
     )
     db.record(result, page)
-    # Store this listing's perceptual hashes only after its analyses row exists (FK), and
-    # only after the reuse lookup above, so a listing is never matched against itself.
-    if downloaded:
-        _save_reuse_phashes(page, analysis_id, downloaded)
     return result, timings
 
 
@@ -149,9 +148,7 @@ def _build_photo_summary(images: list[ImageResult], language: Language) -> str |
     return photo_summary.summarize(images, language)
 
 
-def _download_listing_images(
-    page: PageData, images: list[ImageResult]
-) -> list[tuple[str, bytes]]:
+def _download_listing_images(page: PageData, images: list[ImageResult]) -> list[tuple[str, bytes]]:
     """Download the first few scored photos once, shared by the #103 and #104 checks.
 
     Returns (url, bytes) for at most MAX_IMAGES images that downloaded cleanly; failed
@@ -179,8 +176,8 @@ def _add_listing_match_signals(
     """Append "does not match the title" / "stock photo" signals in place (issue #103).
 
     Runs one vision call over the already-downloaded photo bytes and appends the
-    resulting signals to the matching ImageResult. Any failure is logged and leaves the
-    images unchanged.
+    resulting signals to the matching ImageResult. Any failure (including a Redis error
+    from the verdict cache) is logged and leaves the images unchanged.
     """
     from app.ai.vision import listing_match
     from app.workers import listing_match_cache
@@ -189,12 +186,16 @@ def _add_listing_match_signals(
         return
 
     by_url = {image.url: image for image in images}
-    verdicts = listing_match.check_photos(
-        page.title,
-        downloaded,
-        cache_get=listing_match_cache.get,
-        cache_set=listing_match_cache.set,
-    )
+    try:
+        verdicts = listing_match.check_photos(
+            page.title,
+            downloaded,
+            cache_get=listing_match_cache.get,
+            cache_set=listing_match_cache.set,
+        )
+    except Exception as error:  # noqa: BLE001 - the check must not break the analysis
+        logger.warning("Listing-match check failed for %s: %s", page.url, error)
+        return
     for url, verdict in verdicts.items():
         image = by_url.get(url)
         if image is None:
@@ -204,81 +205,52 @@ def _add_listing_match_signals(
                 image.signals.append(signal)
 
 
-def _add_reuse_signals(
-    page: PageData,
-    images: list[ImageResult],
-    downloaded: list[tuple[str, bytes]],
-    analysis_id: str,
+def _check_photo_reuse(
+    page: PageData, images: list[ImageResult], downloaded: list[tuple[str, bytes]]
 ) -> None:
-    """Append "this photo also appears in N other listings" signals in place (issue #104).
+    """Flag photos already seen in other sellers' listings, then remember this listing's.
 
-    For each downloaded photo, computes its perceptual hash and asks Postgres how many
-    earlier listings by *different* sellers carry a matching hash. Needs DATABASE_URL;
-    without it (or on any DB error) it logs and leaves the images unchanged.
+    Issue #104. Appends "This photo also appears in N other listings" to the matching
+    ImageResult, where N counts distinct listings (canonical URLs) by sellers other
+    than this one. Then replaces this listing's stored fingerprints, so analysing the
+    same page again never inflates the count. Needs DATABASE_URL; any error is logged
+    and leaves the images unchanged.
     """
     from app.ai.vision import reuse
 
-    if not downloaded or not get_settings().database_url:
+    listing = db.listing_key(page.url)
+    if not downloaded or listing is None:
         return
 
     by_url = {image.url: image for image in images}
-    seller = db.seller_key(page)
     try:
+        checked: list[tuple[ImageResult, reuse.Fingerprint]] = []
+        for url, raw_bytes in downloaded:
+            image = by_url.get(url)
+            fingerprint = reuse.fingerprint(raw_bytes)
+            if image is not None and fingerprint is not None:
+                checked.append((image, fingerprint))
+        if not checked:
+            return
+
+        fingerprints = [fingerprint for _, fingerprint in checked]
+        seller = db.seller_hash(db.seller_identity(page))
+        retention_days = get_settings().photo_reuse_retention_days
         connection = db.connect()
         try:
-            for url, raw_bytes in downloaded:
-                image = by_url.get(url)
-                if image is None:
-                    continue
-                phash = reuse.phash(raw_bytes)
-                if phash is None:
-                    continue
-                others = db.count_reuse_by_other_sellers(
-                    connection,
-                    phash,
-                    seller,
-                    reuse.MATCH_MAX_DISTANCE,
-                    exclude_analysis_id=analysis_id,
-                )
-                if others > 0:
-                    signal = reuse.reuse_signal(others)
-                    if signal not in image.signals:
-                        image.signals.append(signal)
+            counts = db.find_photo_reuse(connection, fingerprints, listing, seller, retention_days)
+            db.save_photo_fingerprints(connection, fingerprints, listing, seller, retention_days)
         finally:
             connection.close()
     except Exception as error:  # noqa: BLE001 - reuse detection must not break the analysis
         logger.warning("Photo-reuse check failed for %s: %s", page.url, error)
-
-
-def _save_reuse_phashes(
-    page: PageData, analysis_id: str, downloaded: list[tuple[str, bytes]]
-) -> None:
-    """Store this listing's perceptual hashes for future reuse checks (issue #104).
-
-    Needs DATABASE_URL and the analyses row (written by db.record) to already exist.
-    Any DB error is logged, never raised.
-    """
-    from app.ai.vision import reuse
-
-    if not get_settings().database_url:
         return
 
-    entries: list[tuple[str, str]] = []
-    for url, raw_bytes in downloaded:
-        phash = reuse.phash(raw_bytes)
-        if phash is not None:
-            entries.append((url, phash))
-    if not entries:
-        return
-
-    try:
-        connection = db.connect()
-        try:
-            db.save_image_phashes(connection, analysis_id, entries, db.seller_key(page))
-        finally:
-            connection.close()
-    except Exception as error:  # noqa: BLE001 - never break the analysis over storage
-        logger.warning("Could not store photo hashes for %s: %s", analysis_id, error)
+    for (image, _), others in zip(checked, counts, strict=True):
+        if others > 0:
+            signal = reuse.reuse_signal(others)
+            if signal not in image.signals:
+                image.signals.append(signal)
 
 
 def is_failed_image(result: ImageResult) -> bool:

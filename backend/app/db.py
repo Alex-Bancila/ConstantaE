@@ -13,11 +13,14 @@ Create the tables once with `python -m app.db`.
 """
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 from app.config import get_settings
 from app.schemas import AnalysisResponse, PageData
+
+if TYPE_CHECKING:
+    from app.ai.vision.reuse import Fingerprint
 
 logger = logging.getLogger(__name__)
 
@@ -45,15 +48,15 @@ CREATE TABLE IF NOT EXISTS image_results (
 
 CREATE TABLE IF NOT EXISTS image_phashes (
     id BIGSERIAL PRIMARY KEY,
-    analysis_id TEXT NOT NULL REFERENCES analyses (id) ON DELETE CASCADE,
-    url TEXT NOT NULL,
+    listing_url TEXT NOT NULL,
+    seller_hash TEXT NOT NULL,
+    dhash TEXT NOT NULL,
     phash TEXT NOT NULL,
-    seller_key TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS ix_image_phashes_seller_key ON image_phashes (seller_key);
-CREATE INDEX IF NOT EXISTS ix_image_phashes_analysis_id ON image_phashes (analysis_id);
+CREATE INDEX IF NOT EXISTS ix_image_phashes_listing_url ON image_phashes (listing_url);
+CREATE INDEX IF NOT EXISTS ix_image_phashes_seen_at ON image_phashes (seen_at);
 """
 
 
@@ -126,75 +129,136 @@ def save_analysis(connection: Any, result: AnalysisResponse, page: PageData | No
         raise
 
 
-def seller_key(page: PageData | None) -> str:
-    """A stable identity for the listing's seller, used to tell sellers apart (issue #104).
+def listing_key(url: str | None) -> str | None:
+    """The listing's canonical URL: scheme, host and path, without query or fragment.
 
-    Prefers the seller CUI (unique per company), then the seller name, then the page host.
-    An empty page gives "unknown", which never matches another seller.
+    Reuse is counted per listing (issue #104), so every analysis of one page must map to
+    the same key. Lowercases the scheme and host, drops a leading "www." and a trailing
+    slash. Returns None when the URL has no host.
     """
+    if not url:
+        return None
+    parts = urlparse(url.strip())
+    host = (parts.hostname or "").lower().removeprefix("www.")
+    if not host:
+        return None
+    scheme = (parts.scheme or "https").lower()
+    path = parts.path.rstrip("/")
+    return f"{scheme}://{host}{path}"
+
+
+def seller_identity(page: PageData | None) -> str:
+    """A normalised identity for the listing's seller, used to tell sellers apart.
+
+    The seller CUI (unique per company, without the "RO" prefix), else the seller name
+    (lowercase, single spaces), else the page host. Never stored as is: see seller_hash.
+    """
+    from app.services.trust import normalize_cui
+
     if page is None:
         return "unknown"
-    if page.seller and page.seller.cui:
-        return f"cui:{page.seller.cui.strip().lower()}"
-    if page.seller and page.seller.name:
-        return f"name:{page.seller.name.strip().lower()}"
+    if page.seller and page.seller.cui and page.seller.cui.strip():
+        raw = page.seller.cui
+        return f"cui:{normalize_cui(raw) or ' '.join(raw.split()).upper()}"
+    if page.seller and page.seller.name and page.seller.name.strip():
+        return f"name:{' '.join(page.seller.name.split()).lower()}"
     host = urlparse(page.url).hostname if page.url else None
     return f"host:{host.lower()}" if host else "unknown"
 
 
-def save_image_phashes(
+_warned_unkeyed_seller_hash = False
+
+
+def seller_hash(identity: str) -> str:
+    """Keyed hash of a seller identity, so seller names are never stored in clear.
+
+    HMAC-SHA256 with SELLER_HASH_SECRET. Equal identities still give equal hashes, which
+    is all the reuse check needs. Without the secret it falls back to a plain SHA-256,
+    which someone holding the database could reverse for common names by guessing, so
+    a public server must set SELLER_HASH_SECRET.
+    """
+    import hashlib
+    import hmac
+
+    global _warned_unkeyed_seller_hash
+
+    secret = get_settings().seller_hash_secret
+    data = identity.encode("utf-8")
+    if secret:
+        return hmac.new(secret.encode("utf-8"), data, hashlib.sha256).hexdigest()
+    if not _warned_unkeyed_seller_hash:
+        logger.warning("SELLER_HASH_SECRET is not set: seller hashes are unkeyed SHA-256")
+        _warned_unkeyed_seller_hash = True
+    return hashlib.sha256(data).hexdigest()
+
+
+def find_photo_reuse(
     connection: Any,
-    analysis_id: str,
-    entries: list[tuple[str, str]],
+    fingerprints: list["Fingerprint"],
+    listing: str,
     seller: str,
+    retention_days: int,
+) -> list[int]:
+    """For each fingerprint, count the other listings, by other sellers, with that photo.
+
+    One query per analysis: it loads the recent fingerprints of every other listing
+    whose seller hash differs from `seller`, then compares them in Python (Postgres
+    cannot index Hamming distance). A listing counts once per photo, however many of
+    its photos match, and however many times it was analysed.
+    """
+    from app.ai.vision.reuse import Fingerprint, is_match
+
+    if not fingerprints:
+        return []
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT listing_url, dhash, phash FROM image_phashes
+            WHERE seller_hash <> %s
+              AND listing_url <> %s
+              AND seen_at >= now() - make_interval(days => %s)
+            """,
+            (seller, listing, retention_days),
+        )
+        rows = cursor.fetchall()
+    stored = [(url, Fingerprint(dhash=d, phash=p)) for url, d, p in rows]
+    return [
+        len({url for url, other in stored if is_match(fingerprint, other)})
+        for fingerprint in fingerprints
+    ]
+
+
+def save_photo_fingerprints(
+    connection: Any,
+    fingerprints: list["Fingerprint"],
+    listing: str,
+    seller: str,
+    retention_days: int,
 ) -> None:
-    """Store the perceptual hash of each analysed image (issue #104).
+    """Replace a listing's stored fingerprints and drop rows past the retention limit.
 
-    `entries` is (url, phash) per image. Re-inserting the same analysis first clears its
-    old rows, so a re-run does not pile up duplicate hashes for one listing.
+    A listing keeps only the fingerprints of its latest analysis, so re-analysing a
+    page never adds rows. Rows older than `retention_days` are deleted on every save.
     """
-    with connection.cursor() as cursor:
-        cursor.execute("DELETE FROM image_phashes WHERE analysis_id = %s", (analysis_id,))
-        for url, phash in entries:
+    try:
+        with connection.cursor() as cursor:
             cursor.execute(
-                """
-                INSERT INTO image_phashes (analysis_id, url, phash, seller_key)
-                VALUES (%s, %s, %s, %s)
-                """,
-                (analysis_id, url, phash, seller),
+                "DELETE FROM image_phashes WHERE seen_at < now() - make_interval(days => %s)",
+                (retention_days,),
             )
-    connection.commit()
-
-
-def count_reuse_by_other_sellers(
-    connection: Any,
-    phash: str,
-    seller: str,
-    max_distance: int,
-    exclude_analysis_id: str | None = None,
-) -> int:
-    """Count distinct earlier listings by *other* sellers whose photo matches `phash`.
-
-    "Matches" means a Hamming distance within `max_distance` between the stored dHash and
-    `phash`. Postgres can't index arbitrary Hamming distance, so candidate rows from other
-    sellers are fetched and compared in Python; the seller_key filter keeps the scan small.
-    A listing is counted once even if several of its photos match.
-    """
-    from app.ai.vision.reuse import hamming_distance
-
-    params: list[Any] = [seller]
-    query = "SELECT analysis_id, phash FROM image_phashes WHERE seller_key <> %s"
-    if exclude_analysis_id is not None:
-        query += " AND analysis_id <> %s"
-        params.append(exclude_analysis_id)
-
-    matched: set[str] = set()
-    with connection.cursor() as cursor:
-        cursor.execute(query, tuple(params))
-        for other_analysis_id, stored in cursor.fetchall():
-            if hamming_distance(phash, stored) <= max_distance:
-                matched.add(other_analysis_id)
-    return len(matched)
+            cursor.execute("DELETE FROM image_phashes WHERE listing_url = %s", (listing,))
+            for fingerprint in fingerprints:
+                cursor.execute(
+                    """
+                    INSERT INTO image_phashes (listing_url, seller_hash, dhash, phash)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (listing, seller, fingerprint.dhash, fingerprint.phash),
+                )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
 
 
 def record(result: AnalysisResponse, page: PageData | None = None) -> None:

@@ -196,9 +196,12 @@ def test_alembic_migrations_generate_expected_tables_and_cascades():
     assert "saved_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL" in sql
     assert "CONSTRAINT uq_saved_analyses_user_analysis UNIQUE (user_id, analysis_id)" in sql
     assert "CREATE TABLE IF NOT EXISTS image_phashes" in sql
+    assert "listing_url TEXT NOT NULL" in sql
+    assert "seller_hash TEXT NOT NULL" in sql
+    assert "dhash TEXT NOT NULL" in sql
     assert "phash TEXT NOT NULL" in sql
-    assert "seller_key TEXT NOT NULL" in sql
-    assert "FOREIGN KEY(analysis_id) REFERENCES analyses (id) ON DELETE CASCADE" in sql
+    assert "seen_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL" in sql
+    assert "seller_key" not in sql  # seller names are never stored in clear
 
 
 def test_alembic_downgrade_sql_drops_tables_in_reverse_order():
