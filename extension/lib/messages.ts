@@ -16,6 +16,8 @@ export type Message =
   | { type: 'LIST_SAVED_ANALYSES'; cursor: string | null }
   | { type: 'GET_SAVED_ANALYSIS'; id: string }
   | { type: 'DELETE_SAVED_ANALYSIS'; id: string }
+  | { type: 'EXPORT_ACCOUNT' }
+  | { type: 'DELETE_ACCOUNT' }
   | { type: 'SESSION_CHANGED'; user: AccountUser | null; expired?: boolean };
 
 export class AuthError extends Error {

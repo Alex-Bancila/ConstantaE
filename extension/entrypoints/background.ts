@@ -1,5 +1,5 @@
-import { analyzePage, deleteSavedAnalysis, getAnalysis, getMe, getSavedAnalysis, initializeAuthStorage,
-  listSavedAnalyses, logIn, logOut, saveAnalysis, signUp } from '@/lib/api';
+import { analyzePage, deleteAccount, deleteSavedAnalysis, exportAccount, getAnalysis, getMe, getSavedAnalysis,
+  initializeAuthStorage, listSavedAnalyses, logIn, logOut, saveAnalysis, signUp } from '@/lib/api';
 import { AuthError, type Message, reply } from '@/lib/messages';
 import type { AccountUser } from '@/lib/types';
 
@@ -36,6 +36,8 @@ export default defineBackground(() => {
       case 'LIST_SAVED_ANALYSES':
       case 'GET_SAVED_ANALYSIS':
       case 'DELETE_SAVED_ANALYSIS':
+      case 'EXPORT_ACCOUNT':
+      case 'DELETE_ACCOUNT':
         void reply(async () => {
           if (sender.id !== browser.runtime.id
             || !(['/popup.html', '/options.html'] as const).some((path) => sender.url?.split(/[?#]/)[0] === browser.runtime.getURL(path))) {
@@ -52,6 +54,8 @@ export default defineBackground(() => {
                 case 'LIST_SAVED_ANALYSES': return await listSavedAnalyses(message.cursor);
                 case 'GET_SAVED_ANALYSIS': return await getSavedAnalysis(message.id);
                 case 'DELETE_SAVED_ANALYSIS': return await deleteSavedAnalysis(message.id);
+                case 'EXPORT_ACCOUNT': return await exportAccount();
+                case 'DELETE_ACCOUNT': await deleteAccount(); sessionChanged(null); return null;
               }
             } catch (error) {
               if (error instanceof AuthError && error.code === 'authSessionExpired') sessionChanged(null, true);

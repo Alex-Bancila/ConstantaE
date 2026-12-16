@@ -5,7 +5,7 @@ import { AuthError } from './messages';
 import { mockAnalysis } from './mock';
 import { savedPagesContract } from './saved-pages-contract';
 import { savedDetail, savedList, validSavedId, type SavedPageDetail, type SavedPagesPage } from './saved-pages';
-import type { AccountUser, AnalysisResponse, AuthCredentials, AuthErrorCode, PageData } from './types';
+import type { AccountExport, AccountUser, AnalysisResponse, AuthCredentials, AuthErrorCode, PageData } from './types';
 
 export const API_URL = import.meta.env.WXT_API_URL ?? 'http://localhost:8000';
 const USE_MOCK = import.meta.env.WXT_USE_MOCK === 'true';
@@ -224,6 +224,30 @@ export async function getSavedAnalysis(id: string): Promise<SavedPageDetail> {
   const detail = savedDetail(savedPagesContract.decodeDetail(payload));
   if (detail.entry.id !== id) throw new AuthError('savedInvalidResponse');
   return detail;
+}
+
+async function accountToken(): Promise<string> {
+  const token = await savedToken();
+  if (!token) throw new AuthError('accountSignInRequired');
+  return token;
+}
+
+export async function exportAccount(): Promise<AccountExport> {
+  const token = await accountToken();
+  const data = await authRequest('/me/export', { method: 'GET' }, token) as Partial<AccountExport> | null;
+  if (!data || typeof data.exportedAt !== 'string' || !Array.isArray(data.savedAnalyses)) {
+    throw new AuthError('authInvalidResponse');
+  }
+  // Only the documented fields; the session token is never part of the reply.
+  return { exportedAt: data.exportedAt, user: accountUser(data.user), savedAnalyses: data.savedAnalyses };
+}
+
+/** DELETE /me: removes the account, its sessions and saved pages, then the local session. */
+export async function deleteAccount(): Promise<null> {
+  const token = await accountToken();
+  await authRequest('/me', { method: 'DELETE' }, token, { ignoreBody: true });
+  await clearSession();
+  return null;
 }
 
 export async function deleteSavedAnalysis(id: string): Promise<null> {

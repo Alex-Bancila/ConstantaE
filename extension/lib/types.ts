@@ -154,6 +154,15 @@ export interface AccountUser {
   createdAt?: string;
 }
 
+/** GET /me/export (#84): everything stored for the account, saved as a file by the options page. */
+export interface AccountExport {
+  /** ISO 8601, UTC. */
+  exportedAt: string;
+  user: AccountUser;
+  /** Each saved page with its full saved result, newest first. Kept as the backend sent it. */
+  savedAnalyses: unknown[];
+}
+
 /** Response of POST /auth/signup (201) and POST /auth/login (200). */
 export interface AuthResponse {
   /** The session token. Shown only this once; send it as `Authorization: Bearer`. */
@@ -200,4 +209,5 @@ export type AuthErrorCode =
   | 'authSessionExpired' | 'authSecureConnectionRequired'
   | 'authStorageError' | 'authRequestNotAllowed'
   | 'savedSignInRequired' | 'savedUnavailable' | 'savedNotFound'
-  | 'savedInvalidResponse' | 'savedInvalidRequest' | 'savedNotFinished' | 'savedExpired';
+  | 'savedInvalidResponse' | 'savedInvalidRequest' | 'savedNotFinished' | 'savedExpired'
+  | 'accountSignInRequired';
