@@ -13,6 +13,7 @@ from app import db
 from app.api import auth
 from app.api.deps import get_store
 from app.config import get_settings
+from app.i18n import error_detail
 from app.main import app
 from app.services import passwords, rate_limit, sessions
 from app.services.accounts import EmailTaken, MemoryAccountStore, PostgresAccountStore
@@ -114,7 +115,8 @@ def test_used_email_returns_409(client, store):
     response = signup(client, password="another password")
 
     assert response.status_code == 409
-    assert response.json() == {"detail": auth.EMAIL_TAKEN}
+    # Romanian when the request has no Accept-Language (issue #81).
+    assert response.json() == {"detail": error_detail(auth.EMAIL_TAKEN, "ro")}
 
 
 def test_email_is_trimmed_and_lowercased(client, store):
@@ -141,7 +143,8 @@ def test_wrong_password_and_unknown_email_get_the_same_401(client, store):
     unknown_email = login(client, email="nobody@example.ro")
 
     assert wrong_password.status_code == unknown_email.status_code == 401
-    assert wrong_password.json() == unknown_email.json() == {"detail": auth.INVALID_CREDENTIALS}
+    assert wrong_password.json() == unknown_email.json()
+    assert wrong_password.json() == {"detail": error_detail(auth.INVALID_CREDENTIALS, "ro")}
     assert wrong_password.headers.get("www-authenticate") == "Bearer"
     assert unknown_email.headers.get("www-authenticate") == "Bearer"
 
@@ -244,7 +247,7 @@ def test_missing_or_unknown_token_is_401(client, store, headers):
     for method, path in (("get", "/me"), ("post", "/auth/logout")):
         response = client.request(method, path, headers=headers)
         assert response.status_code == 401
-        assert response.json() == {"detail": "Not authenticated"}
+        assert response.json() == {"detail": "Nu ești autentificat"}
         assert response.headers.get("www-authenticate") == "Bearer"
 
 

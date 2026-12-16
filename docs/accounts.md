@@ -93,10 +93,26 @@ It will not change `/analyze`.
 | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `users`                                                                        | `id` (UUID), `email` (unique, lowercase), `password_hash`, `created_at`                                    | Until the user deletes the account               |
 | `sessions`                                                                     | `id`, `user_id` (deleted with the user), `token_hash` (unique), `created_at`, `expires_at`, `last_used_at` | Until it expires or the user logs out            |
-| `saved_analyses` ([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)) | `user_id` (deleted with the user), `analysis_id`, `created_at`; unique on `(user_id, analysis_id)`         | Until the user removes it or deletes the account |
+| `saved_analyses` ([#83](https://github.com/Alex-Bancila/ConstantaE/issues/83)) | `id`, `user_id` (deleted with the user), `analysis_id`, `url`, `title`, `site`, `result`, `saved_at`; unique on `(user_id, analysis_id)` | Until the user removes it or deletes the account |
 
 We do **not** store IP addresses, device names or raw tokens. We log no passwords and
 no tokens. Analyses made while signed out are not linked to anyone.
+
+Two optional photo checks (real mode only) keep or send data about the **listing**, not
+the user:
+
+- **Photo reuse** ([#104](https://github.com/Alex-Bancila/ConstantaE/issues/104),
+  [details](photo-reuse.md)): the `image_phashes` table keeps, for up to 3 photos of each
+  analysed listing, two perceptual hashes (64-bit numbers that cannot be turned back into
+  the photo), the listing's URL (without tracking parameters), and a keyed hash (HMAC) of
+  the seller's CUI or name, never the name itself. Rows are only ever added, never
+  replaced by a later submission. Rows are deleted after
+  `PHOTO_REUSE_RETENTION_DAYS` (90 days by default) and are not linked to any user.
+- **Listing match** ([#103](https://github.com/Alex-Bancila/ConstantaE/issues/103),
+  [details](listing-match.md)): when `LLM_API_KEY` is set, up to 3 of the listing's
+  photos and its title are sent to Anthropic's API to ask whether the photos show the
+  product. The verdict is cached in Redis for `IMAGE_CACHE_TTL_SECONDS` (7 days by
+  default), keyed by hashes of the photo and the title.
 
 The people using the extension are in the EU, so GDPR applies. We keep only what
 sign-in needs: `GET /me/export` exports the account's stored data and `DELETE /me`
@@ -125,9 +141,3 @@ Left out on purpose. If one of these becomes a need, it gets its own issue.
 - **Log out everywhere**, and ending other sessions when the password changes. Easy to
   add later, because sessions are rows.
 - **Roles, social log-in, two-factor.**
-- **Saved-analyses field shapes.** The table is in
-  [#83](https://github.com/Alex-Bancila/ConstantaE/issues/83) and the `/me/analyses`
-  endpoints are in [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79) (listed in
-  [`api-contract.md`](api-contract.md)). Exact field shapes will be agreed by Thursday:
-  Filip builds the saved-pages list
-  ([#88](https://github.com/Alex-Bancila/ConstantaE/issues/88)) against them on Friday.

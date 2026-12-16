@@ -17,7 +17,7 @@ from redis import Redis, RedisError
 
 from app import db
 from app.config import get_settings
-from app.workers import queue
+from app.workers import queue, store
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +108,9 @@ def resolve_account_id(token: str) -> str | None:
 def _get_redis(connection: Redis | None) -> Redis | None:
     if connection is not None:
         return connection
-    if get_settings().redis_url == "":
+    # No REDIS_URL, or ASYNC=false and Redis was not reachable at the first use: count
+    # in memory instead of trying (and failing) to reach Redis on every request.
+    if get_settings().redis_url == "" or store.in_memory():
         return None
     return queue.get_redis_connection()
 

@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "id": "0b6f3c4e-7a1d-4f5e-9c2b-8d1e6a3f2b48",
+    "analysisId": "mock-0001",
+    "url": "https://www.olx.ro/d/oferta/test-ID123.html",
+    "title": "Example listing",
+    "site": "www.olx.ro",
+    "savedAt": "2026-12-13T20:00:00Z",
+    "scores": {
+      "imageProbability": 0.87,
+      "sellerScore": 40,
+      "legalSources": 2
+    }
+  },
+  "analysis": {
+    "analysisId": "mock-0001",
+    "status": "done",
+    "photoSummary": "[MOCK] Rezumat al verificării fotografiilor: date de test, nu o analiză reală.",
+    "images": [
+      {
+        "url": "https://example.com/product-1.jpg",
+        "aiProbability": 0.87,
+        "signals": ["No camera EXIF data", "Model score 0.87"]
+      },
+      {
+        "url": "https://example.com/product-2.jpg",
+        "aiProbability": 0.12,
+        "signals": ["Camera EXIF data present (Canon EOS 250D)"]
+      }
+    ],
+    "trust": {
+      "score": 40,
+      "notices": [],
+      "checks": [
+        { "id": "https", "passed": true, "message": "Site-ul folosește HTTPS." },
+        { "id": "cui_valid", "passed": false, "message": "Pe pagină nu am găsit codul de înregistrare al firmei (CUI)." },
+        { "id": "anpc_link", "passed": false, "message": "Lipsește linkul către ANPC, cerut de lege." },
+        { "id": "sol_link", "passed": true, "message": "Linkul SAL/SOL (soluționarea litigiilor prin ANPC sau platforma online a UE) este prezent." },
+        { "id": "return_policy", "passed": false, "message": "Nu am găsit nicio politică de retur." }
+      ]
+    },
+    "legal": {
+      "summary": "[MOCK] Când cumperi online, te poți retrage din contract în 14 zile.",
+      "citations": [
+        {
+          "law": "OUG 34/2014",
+          "article": "Art. 9",
+          "text": "[MOCK] Dreptul de retragere: 14 zile.",
+          "link": "https://legislatie.just.ro/"
+        },
+        {
+          "law": "OUG 34/2014",
+          "article": "Art. 6",
+          "text": "[MOCK] Informațiile pe care comerciantul trebuie să le dea.",
+          "link": "https://legislatie.just.ro/"
+        }
+      ]
+    }
+  }
+}

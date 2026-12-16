@@ -45,12 +45,22 @@ class Settings(BaseSettings):
     login_rate_limit_window_seconds: int = Field(
         default=900, validation_alias="LOGIN_RATE_LIMIT_WINDOW_SECONDS"
     )
+    # Photo reuse across listings (docs/photo-reuse.md). Seller identities are stored only
+    # as an HMAC keyed with this secret; set a long random value on any public server.
+    seller_hash_secret: str | None = Field(default=None, validation_alias="SELLER_HASH_SECRET")
+    # Stored photo fingerprints older than this are deleted and no longer matched.
+    photo_reuse_retention_days: int = Field(
+        default=90, validation_alias="PHOTO_REUSE_RETENTION_DAYS"
+    )
     trust_proxy_headers: bool = Field(default=False, validation_alias="TRUST_PROXY_HEADERS")
     # Sign-in sessions (docs/accounts.md): a token lives this long and is renewed when used,
     # but at most once per SESSION_RENEW_AFTER_SECONDS to avoid a write on every request.
     session_ttl_days: int = Field(default=30, validation_alias="SESSION_TTL_DAYS")
     session_renew_after_seconds: int = Field(
         default=86400, validation_alias="SESSION_RENEW_AFTER_SECONDS"
+    )
+    session_cleanup_interval_seconds: int = Field(
+        default=86400, validation_alias="SESSION_CLEANUP_INTERVAL_SECONDS"
     )
 
 
