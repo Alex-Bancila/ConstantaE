@@ -12,8 +12,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
 from pydantic.alias_generators import to_camel
 
-# Languages the backend writes user-facing text in (e.g. the photo summary and, later,
-# the legal report). "ro" is the team's default UI language.
+# Languages the backend writes user-facing text in (the photo summary and the legal
+# report). "ro" is the team's default UI language.
 Language = Literal["ro", "en"]
 
 
@@ -47,7 +47,7 @@ class PageData(ApiModel):
     # Text of the shop's return policy and terms pages, read by the extension. Keep the limit
     # in sync with MAX_POLICY_TEXT in extension/lib/extract.ts.
     policy_text: str | None = Field(default=None, max_length=20000)
-    # Language for user-facing text the backend writes back (e.g. photoSummary).
+    # Language for user-facing text the backend writes back (photoSummary, legal claims).
     language: Language = "ro"
 
 
@@ -76,9 +76,69 @@ class Citation(ApiModel):
     link: str
 
 
+# Who the seller is, as far as the law is concerned: a trader (shop or business), a
+# private person, or not known. Consumer law only applies to traders.
+SellerKind = Literal["trader", "private", "unknown"]
+AppliesTo = Literal["trader", "private", "all"]
+
+
+class CitedClaim(ApiModel):
+    """One plain-language statement and the law articles it is based on (never empty)."""
+
+    text: str
+    applies_to: AppliesTo
+    citations: list[Citation] = Field(min_length=1)
+
+
+class LegalWarning(CitedClaim):
+    """What the law says about one failed trust check."""
+
+    check_id: str
+
+
+class LegalRights(ApiModel):
+    withdrawal: list[CitedClaim] = Field(default_factory=list)
+    guarantee: list[CitedClaim] = Field(default_factory=list)
+    complaints: list[CitedClaim] = Field(default_factory=list)
+
+
+class FlaggedClause(ApiModel):
+    """A clause of the shop's terms that breaks consumer law."""
+
+    # The clause as it appears in policyText.
+    quote: str
+    # Why it breaks the law, in the request language.
+    explanation: str
+    applies_to: AppliesTo
+    citations: list[Citation] = Field(min_length=1)
+
+
+# unknown: not checked (private seller, consumer law doesn't apply); unreadable: no
+# policyText; check-unavailable: the check failed and nothing was found; checked:
+# clauses is the result. A failed check is never "checked" with no clauses.
+TermsStatus = Literal["unknown", "unreadable", "check-unavailable", "checked"]
+
+
+class TermsAssessment(ApiModel):
+    status: TermsStatus = "unknown"
+    clauses: list[FlaggedClause] = Field(default_factory=list)
+    # Part of the check couldn't be trusted (a flag dropped, only the fixed patterns
+    # ran, or the terms try to instruct the AI); the clauses shown are still valid.
+    incomplete: bool = False
+
+
 class LegalReport(ApiModel):
+    # A short text with the citations inline, e.g. "... (OUG 34/2014, art. 9)".
     summary: str
+    # Every article cited anywhere in the report.
     citations: list[Citation]
+    seller_kind: SellerKind = "unknown"
+    rights: LegalRights = Field(default_factory=LegalRights)
+    warnings: list[LegalWarning] = Field(default_factory=list)
+    # The shop's return policy and terms checked against the law.
+    terms: TermsAssessment = Field(default_factory=TermsAssessment)
+    # True when part of the report could not be generated (e.g. the LLM failed).
+    incomplete: bool = False
 
 
 class AnalysisStatus(StrEnum):

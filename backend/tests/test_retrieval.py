@@ -5,7 +5,9 @@ import pytest
 from app.ai.rag.articles import LawArticle
 from app.ai.rag.retrieval import (
     ArticleReference,
+    expand_query,
     fuse_rankings,
+    lookup_articles,
     parse_references,
     retrieve,
 )
@@ -55,7 +57,11 @@ class FakeCursor:
         elif "WHERE article = %s" in query:
             (number,) = params
             self.rows = [row(a) for a in self.connection.stored if a.article_number == number]
+        elif "split_part" in query:
+            self.rows = [row(a) for a in self.connection.by_title]
+            self.connection.title_queries.append(params[0])
         elif "to_tsvector" in query:
+            self.connection.text_queries.append(params[0])
             self.rows = [row(a) for a in self.connection.full_text]
         elif "<=>" in query:
             self.rows = [row(a) for a in self.connection.by_meaning]
@@ -72,11 +78,15 @@ class FakeConnection:
         stored: list[LawArticle],
         full_text: list[LawArticle] | None = None,
         by_meaning: list[LawArticle] | None = None,
+        by_title: list[LawArticle] | None = None,
     ) -> None:
         self.stored = stored
         self.full_text = full_text or []
         self.by_meaning = by_meaning or []
+        self.by_title = by_title or []
         self.queries: list[tuple[str, tuple[object, ...]]] = []
+        self.text_queries: list[object] = []
+        self.title_queries: list[object] = []
 
     def cursor(self) -> FakeCursor:
         return FakeCursor(self)
@@ -98,6 +108,37 @@ def test_parse_references_understands_common_spellings():
     ]
     assert parse_references("ce spune art 6?") == [ArticleReference(article_number="6")]
     assert parse_references("în cât timp pot returna un produs") == []
+
+
+def test_parse_references_understands_laws_and_emergency_ordinances_by_number():
+    assert parse_references("art. 4 din Legea nr. 193/2000") == [
+        ArticleReference(article_number="4", law_name="Legea 193/2000")
+    ]
+    assert parse_references("Articolul 5 al Legii 365/2002") == [
+        ArticleReference(article_number="5", law_name="Legea 365/2002")
+    ]
+    assert parse_references("art. 11 OUG 140/2021") == [
+        ArticleReference(article_number="11", law_name="OUG 140/2021")
+    ]
+    assert parse_references("art. 1.707 din Codul civil") == [
+        ArticleReference(article_number="1707", law_name="Codul civil")
+    ]
+
+
+def test_lookup_articles_fetches_each_reference_and_skips_unknown_ones():
+    connection = FakeConnection(stored=[ART_9, ART_6])
+
+    found = lookup_articles(
+        [
+            ArticleReference(article_number="6", law_name="OUG 34/2014"),
+            ArticleReference(article_number="99", law_name="OUG 34/2014"),
+            ArticleReference(article_number="9", law_name="OUG 34/2014"),
+        ],
+        connection=connection,
+    )
+
+    assert found == [ART_6, ART_9]
+    assert lookup_articles([], connection=connection) == []
 
 
 def test_parse_references_without_a_single_law_searches_every_law():
@@ -148,6 +189,47 @@ def test_everyday_question_is_found_through_vector_search():
     assert results[0].article == ART_9
     assert results[0].article.law_name == "OUG 34/2014"
     assert results[0].article.source_url == "https://example.test/OUG 34/2014"
+
+
+def test_expand_query_adds_the_laws_terms_for_everyday_words():
+    assert expand_query("în cât timp pot returna un produs") == (
+        "în cât timp pot returna un produs retragere retrage"
+    )
+    assert "neconformitate" in expand_query("Telefonul s-a stricat în garanție")
+    assert "rambursează" in expand_query("Când primesc banii înapoi?")
+    assert expand_query("dreptul de retragere") == "dreptul de retragere"
+
+
+def test_full_text_searches_get_the_expanded_question_and_vectors_the_original():
+    connection = FakeConnection(stored=[])
+    seen: list[str] = []
+
+    retrieve(
+        "pot returna produsul",
+        connection=connection,
+        embed_query=lambda q: seen.append(q) or [0.0],
+    )
+
+    assert connection.text_queries == ["pot returna produsul retragere retrage"]
+    assert connection.title_queries == ["pot returna produsul retragere retrage"]
+    assert seen == ["pot returna produsul"]
+
+
+def test_an_article_whose_title_matches_beats_long_articles_found_by_text_only():
+    # Art. 6 is long and matches every question in the body; art. 9's title is
+    # "Dreptul de retragere". Third in both body searches, art. 9 wins by its title.
+    connection = FakeConnection(
+        stored=[],
+        full_text=[ART_6, ART_16, ART_9],
+        by_meaning=[ART_6, ART_16, ART_9],
+        by_title=[ART_9],
+    )
+
+    results = retrieve(
+        "în cât timp pot returna un produs", k=3, connection=connection, embed_query=fake_embedding
+    )
+
+    assert [r.article for r in results] == [ART_9, ART_6, ART_16]
 
 
 def test_retrieve_normalizes_cedilla_diacritics_before_searching():
