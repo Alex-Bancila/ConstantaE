@@ -189,6 +189,12 @@
   "signalDownloadFailed": {
     "message": "The image could not be downloaded"
   },
+  "signalMockScore": {
+    "message": "[MOCK] test score"
+  },
+  "signalAnalysisFailed": {
+    "message": "Image analysis failed"
+  },
   "signalInvalidImage": {
     "message": "Invalid image data"
   },
@@ -199,6 +205,15 @@
     "message": "Looks like a stock or catalogue photo"
   },
   "signalPhotoReuse": {
+    "message": "This photo also appears in $COUNT$ other listings",
+    "placeholders": {
+      "count": { "content": "$1", "example": "3" }
+    }
+  },
+  "signalPhotoReuseOne": {
+    "message": "This photo also appears in 1 other listing"
+  },
+  "signalPhotoReuseMany": {
     "message": "This photo also appears in $COUNT$ other listings",
     "placeholders": {
       "count": { "content": "$1", "example": "3" }

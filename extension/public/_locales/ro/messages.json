@@ -189,6 +189,12 @@
   "signalDownloadFailed": {
     "message": "Imaginea nu a putut fi descărcată"
   },
+  "signalMockScore": {
+    "message": "[MOCK] scor de test"
+  },
+  "signalAnalysisFailed": {
+    "message": "Analiza imaginii a eșuat"
+  },
   "signalInvalidImage": {
     "message": "Date de imagine nevalide"
   },
@@ -200,6 +206,15 @@
   },
   "signalPhotoReuse": {
     "message": "Această fotografie apare și în alte $COUNT$ anunțuri",
+    "placeholders": {
+      "count": { "content": "$1", "example": "3" }
+    }
+  },
+  "signalPhotoReuseOne": {
+    "message": "Această fotografie apare și într-un alt anunț"
+  },
+  "signalPhotoReuseMany": {
+    "message": "Această fotografie apare și în alte $COUNT$ de anunțuri",
     "placeholders": {
       "count": { "content": "$1", "example": "3" }
     }

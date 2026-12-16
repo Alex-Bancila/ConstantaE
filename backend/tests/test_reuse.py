@@ -148,3 +148,22 @@ def test_reuse_signal_wording():
     assert reuse.reuse_signal(1) == "This photo also appears in 1 other listing"
     assert reuse.reuse_signal(3) == "This photo also appears in 3 other listings"
     assert reuse.reuse_signal(3).startswith(reuse.REUSE_SIGNAL_PREFIX)
+
+
+@pytest.mark.parametrize(
+    ("url", "checked"),
+    [
+        ("https://www.olx.ro/d/oferta/bicicleta-IDabc.html", True),
+        ("https://m.okazii.ro/x", True),
+        ("https://www.vinted.ro/items/1-geaca", True),
+        ("https://www.emag.ro/telefon/pd/D123/", False),
+        ("https://altex.ro/telefon/cpd/X/", False),
+        ("https://www.flanco.ro/telefon.html", False),
+        ("https://shop.example/p?id=1", False),
+        ("https://notolx.ro/x", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_reuse_is_checked_only_on_second_hand_marketplaces(url, checked):
+    assert reuse.checks_reuse(url) is checked

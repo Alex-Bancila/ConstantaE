@@ -51,6 +51,24 @@ PHASH_MAX_DISTANCE = 8
 # at about 5-6; the real photos in qa/ are all above 20.
 MIN_GRID_STD = 12.0
 
+# Second-hand marketplaces, where each listing should show the seller's own item, so a
+# photo seen in another seller's listing is worth a warning. On retail shops (eMAG,
+# Altex, Flanco) and unknown sites many sellers legitimately use the same manufacturer
+# photos, so the check would warn on almost every product: it does not run there, and
+# their photos are not stored.
+REUSE_CHECK_HOSTS = ("olx.ro", "vinted.ro", "lajumate.ro", "okazii.ro", "publi24.ro")
+
+
+def checks_reuse(url: str | None) -> bool:
+    """True if photo reuse is checked (and remembered) for a listing at this URL."""
+    from urllib.parse import urlparse
+
+    if not url:
+        return False
+    host = (urlparse(url.strip()).hostname or "").lower()
+    return any(host == domain or host.endswith(f".{domain}") for domain in REUSE_CHECK_HOSTS)
+
+
 # Signal appended to an ImageResult when its photo was already analysed in listings by
 # other sellers. The photo summary (issue #102) matches this exact prefix.
 REUSE_SIGNAL_PREFIX = "This photo also appears in"

@@ -22,11 +22,18 @@ const STATIC_SIGNALS: Record<string, MessageKey> = {
   'C2PA content credentials indicate AI generation': 'signalC2paAi',
   'C2PA content credentials present': 'signalC2paPresent',
   'No camera EXIF data': 'signalNoCameraExif',
-  'Image download failed': 'signalDownloadFailed',
-  'Invalid image data': 'signalInvalidImage',
+  '[MOCK] fake score': 'signalMockScore',
   'Photo does not match the listing title': 'signalListingMismatch',
   'Looks like a stock or catalogue photo': 'signalStockPhoto',
 };
+
+// Failure signals, sometimes followed by ": <technical detail>" that means nothing to a
+// shopper: the prefix decides the message and the detail is dropped.
+const FAILURE_SIGNALS: Array<[prefix: string, key: MessageKey]> = [
+  ['Image download failed', 'signalDownloadFailed'],
+  ['Invalid image data', 'signalInvalidImage'],
+  ['Image analysis failed', 'signalAnalysisFailed'],
+];
 
 // Signals with a variable part: a pattern whose capture groups become t() substitutions.
 const DYNAMIC_SIGNALS: Array<{ pattern: RegExp; key: MessageKey }> = [
@@ -36,14 +43,33 @@ const DYNAMIC_SIGNALS: Array<{ pattern: RegExp; key: MessageKey }> = [
   { pattern: /^Camera EXIF data present \((.+)\)$/, key: 'signalCameraExif' },
   // "Model score 0.73 (haywoodsloan/ai-image-detector-deploy)" -> keep the score, drop the id.
   { pattern: /^Model score (\d+(?:\.\d+)?)\b/, key: 'signalModelScore' },
-  // "This photo also appears in 3 other listings"
-  { pattern: /^This photo also appears in (\d+) other listings?$/, key: 'signalPhotoReuse' },
 ];
+
+// "This photo also appears in 3 other listings": the noun depends on the number.
+const PHOTO_REUSE = /^This photo also appears in (\d+) other listings?$/;
+
+/**
+ * Message key for N other listings. Romanian puts "de" before numbers whose last two
+ * digits are 20 or more (and before 100, 200, ...): "3 anunțuri", "25 de anunțuri".
+ */
+export function photoReuseKey(count: number): MessageKey {
+  if (count === 1) return 'signalPhotoReuseOne';
+  const lastTwo = count % 100;
+  return lastTwo >= 20 || (count >= 100 && lastTwo === 0) ? 'signalPhotoReuseMany' : 'signalPhotoReuse';
+}
 
 /** Translate one signal for display. Unknown signals are returned unchanged. */
 export function formatSignal(signal: string): string {
   const staticKey = STATIC_SIGNALS[signal];
   if (staticKey) return t(staticKey);
+
+  for (const [prefix, key] of FAILURE_SIGNALS) {
+    if (signal === prefix || signal.startsWith(`${prefix}:`)) return t(key);
+  }
+
+  const reuse = signal.match(PHOTO_REUSE);
+  const count = reuse?.[1];
+  if (count) return t(photoReuseKey(Number(count)), [count]);
 
   for (const { pattern, key } of DYNAMIC_SIGNALS) {
     const match = signal.match(pattern);

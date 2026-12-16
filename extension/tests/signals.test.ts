@@ -79,7 +79,36 @@ test('English catalog renders the English wording', () => {
   const { formatSignal } = harness('en');
   assert.equal(formatSignal('No camera EXIF data'), 'No camera EXIF data');
   assert.equal(formatSignal('This photo also appears in 1 other listing'),
-    'This photo also appears in 1 other listings');
+    'This photo also appears in 1 other listing');
+  assert.equal(formatSignal('This photo also appears in 25 other listings'),
+    'This photo also appears in 25 other listings');
+});
+
+test('the photo-reuse signal uses the right Romanian form for each number', () => {
+  const { formatSignal } = harness('ro');
+  const cases: Array<[number, string]> = [
+    [1, 'Această fotografie apare și într-un alt anunț'],
+    [2, 'Această fotografie apare și în alte 2 anunțuri'],
+    [19, 'Această fotografie apare și în alte 19 anunțuri'],
+    [20, 'Această fotografie apare și în alte 20 de anunțuri'],
+    [101, 'Această fotografie apare și în alte 101 anunțuri'],
+    [120, 'Această fotografie apare și în alte 120 de anunțuri'],
+    [200, 'Această fotografie apare și în alte 200 de anunțuri'],
+  ];
+  for (const [count, expected] of cases) {
+    const noun = count === 1 ? 'listing' : 'listings';
+    assert.equal(formatSignal(`This photo also appears in ${count} other ${noun}`), expected);
+  }
+});
+
+test('mock and failure signals are translated, without the technical detail', () => {
+  const { formatSignal } = harness('ro');
+  assert.equal(formatSignal('[MOCK] fake score'), '[MOCK] scor de test');
+  assert.equal(formatSignal('Invalid image data'), 'Date de imagine nevalide');
+  assert.equal(formatSignal('Invalid image data: cannot identify image file'), 'Date de imagine nevalide');
+  assert.equal(formatSignal('Image analysis failed: RuntimeError'), 'Analiza imaginii a eșuat');
+  assert.equal(formatSignal('Image download failed'), 'Imaginea nu a putut fi descărcată');
+  assert.equal(formatSignal('Image download failedX'), 'Image download failedX');
 });
 
 test('an unknown signal is returned unchanged', () => {

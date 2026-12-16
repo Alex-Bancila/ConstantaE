@@ -306,6 +306,35 @@ def test_real_mode_flags_a_reused_photo_and_stores_the_listing(monkeypatch, exam
     get_settings.cache_clear()
 
 
+def test_retail_shops_skip_the_photo_reuse_check(monkeypatch, example_page):
+    """eMAG/Altex/Flanco sellers share manufacturer photos: no lookup, nothing stored."""
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://unused")
+    photo = (REPO_ROOT / "qa" / "images" / "real" / "bicicleta.png").read_bytes()
+    _real_mode_with_photo_bytes(monkeypatch, lambda url: photo)
+    monkeypatch.setattr(db, "record", lambda result, page=None: None)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("the reuse check must not run on a retail shop")
+
+    monkeypatch.setattr(db, "connect", must_not_run)
+    monkeypatch.setattr(db, "find_photo_reuse", must_not_run)
+    monkeypatch.setattr(db, "save_photo_fingerprints", must_not_run)
+    page = PageData.model_validate(
+        {**example_page, "url": "https://www.emag.ro/telefon-apple-iphone-15/pd/DXYZ/"}
+    )
+
+    result = analysis.run("reuse-retail", page)
+
+    assert result.status.value == "done"
+    assert not any(
+        signal.startswith("This photo also appears")
+        for img in result.images
+        for signal in img.signals
+    )
+    get_settings.cache_clear()
+
+
 # The reviewer's repro, end to end against a real Postgres: one listing by seller B
 # analysed four times, then seller A's listing with the same photo (as a smaller JPEG).
 @pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="TEST_DATABASE_URL not set")

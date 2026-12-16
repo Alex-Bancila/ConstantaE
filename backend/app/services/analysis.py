@@ -223,6 +223,8 @@ def _check_photo_reuse(
     """
     from app.ai.vision import reuse
 
+    if not reuse.checks_reuse(page.url):  # retail shops share manufacturer photos
+        return
     listing = db.listing_key(page.url)
     if not downloaded or listing is None:
         return
