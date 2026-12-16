@@ -18,7 +18,6 @@ import os
 import statistics
 import sys
 import time
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -93,8 +92,8 @@ def run_suite(
         raw = path.read_bytes()
         payload_by_url[url] = strip_to_jpeg(raw) if strip_metadata else raw
 
-    orig_urlopen = urllib.request.urlopen
-    urllib.request.urlopen = lambda req, timeout=10: _BytesResponse(payload_by_url[req.full_url])  # type: ignore[assignment]
+    orig_open_url = detector._open_url
+    detector._open_url = lambda req, timeout=10: _BytesResponse(payload_by_url[req.full_url])  # type: ignore[assignment]
     try:
         # Warm up model once before timing
         first_url = next(iter(payload_by_url))
@@ -116,7 +115,7 @@ def run_suite(
             )
         return rows
     finally:
-        urllib.request.urlopen = orig_urlopen  # type: ignore[assignment]
+        detector._open_url = orig_open_url  # type: ignore[assignment]
 
 
 def summarize(rows: list[EvalRow], threshold: float = 0.5) -> dict[str, float | int]:

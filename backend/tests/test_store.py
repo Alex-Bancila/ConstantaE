@@ -72,7 +72,7 @@ def test_expired_analysis_returns_404_in_api(client, fake_redis, example_page):
     # API now returns 404 because the result has expired
     get_res = client.get(f"/analyze/{analysis_id}")
     assert get_res.status_code == 404
-    assert get_res.json()["detail"] == "Analysis not found"
+    assert get_res.json()["detail"] == "Analiza nu a fost găsită"
 
 
 def test_worker_and_api_share_results(client, fake_redis, example_page):

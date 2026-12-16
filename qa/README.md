@@ -5,6 +5,7 @@
 | `pages/` | Product pages saved offline, so the demo doesn't break when a listing disappears. Contains offline demo pages and expected results |
 | `images/real/`, `images/ai/` | Labeled images for measuring the AI detector's accuracy |
 | `e2e/` | End-to-end tests that load the built extension into Chromium |
+| `terms/` | Return-policy and terms texts with the illegal clauses they contain, for the terms check (see `terms/README.md`) |
 
 The repository is public: only commit pages and images you are allowed to publish
 (your own photos, AI images you generated, or openly licensed ones). Keep the rest in
@@ -92,3 +93,25 @@ In mock mode every image gets a fixed fake score, so `flow.mjs` skips the
 `aiProbabilityRange` check of `expected.json` for each score marked `[MOCK]`. Real scores
 are always checked, as are the image count, the trust checks and the legal report. Run it
 against a backend with `AI_MODE=real` to check the ranges too.
+
+## Extraction accuracy per field and per site
+
+`flow.mjs` also compares the fields extracted by `extension/lib/extract.ts` against each
+page's `expected.json` (`pageData`). The added site pages are simplified offline fixtures
+modelled on each site (using JSON-LD and Open Graph markup), not live scraped pages. Private
+sellers' names, phone numbers, and personal photos are anonymized or replaced with safe
+offline assets.
+
+| Site / Page | `title` | `price` | `currency` | `images` | `seller.name` | `seller.cui` | `legalLinks.anpc` | `legalLinks.sol` | `hasReturnPolicy` | Site Accuracy |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **eMAG** (`legitimate-shop`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 9/9 (100%) |
+| **Boutique** (`ai-photos`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 9/9 (100%) |
+| **Rogue Shop** (`suspicious-seller`) | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | 8/9 (88.9%) |
+| **OLX** (`marketplace-individual`) | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | 8/9 (88.9%) |
+| **Vinted** (`vinted`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 9/9 (100%) |
+| **Okazii** (`okazii`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 9/9 (100%) |
+| **Publi24** (`publi24`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 9/9 (100%) |
+| **Lajumate** (`lajumate`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 9/9 (100%) |
+| **Altex** (`altex`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 9/9 (100%) |
+| **Flanco** (`flanco`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 9/9 (100%) |
+| **Field Accuracy** | **10/10 (100%)** | **10/10 (100%)** | **10/10 (100%)** | **10/10 (100%)** | **8/10 (80%)** | **10/10 (100%)** | **10/10 (100%)** | **10/10 (100%)** | **10/10 (100%)** | **88/90 (97.8%)** |

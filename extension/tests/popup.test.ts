@@ -21,6 +21,8 @@ const nonProduct = (): PageData => ({ ...product(), url: 'https://example.test/a
   price: null, currency: null, seller: { name: null, cui: null } });
 const emptyResult = (): AnalysisResponse => ({ analysisId: 'empty', status: 'done', images: [], trust: null, legal: null, photoSummary: null });
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+// Compare page elements with assert.ok(a === b), never assert.equal(element, ...): when that
+// fails, Node prints the element with React's whole component tree, which can use many GB.
 
 interface Options {
   page: PageData;
@@ -72,7 +74,9 @@ function harness(settings: Partial<Options> = {}) {
         return { ok: true, data: undefined };
       },
     },
-    runtime: { sendMessage: async (message: Message) => {
+    runtime: { id: 'test-extension', getURL: (file: string) => 'chrome-extension://test-extension' + file,
+      onMessage: { addListener() {}, removeListener() {} },
+      sendMessage: async (message: Message) => {
       // Other popup features can restore their state independently of analysis.
       if (!['ANALYZE', 'GET_ANALYSIS'].includes(message.type)) return { ok: true, data: null };
       // Browser messaging copies data into the receiving context.
@@ -172,9 +176,40 @@ test('a complete product is analysed automatically with unchanged messages, data
     assert.deepEqual(h.analyses()[0]!.page, { ...h.options.page, language: 'en' });
     assert.equal(ui.doc.querySelector('.product-summary h2')!.textContent, h.options.page.title);
     assert.equal(ui.doc.querySelector('.product-price')!.textContent, '1,200 RON');
-    assert.equal(ui.doc.querySelector('.extracted-fields'), null);
+    assert.ok(ui.doc.querySelector('.extracted-fields') === null, '.extracted-fields should not be shown');
     assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
-    assert.equal(ui.doc.querySelector('.non-product-state'), null);
+    assert.ok(ui.doc.querySelector('.non-product-state') === null, '.non-product-state should not be shown');
+  } finally { await ui.close(); }
+});
+
+test('popup layout keeps account, product, overview, tabs, Save analysis and disclaimer in order', async () => {
+  const h = harness();
+  const ui = await mount(h);
+  try {
+    const header = ui.doc.querySelector('.popup-header')!;
+    const account = ui.doc.querySelector('.account-panel')!;
+    const main = ui.doc.querySelector('.popup-main')!;
+    const product = ui.doc.querySelector('.product-summary')!;
+    const results = ui.doc.querySelector('.analysis-results')!;
+    const save = ui.doc.querySelector('.save-analysis')!;
+    const footer = ui.doc.querySelector('.popup-footer')!;
+    assert.equal(header.querySelector('h1')!.textContent, 'ConstantaE');
+    assert.equal(header.querySelector('.header-caption')!.textContent, h.text('productReview'));
+    assert.ok(header.nextElementSibling === account, 'the account panel should follow the header');
+    assert.ok(account.nextElementSibling === main, '.popup-main should follow the account panel');
+    assert.equal(main.firstElementChild?.classList.contains('listing-toolbar'), true);
+    assert.ok(main.firstElementChild?.nextElementSibling === product, 'the product summary should follow the listing toolbar');
+    assert.ok(product.compareDocumentPosition(results) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(results.firstElementChild?.classList.contains('overview-heading'), true);
+    assert.ok(results.querySelector('.overview-heading [role="status"]'));
+    assert.ok(results.querySelector('.overview-metrics')!.nextElementSibling === results.querySelector('[role="tablist"]'), 'the tabs should follow the overview metrics');
+    const panels = results.querySelectorAll('[role="tabpanel"]');
+    assert.equal(panels.length, 3);
+    assert.ok(panels[2]!.compareDocumentPosition(save) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.ok(results.nextElementSibling === save, 'the save button should follow the results');
+    assert.ok(save.nextElementSibling === footer, 'the footer should follow the save button');
+    assert.ok(main.lastElementChild === footer, 'the footer should be last in .popup-main');
+    assert.ok(ui.doc.querySelector('.popup-shell')!.lastElementChild === main, '.popup-main should be last in .popup-shell');
   } finally { await ui.close(); }
 });
 
@@ -184,7 +219,7 @@ test('a title and generic images alone require confirmation without contacting t
   try {
     assert.equal(h.analyses().length, 0);
     assert.equal(ui.doc.querySelector('#non-product-heading')!.textContent, h.text('nonProductPage'));
-    assert.equal(ui.doc.querySelector('[role="alert"]'), null);
+    assert.ok(ui.doc.querySelector('[role="alert"]') === null, '[role="alert"] should not be shown');
     assert.equal(ui.field('fieldTitle'), h.text('fieldFound'));
     assert.equal(ui.field('fieldPrice'), h.text('fieldMissing'));
     assert.equal(ui.field('tabSeller'), h.text('fieldMissing'));
@@ -266,7 +301,7 @@ for (const url of ['chrome://settings/', 'about:blank', 'chrome-extension://othe
     const ui = await mount(h);
     try {
       assert.ok(ui.doc.querySelector('[role="alert"]')!.textContent!.includes(h.text('errorInaccessiblePage')));
-      assert.equal(ui.doc.querySelector('.non-product-state'), null);
+      assert.ok(ui.doc.querySelector('.non-product-state') === null, '.non-product-state should not be shown');
       assert.equal(h.messages.length, 0);
     } finally { await ui.close(); }
   });
@@ -282,8 +317,8 @@ for (const failure of ['rejected', 'content-error', 'invalid-data'] as const) {
     const ui = await mount(h);
     try {
       assert.ok(ui.doc.querySelector('[role="alert"]')!.textContent!.includes(h.text('errorUnsupportedPage')));
-      assert.equal(ui.doc.querySelector('.non-product-state'), null);
-      assert.equal(ui.doc.querySelector('.product-summary'), null);
+      assert.ok(ui.doc.querySelector('.non-product-state') === null, '.non-product-state should not be shown');
+      assert.ok(ui.doc.querySelector('.product-summary') === null, '.product-summary should not be shown');
       assert.equal(h.analyses().length, 0);
     } finally { await ui.close(); }
   });
@@ -300,7 +335,7 @@ test('backend failure after confirmation retains product information and a retry
     h.options.backendFailure = false;
     await ui.click('tryAgain');
     assert.equal(h.analyses().length, 2);
-    assert.equal(ui.doc.querySelector('[role="alert"]'), null);
+    assert.ok(ui.doc.querySelector('[role="alert"]') === null, '[role="alert"] should not be shown');
     assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
   } finally { await ui.close(); }
 });
@@ -323,7 +358,7 @@ test('an incomplete backend response is recoverable without inventing missing an
   try {
     await ui.click('analyzeAnyway');
     assert.ok(ui.doc.querySelector('[role="alert"]')!.textContent!.includes(h.text('errorInvalidAnalysis')));
-    assert.equal(ui.doc.querySelector('.analysis-results'), null);
+    assert.ok(ui.doc.querySelector('.analysis-results') === null, '.analysis-results should not be shown');
     h.options.response = { ...emptyResult(), legal: { summary: 'Original backend report', citations: [] } };
     await ui.click('tryAgain');
     assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
@@ -345,7 +380,7 @@ test('a trust report without enough checks shows no score and explains why', asy
   const ui = await mount(h);
   try {
     assert.equal(ui.doc.querySelectorAll('.overview-metrics dd')[1]!.textContent, h.text('notAvailable'));
-    assert.equal(ui.doc.querySelector('.trust-score'), null);
+    assert.ok(ui.doc.querySelector('.trust-score') === null, '.trust-score should not be shown');
     assert.ok(ui.doc.body.textContent!.includes(h.text('trustScoreInsufficientChecks')));
     assert.ok(ui.doc.body.textContent!.includes(response.trust.notices[0]!));
     assert.ok(ui.doc.getElementById('result-panel-seller')!.textContent!.includes('The site uses HTTPS.'));
@@ -359,7 +394,7 @@ test('non-string trust notices are rejected as an invalid backend response', asy
   const ui = await mount(h);
   try {
     assert.ok(ui.doc.querySelector('[role="alert"]')!.textContent!.includes(h.text('errorInvalidAnalysis')));
-    assert.equal(ui.doc.querySelector('.analysis-results'), null);
+    assert.ok(ui.doc.querySelector('.analysis-results') === null, '.analysis-results should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -370,7 +405,7 @@ test('pending analysis keeps the existing one-second polling and badge flow', as
     await ui.click('analyzeAnyway');
     assert.ok(ui.doc.querySelector('.loading-state [class*="animate-spin"]'));
     assert.ok(ui.doc.querySelector('.product-summary'));
-    assert.equal(ui.doc.querySelector('.photo-summary'), null);
+    assert.ok(ui.doc.querySelector('.photo-summary') === null, '.photo-summary should not be shown');
     await ui.advance(1000);
     assert.deepEqual(h.messages.map((message) => message.type), ['EXTRACT_PAGE', 'EXTRACT_PAGE', 'ANALYZE', 'GET_ANALYSIS', 'SHOW_BADGES']);
     assert.equal(ui.doc.querySelectorAll('[role="tab"]').length, 3);
@@ -397,6 +432,7 @@ test('Demo/Live changes ignore late extraction results and preserve the developm
     await ui.click('runDemoAnalysis');
     await ui.advance(900);
     assert.ok(ui.doc.querySelector('.analysis-results'));
+    assert.equal(ui.doc.querySelector<HTMLButtonElement>('.save-analysis button')!.disabled, true);
     await ui.mode('live');
     let finish!: (value: Reply<PageData>) => void;
     h.options.extract = () => new Promise((resolve) => { finish = resolve; });
@@ -405,8 +441,8 @@ test('Demo/Live changes ignore late extraction results and preserve the developm
     await ui.mode('demo');
     await act(async () => { finish({ ok: true, data: nonProduct() }); await tick(); });
     assert.equal(h.analyses().length, before);
-    assert.equal(ui.doc.querySelector('.non-product-state'), null);
-    assert.equal(ui.doc.querySelector('.product-summary'), null);
+    assert.ok(ui.doc.querySelector('.non-product-state') === null, '.non-product-state should not be shown');
+    assert.ok(ui.doc.querySelector('.product-summary') === null, '.product-summary should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -434,15 +470,21 @@ test('the shared mock photo summary appears below the Images heading and above u
     const panel = ui.doc.getElementById('result-panel-images')!;
     const summary = panel.querySelector('.photo-summary')!;
     assert.ok(summary);
-    assert.equal(summary.previousElementSibling, panel.querySelector('.section-heading'));
+    assert.ok(summary.previousElementSibling === panel.querySelector('.section-heading'), 'the photo summary should follow the section heading');
     assert.equal(summary.querySelector('p')!.textContent, mock.photoSummary);
     const rows = [...panel.querySelectorAll('.image-row')];
     assert.equal(rows.length, mock.images.length);
+    // Signals are shown through the i18n formatter (formatSignals); the model-score tail
+    // (model id) is dropped. The harness runs in English, so this is the English wording.
+    const expectedSignals = [
+      'No camera EXIF data · Model score: 0.87',
+      'Camera EXIF data present (Canon EOS 250D)',
+    ];
     rows.forEach((row, index) => {
       assert.ok(summary.compareDocumentPosition(row) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
       assert.equal(row.querySelector('.image-probability')!.textContent, `${Math.round(mock.images[index]!.aiProbability * 100)}%`);
       assert.equal(row.querySelector('img')!.getAttribute('src'), mock.images[index]!.url);
-      assert.equal(row.querySelector('.image-signals')!.textContent, mock.images[index]!.signals.join(' · '));
+      assert.equal(row.querySelector('.image-signals')!.textContent, expectedSignals[index]);
     });
   } finally { await ui.close(); }
 });
@@ -457,7 +499,7 @@ for (const [name, photoSummary] of [
     else data.photoSummary = photoSummary;
     const ui = await mount(harness({ response: data as AnalysisResponse }));
     try {
-      assert.equal(ui.doc.querySelector('.photo-summary'), null);
+      assert.ok(ui.doc.querySelector('.photo-summary') === null, '.photo-summary should not be shown');
       assert.deepEqual([...ui.doc.querySelectorAll('.image-probability')].map((element) => element.textContent), ['87%', '12%']);
     } finally { await ui.close(); }
   });
@@ -468,8 +510,8 @@ test('empty images without a photo summary keep the existing empty-image state',
   const ui = await mount(h);
   try {
     const panel = ui.doc.getElementById('result-panel-images')!;
-    assert.equal(panel.querySelector('.photo-summary'), null);
-    assert.equal(panel.querySelector('.image-row'), null);
+    assert.ok(panel.querySelector('.photo-summary') === null, '.photo-summary should not be shown');
+    assert.ok(panel.querySelector('.image-row') === null, '.image-row should not be shown');
     assert.ok(panel.textContent!.includes(h.text('noImages')));
     assert.ok(panel.textContent!.includes(h.text('aiDisclaimer')));
   } finally { await ui.close(); }
@@ -492,7 +534,7 @@ test('photo summaries are rendered faithfully as plain text, never as HTML', asy
   try {
     const summary = ui.doc.querySelector('.photo-summary')!;
     assert.equal(summary.querySelector('p')!.textContent, photoSummary);
-    assert.equal(summary.querySelector('img, script'), null);
+    assert.ok(summary.querySelector('img, script') === null, 'img, script should not be shown');
   } finally { await ui.close(); }
 });
 
@@ -522,7 +564,7 @@ test('all result tabs and keyboard navigation preserve the photo summary and raw
     const tabs = [...ui.doc.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     await act(async () => { tabs[0]!.dispatchEvent(new ui.doc.defaultView!.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); });
     assert.equal(tabs[2]!.getAttribute('aria-selected'), 'true');
-    assert.equal(ui.doc.activeElement, tabs[2]);
+    assert.ok(ui.doc.activeElement === tabs[2], 'the third tab should have focus');
     assert.equal(ui.doc.getElementById('result-panel-images')!.hidden, true);
     assert.ok(ui.doc.getElementById('result-panel-legal')!.textContent!.includes(result().legal!.summary));
     assert.equal(ui.doc.querySelectorAll('#result-panel-legal a[rel="noopener noreferrer"]').length, 2);
@@ -532,7 +574,7 @@ test('all result tabs and keyboard navigation preserve the photo summary and raw
     assert.ok(ui.doc.getElementById('result-panel-seller')!.textContent!.includes(result().trust!.checks[0]!.message));
     await act(async () => { tabs[1]!.dispatchEvent(new ui.doc.defaultView!.KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true })); });
     assert.equal(tabs[0]!.getAttribute('aria-selected'), 'true');
-    assert.equal(ui.doc.activeElement, tabs[0]);
+    assert.ok(ui.doc.activeElement === tabs[0], 'the first tab should have focus');
     assert.equal(ui.doc.getElementById('result-panel-images')!.hidden, false);
     assert.equal(ui.doc.querySelector('.photo-summary p')!.textContent, result().photoSummary);
   } finally { await ui.close(); }

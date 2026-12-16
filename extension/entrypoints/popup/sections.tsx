@@ -3,6 +3,7 @@ import { formatImageCount, formatNumber, t } from '@/lib/i18n';
 import { legalReportAdapter } from '@/lib/legal-contract';
 import { appliesToSeller, legalSourceUrl, normalizeLegalView, type CitedClaim, type LegalView } from '@/lib/legal-view';
 import { aiRisk, percent } from '@/lib/risk';
+import { formatSignals } from '@/lib/signals';
 import type { AnalysisResponse, Citation, ImageResult, LegalReport, TrustReport } from '@/lib/types';
 
 type IconName = 'shield' | 'image' | 'check' | 'warning' | 'scale' | 'arrow' | 'refresh' | 'loader' | 'scan';
@@ -67,7 +68,7 @@ export function ImagesSection({ images, photoSummary }: { images: ImageResult[];
                   </div>
                   <p className="image-description">{t('aiLikelihood')}</p>
                   <div className="probability-track" aria-hidden="true"><div className={`probability-fill probability-${risk}`} style={{ width: estimate }}/></div>
-                  {item.signals.length > 0 && <p className="image-signals">{item.signals.join(' · ')}</p>}
+                  {item.signals.length > 0 && <p className="image-signals">{formatSignals(item.signals)}</p>}
                 </div>
               </div>
             );

@@ -1,0 +1,50 @@
+{
+  "scenario": "publi24",
+  "description": "Classifieds listing on Publi24.ro by an anonymized private seller (no phone number or personal photo)",
+  "pageData": {
+    "title": "Palarie de vara din paie, marime universala",
+    "price": 85.0,
+    "currency": "RON",
+    "images": ["photo1.jpg"],
+    "seller": {
+      "name": "Vanzator privat P.",
+      "cui": null
+    },
+    "legalLinks": {
+      "anpc": false,
+      "sol": false
+    },
+    "hasReturnPolicy": false
+  },
+  "expectedAnalysis": {
+    "status": "done",
+    "images": [
+      {
+        "url": "photo1.jpg",
+        "expectedRisk": "low",
+        "aiProbabilityRange": [0.0, 0.3],
+        "signals": []
+      }
+    ],
+    "trust": {
+      "expectedScore": 0,
+      "checks": {
+        "https": { "passed": false, "note": "Localhost / unencrypted HTTP" },
+        "cui_valid": { "passed": false, "note": "Private seller; no CUI" },
+        "anpc_link": { "passed": false, "note": "No ANPC link" },
+        "sol_link": { "passed": false, "note": "No SOL link" },
+        "return_policy": { "passed": false, "note": "No return policy" }
+      }
+    },
+    "legal": {
+      "summary": "Private individual C2C classifieds listing; governed by Civil Code rather than OUG 34/2014.",
+      "citations": [
+        {
+          "law": "OUG 34/2014",
+          "article": "Art. 2",
+          "subject": "Definitia profesionistului"
+        }
+      ]
+    }
+  }
+}

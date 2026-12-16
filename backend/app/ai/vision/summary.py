@@ -1,7 +1,8 @@
 """Plain-language summary of the photo check for a whole listing (owner: Rareș).
 
 Turns the per-image results the detector already produced (ai_probability and the
-signals: model score, C2PA content credentials, EXIF) into one short verdict, in the
+signals: model score, C2PA content credentials, EXIF, the listing-match signals from
+issue #103, and the photo-reuse signal from issue #104) into one short verdict, in the
 user's language. It invents no new facts: every sentence is derived from the signals
 and scores that are already in the response.
 
@@ -31,6 +32,13 @@ _FAILURE_PREFIXES = (DOWNLOAD_FAILED_SIGNAL, INVALID_IMAGE_SIGNAL, IMAGE_FAILED_
 # don't support.
 _C2PA_AI_SIGNAL = "C2PA content credentials indicate AI generation"
 _EXIF_AI_SIGNAL = "EXIF Software names AI tool"
+
+# Listing-match signals (issue #103), written by app.ai.vision.listing_match.
+_MISMATCH_SIGNAL = "Photo does not match the listing title"
+_STOCK_SIGNAL = "Looks like a stock or catalogue photo"
+
+# Photo-reuse signal (issue #104), written by app.ai.vision.reuse via app.services.analysis.
+_REUSE_SIGNAL = "This photo also appears in"
 
 MOCK_PHOTO_SUMMARY: dict[Language, str] = {
     "ro": "[MOCK] Rezumat al verificării fotografiilor: date de test, nu o analiză reală.",
@@ -82,9 +90,73 @@ def summarize(images: list[ImageResult], language: Language = "ro") -> str | Non
         likely_ai=len(likely_ai),
         likely_real=len(likely_real),
     )
+
+    # Listing-match findings (issue #103), if any. Kept to one short sentence so the
+    # whole summary stays within one to three sentences.
+    mismatch = sum(1 for img in scored if _has_signal(img, _MISMATCH_SIGNAL))
+    stock = sum(1 for img in scored if _has_signal(img, _STOCK_SIGNAL))
+
+    # Photo-reuse finding (issue #104): photos of this listing seen in other sellers'
+    # listings. It is a strong scam signal, so it comes before the listing-match note.
+    reused = sum(1 for img in scored if _has_signal(img, _REUSE_SIGNAL))
+    reuse_sentence = _reuse_sentence(language, reused=reused)
+    if reuse_sentence:
+        sentences.append(reuse_sentence)
+
+    match_sentence = _listing_match_sentence(language, mismatch=mismatch, stock=stock)
+    if match_sentence:
+        sentences.append(match_sentence)
+
     if failed:
         sentences.append(_failed_tail(language, failed))
-    return " ".join(sentences)
+    # Never exceed three sentences; the AI verdict and the reuse note come first.
+    return " ".join(sentences[:3])
+
+
+def _reuse_sentence(language: Language, *, reused: int) -> str | None:
+    if not reused:
+        return None
+    if language == "ro":
+        if reused == 1:
+            return "O fotografie apare și în anunțuri ale altor vânzători."
+        return f"{reused} fotografii apar și în anunțuri ale altor vânzători."
+    if reused == 1:
+        return "One photo also appears in other sellers' listings."
+    return f"{reused} photos also appear in other sellers' listings."
+
+
+def _listing_match_sentence(language: Language, *, mismatch: int, stock: int) -> str | None:
+    if not mismatch and not stock:
+        return None
+    if language == "ro":
+        parts = []
+        if mismatch:
+            parts.append(
+                "o fotografie nu pare să arate produsul din titlu"
+                if mismatch == 1
+                else f"{mismatch} fotografii nu par să arate produsul din titlu"
+            )
+        if stock:
+            parts.append(
+                "una pare o fotografie de catalog"
+                if stock == 1
+                else f"{stock} par fotografii de catalog"
+            )
+        return f"De asemenea, {' și '.join(parts)}."
+    parts = []
+    if mismatch:
+        parts.append(
+            "one photo does not seem to show the product in the title"
+            if mismatch == 1
+            else f"{mismatch} photos do not seem to show the product in the title"
+        )
+    if stock:
+        parts.append(
+            "one looks like a catalogue photo"
+            if stock == 1
+            else f"{stock} look like catalogue photos"
+        )
+    return f"Also, {' and '.join(parts)}."
 
 
 def _verdict_sentences(

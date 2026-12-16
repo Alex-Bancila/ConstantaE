@@ -140,6 +140,9 @@ def main() -> int:
     args = parser.parse_args()
 
     os.environ["AI_MODE"] = args.mode
+    # The built-in server (or --base) is usually on this computer, which the image
+    # download refuses by default.
+    os.environ["ALLOW_PRIVATE_IMAGE_URLS"] = "true"
     get_settings.cache_clear()
 
     image_cache = fakeredis.FakeRedis()

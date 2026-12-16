@@ -18,6 +18,8 @@ const authResponse = { token: 'test-session-value', expiresAt: '2099-01-01T00:00
 const credentials = { email: ' Ana@Example.ro ', password: 'a test password' };
 const response = (data: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(data), { status });
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+// Compare page elements with assert.ok(a === b), never assert.equal(element, ...): when that
+// fails, Node prints the element with React's whole component tree, which can use many GB.
 
 // WXT modules need browser APIs and import.meta.env. Compile only to memory and
 // exercise the actual API, message listeners and React components with those mocked.
@@ -33,7 +35,8 @@ function harness(options: {
   const messages: Array<{ type: string }> = [];
   let storageReads = 0;
   let accessLevel = '';
-  let listener: (message: unknown, sender: unknown, respond: (value: unknown) => void) => boolean;
+  type Listener = (message: unknown, sender: unknown, respond: (value: unknown) => void) => boolean | void;
+  const listeners = new Set<Listener>();
   const sender = { id: 'test-extension', url: 'chrome-extension://test-extension/popup.html' };
   const catalog = catalogs[locale];
   function text(key: string, substitutions?: string | string[]) {
@@ -47,7 +50,9 @@ function harness(options: {
   async function send(message: { type: string; [key: string]: unknown }, from = sender) {
     messages.push(message);
     return new Promise<any>((resolve) => {
-      if (!listener(message, from, resolve)) resolve(undefined);
+      let pending = false;
+      for (const listener of listeners) pending = listener(message, from, resolve) === true || pending;
+      if (!pending) resolve(undefined);
     });
   }
   const browser = {
@@ -55,7 +60,7 @@ function harness(options: {
     runtime: {
       id: sender.id,
       getURL: (file: string) => 'chrome-extension://test-extension/' + file.replace(/^\//, ''),
-      onMessage: { addListener: (fn: typeof listener) => { listener = fn; } },
+      onMessage: { addListener: (fn: Listener) => listeners.add(fn), removeListener: (fn: Listener) => listeners.delete(fn) },
       sendMessage: send,
     },
     storage: { local: {
@@ -81,6 +86,9 @@ function harness(options: {
       },
     },
   };
+  const workerBrowser = { ...browser, runtime: { ...browser.runtime,
+    sendMessage: (message: { type: string }) => send(message, { ...sender, url: 'chrome-extension://test-extension/background.js' }),
+  } };
   const cache = new Map<string, { exports: any }>();
   function load(file: string): any {
     const full = path.resolve(root, file);
@@ -104,13 +112,13 @@ function harness(options: {
       return load(next);
     };
     vm.runInNewContext(code, {
-      module: mod, exports: mod.exports, require: localRequire, browser,
+      module: mod, exports: mod.exports, require: localRequire, browser: workerBrowser,
       defineBackground: (fn: () => void) => fn,
       fetch: async (url: string, init?: RequestInit) => {
         requests.push({ url, init });
         return options.fetch ? options.fetch(url, init) : response(authResponse);
       },
-      Headers, Response, AbortController, URL, Error, setTimeout, clearTimeout,
+      Headers, Response, AbortController, URL, URLSearchParams, Error, setTimeout, clearTimeout,
     }, { filename: full });
     return mod.exports;
   }
@@ -266,7 +274,7 @@ test('invalid input and malformed auth responses never create a saved session', 
   assert.equal(h.stored.sessionToken, undefined);
 });
 
-test('only popup messages can manage accounts; content scripts receive no session information', async () => {
+test('only trusted extension pages can manage accounts; content scripts receive no session information', async () => {
   const h = harness({ token: 'saved-session' });
   for (const from of [
     { ...h.sender, url: 'https://www.emag.ro/product' },
@@ -387,7 +395,7 @@ for (const language of ['ro-RO', 'en-GB', 'fr-FR']) {
       await ui.fill(user.email, credentials.password);
       await ui.submit();
       assert.ok(ui.doc.body.textContent!.includes(h.text('authSignedInAs', user.email)));
-      assert.equal(ui.doc.querySelector('input[type="password"]'), null);
+      assert.ok(ui.doc.querySelector('input[type="password"]') === null, 'input[type="password"] should not be shown');
       await ui.button('authSignOut');
       assert.ok(ui.doc.body.textContent!.includes(h.text('authSignedOut')));
       await ui.button('authSignIn');
@@ -435,11 +443,11 @@ for (const failure of ['network', 401, 'storage'] as const) {
       if (failure === 'storage') {
         assert.equal(account.querySelector('[role="alert"]')!.textContent, h.text('authStorageError'));
         assert.ok(account.textContent!.includes(h.text('authSignedInAs', user.email)));
-        assert.equal(account.querySelector('.account-notice'), null);
+        assert.ok(account.querySelector('.account-notice') === null, '.account-notice should not be shown');
         assert.equal(h.stored.sessionToken, 'saved-session');
       } else {
-        assert.equal(account.querySelector('[role="alert"]'), null);
-        assert.equal(account.querySelector('form'), null);
+        assert.ok(account.querySelector('[role="alert"]') === null, '[role="alert"] should not be shown');
+        assert.ok(account.querySelector('form') === null, 'form should not be shown');
         assert.equal(account.querySelector('.account-notice')!.textContent, h.text('authSignedOut'));
         assert.equal(account.textContent!.includes(user.email), false);
         assert.equal(h.stored.sessionToken, undefined);
@@ -452,16 +460,20 @@ for (const failure of ['network', 401, 'storage'] as const) {
   });
 }
 
-test('the account panel follows the product summary and analysis results', async () => {
+test('the compact account card follows the header and precedes product analysis', async () => {
   const h = harness({ fetch: async () => response(json('../shared/mock-analysis.json')) });
   const ui = await mount(h, true);
   try {
     const account = ui.doc.querySelector('.account-panel')!;
+    assert.ok(account.classList.contains('account-panel-compact'));
+    assert.ok(ui.doc.querySelector('.popup-header')!.nextElementSibling === account, 'the account panel should follow the header');
+    assert.ok(account.nextElementSibling === ui.doc.querySelector('.popup-main'), '.popup-main should follow the account panel');
     for (const selector of ['.product-summary', '.analysis-results']) {
       const section = ui.doc.querySelector(selector)!;
-      assert.ok(section.compareDocumentPosition(account) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
+      assert.ok(account.compareDocumentPosition(section) & ui.doc.defaultView!.Node.DOCUMENT_POSITION_FOLLOWING);
     }
-    assert.equal(account.nextElementSibling?.className, 'popup-footer');
+    assert.ok(account.contains(ui.doc.querySelector('.saved-pages-button')));
+    assert.equal(ui.doc.querySelector('.popup-main')!.lastElementChild?.className, 'popup-footer');
   } finally { await ui.close(); }
 });
 
@@ -495,6 +507,21 @@ test('a pending session restore shows a spinner while anonymous analysis remains
     await act(async () => { finish(response(user)); await tick(); });
     assert.equal(account.getAttribute('aria-busy'), 'false');
     assert.ok(account.textContent!.includes(h.text('authSignedInAs', user.email)));
-    assert.equal(account.querySelector('.loading-icon'), null);
+    assert.ok(account.querySelector('.loading-icon') === null, '.loading-icon should not be shown');
   } finally { finish(response(user)); await ui.close(); }
 });
+
+for (const [language, expected] of [['ro-RO', 'ro'], ['en-GB', 'en'], ['fr-FR', 'ro']] as const) {
+  test(`backend requests ask for error details in the UI language: ${language}`, async () => {
+    const page = { ...json('../shared/example-page.json'), language: expected };
+    const h = harness({ language, fetch: async (url) =>
+      url.endsWith('/analyze') ? response(json('../shared/mock-analysis.json')) : response(authResponse) });
+    assert.equal((await h.send({ type: 'ANALYZE', page })).ok, true);
+    assert.equal((await h.send({ type: 'LOG_IN', credentials })).ok, true);
+    assert.equal(h.requests.length, 2);
+    for (const request of h.requests) {
+      assert.equal(new Headers(request.init!.headers).get('Accept-Language'), expected);
+    }
+    assert.equal(JSON.parse(h.requests[0]!.init!.body as string).language, expected);
+  });
+}

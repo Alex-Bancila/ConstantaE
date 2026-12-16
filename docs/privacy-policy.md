@@ -1,10 +1,8 @@
 # ConstantaE privacy policy
 
-> **Draft (#111).** Before publishing, fill in the two `[TO FILL]` items and update
-> section 5 when accounts ([#78](https://github.com/Alex-Bancila/ConstantaE/issues/78),
-> [#79](https://github.com/Alex-Bancila/ConstantaE/issues/79),
-> [#84](https://github.com/Alex-Bancila/ConstantaE/issues/84)) are released.
-> Keep it in sync with the code: it describes what the extension and backend actually do.
+> **Draft (#111).** Before publishing, fill in the `[TO FILL]` items (date, hosting,
+> contact email). Keep it in sync with the code: it describes what the extension and
+> backend actually do.
 
 [Română mai jos](#politica-de-confidențialitate-constantae)
 
@@ -31,6 +29,10 @@ number (CUI) if shown, and whether the page links to ANPC, SOL and a return poli
 then marks the product photos on the page with their result. It does not read other tabs
 and does not run on pages in the background.
 
+To check the shop's terms, the extension also opens **up to two of the shop's own pages**
+linked from the listing (its return policy and terms), on the same site, without sending
+your cookies, and reads their text.
+
 The extension stores only one thing in your browser: if you sign in, your **session
 token**, so that you stay signed in. Signing out deletes it.
 
@@ -42,6 +44,7 @@ When you ask for an analysis, the extension sends our server:
 - the product title, price, currency and image addresses,
 - the seller's name, CUI and seller type, if found,
 - whether the page links to ANPC, SOL and a return policy,
+- the text of the shop's return policy and terms, if found (at most 20,000 characters),
 - the extension's language (Romanian or English), for the wording of the results.
 
 Like any website, our server also sees your IP address with each request.
@@ -53,9 +56,18 @@ To produce the analysis, the server:
 - **downloads the product photos** from the shop's own servers and checks them with an
   image model running on our server. The shop sees a request from our server, not from you;
 - **looks up the CUI** in the public register of ANAF (the Romanian tax authority);
-- **asks Anthropic's Claude API** to write the legal summary. It sends only the seller
-  checks that failed (which can include the seller's company name and CUI) and the text of
-  the relevant laws. Nothing about you is sent. Anthropic is in the United States.
+- **on second-hand marketplaces** (OLX, Vinted, LaJumate, Okazii, Publi24), keeps a short
+  **fingerprint** of each product photo: two 64-bit numbers computed from the photo, which
+  cannot be turned back into it. It stores them with the listing's address (without
+  tracking parameters) and a one-way keyed code derived from the seller's company ID or
+  name, never the name itself. They are used only to warn when the same photo appears in
+  another seller's listing, a common sign of a scam;
+- **asks Anthropic's Claude API** to: write the summary of your rights (it sends the seller
+  type, the seller checks that failed, which can include the seller's company name and CUI,
+  and the text of the relevant laws); check the shop's terms against the law (it sends the
+  terms text from section 3 and the relevant articles); and, if enabled, check whether up to
+  three product photos show the product in the title (it sends those photos and the title).
+  Nothing about you is sent. Anthropic is in the United States.
 
 Our server runs at [TO FILL: hosting provider and country].
 
@@ -66,25 +78,37 @@ Our server runs at [TO FILL: hosting provider and country].
 | Analysis results, while you wait for them | server cache | 24 hours |
 | Result for each product photo, by its address | server cache | 7 days |
 | ANAF lookups, by CUI | server cache | 24 hours |
+| Result of the photo-and-title check, by photo | server cache | 7 days |
+| Photo fingerprints, listing address and seller code (second-hand marketplaces only) | server database | 90 days |
 | A copy of each finished analysis: page address, title and results | server database | until deleted |
 | Database backups | server | 7 days |
 | Server logs (requests, page addresses, IP addresses) | server | overwritten automatically, limited in size |
 
-The stored analyses are not linked to you: there is no account or identifier attached to
-them.
+The stored analyses and photo fingerprints are not linked to you: there is no account or
+identifier attached to them.
 
-**Accounts (coming soon).** Accounts are optional; analysing never needs one. When
-accounts are available, an account will store your email address, your password (only
-as a secure hash, never the password itself), your sessions, and the analyses you choose
-to save. You will be able to delete your account and everything linked to it from the
-extension.
+**Accounts.** Accounts are optional; analysing never needs one. An account stores your
+email address, your password (only as a secure hash, never the password itself), your
+sign-in sessions and the pages you choose to save (page address, title, site and the
+analysis result).
+
+| Account data | Kept for |
+|---|---|
+| Email address and password hash | until you delete your account |
+| Sign-in sessions | 30 days after last use; expired ones are removed daily; signing out removes one at once |
+| Saved pages | until you remove them or delete your account |
+
+From the extension's settings page you can **download all your account data** (as a JSON
+file) and **delete your account**, which removes your sessions and saved pages with it.
 
 ## 6. Your rights
 
 Under the GDPR you can ask what data we hold about you, have it corrected or deleted,
 object to its use, and complain to the Romanian data protection authority (ANSPDCP,
-www.dataprotection.ro). Because analyses are not linked to people, we can usually find
-one only by its page address. Write to us at **[TO FILL: contact email]**.
+www.dataprotection.ro). You can export or delete your account data yourself from the
+extension's settings page. Because analyses that are not saved to an account are not
+linked to people, we can usually find one only by its page address. Write to us at
+**[TO FILL: contact email]**.
 
 ## 7. Changes
 
@@ -116,6 +140,10 @@ prețul și moneda, adresele pozelor, numele vânzătorului și CUI-ul dacă apa
 pagina are link către ANPC, SOL și politica de retur. Apoi marchează pozele produsului
 pe pagină cu rezultatul lor. Nu citește alte taburi și nu rulează în fundal.
 
+Ca să verifice termenii magazinului, extensia deschide și **cel mult două pagini ale
+magazinului** legate din anunț (politica de retur și termenii), de pe același site, fără
+să trimită cookie-urile tale, și le citește textul.
+
 Extensia păstrează în browser un singur lucru: dacă te conectezi, **tokenul de sesiune**,
 ca să rămâi conectat. Deconectarea îl șterge.
 
@@ -127,6 +155,7 @@ Când ceri o analiză, extensia trimite serverului:
 - titlul, prețul, moneda și adresele pozelor produsului,
 - numele vânzătorului, CUI-ul și tipul vânzătorului, dacă au fost găsite,
 - dacă pagina are link către ANPC, SOL și politica de retur,
+- textul politicii de retur și al termenilor magazinului, dacă au fost găsite (cel mult 20.000 de caractere),
 - limba extensiei (română sau engleză), pentru textul rezultatelor.
 
 Ca orice site, serverul vede și adresa ta IP la fiecare cerere.
@@ -138,9 +167,18 @@ Pentru analiză, serverul:
 - **descarcă pozele produsului** de pe serverele magazinului și le verifică cu un model
   care rulează pe serverul nostru. Magazinul vede o cerere de la serverul nostru, nu de la tine;
 - **caută CUI-ul** în registrul public al ANAF;
-- **cere API-ului Claude de la Anthropic** să scrie rezumatul juridic. Trimite doar
-  verificările vânzătorului care au eșuat (pot include numele firmei și CUI-ul) și textul
-  legilor relevante. Nu se trimite nimic despre tine. Anthropic se află în Statele Unite.
+- **pe platformele de anunțuri second-hand** (OLX, Vinted, LaJumate, Okazii, Publi24),
+  păstrează o scurtă **amprentă** a fiecărei poze de produs: două numere de 64 de biți
+  calculate din poză, din care poza nu poate fi refăcută. Le păstrează împreună cu adresa
+  anunțului (fără parametrii de urmărire) și un cod unidirecțional cu cheie, obținut din
+  CUI-ul sau numele vânzătorului, niciodată numele în sine. Le folosește doar ca să te
+  avertizeze când aceeași poză apare în anunțul altui vânzător, un semn frecvent de țeapă;
+- **cere API-ului Claude de la Anthropic**: să scrie rezumatul drepturilor tale (trimite
+  tipul vânzătorului, verificările vânzătorului care au eșuat, care pot include numele
+  firmei și CUI-ul, și textul legilor relevante); să verifice termenii magazinului față de
+  lege (trimite textul termenilor din secțiunea 3 și articolele relevante); și, dacă este
+  activată, să verifice dacă cel mult trei poze arată produsul din titlu (trimite pozele și
+  titlul). Nu se trimite nimic despre tine. Anthropic se află în Statele Unite.
 
 Serverul nostru rulează la [DE COMPLETAT: furnizorul de hosting și țara].
 
@@ -151,23 +189,36 @@ Serverul nostru rulează la [DE COMPLETAT: furnizorul de hosting și țara].
 | Rezultatele analizei, cât timp aștepți | cache pe server | 24 de ore |
 | Rezultatul fiecărei poze, după adresa ei | cache pe server | 7 zile |
 | Căutările la ANAF, după CUI | cache pe server | 24 de ore |
+| Rezultatul verificării pozei față de titlu, după poză | cache pe server | 7 zile |
+| Amprentele pozelor, adresa anunțului și codul vânzătorului (doar platforme second-hand) | baza de date | 90 de zile |
 | O copie a fiecărei analize terminate: adresa paginii, titlul și rezultatele | baza de date | până la ștergere |
 | Copiile de siguranță ale bazei de date | server | 7 zile |
 | Jurnalele serverului (cereri, adrese de pagini, adrese IP) | server | suprascrise automat, mărime limitată |
 
-Analizele păstrate nu sunt legate de tine: nu au atașat niciun cont sau identificator.
+Analizele și amprentele pozelor păstrate nu sunt legate de tine: nu au atașat niciun cont
+sau identificator.
 
-**Conturi (în curând).** Contul este opțional; analiza nu are nevoie de el. Când vor fi
-disponibile, un cont va păstra adresa ta de email, parola (doar ca hash securizat, niciodată
-parola în sine), sesiunile și analizele pe care alegi să le salvezi. Îți vei putea șterge
-contul și tot ce ține de el din extensie.
+**Conturi.** Contul este opțional; analiza nu are nevoie de el. Un cont păstrează adresa
+ta de email, parola (doar ca hash securizat, niciodată parola în sine), sesiunile de
+conectare și paginile pe care alegi să le salvezi (adresa paginii, titlul, site-ul și
+rezultatul analizei).
+
+| Datele contului | Cât timp |
+|---|---|
+| Adresa de email și hash-ul parolei | până îți ștergi contul |
+| Sesiunile de conectare | 30 de zile de la ultima folosire; cele expirate se șterg zilnic; deconectarea o șterge imediat |
+| Paginile salvate | până le ștergi sau îți ștergi contul |
+
+Din pagina de setări a extensiei poți **descărca toate datele contului** (ca fișier JSON)
+și îți poți **șterge contul**, odată cu sesiunile și paginile salvate.
 
 ## 6. Drepturile tale
 
 Conform GDPR poți cere ce date avem despre tine, corectarea sau ștergerea lor, te poți
-opune folosirii lor și poți depune plângere la ANSPDCP (www.dataprotection.ro). Pentru că
-analizele nu sunt legate de persoane, de obicei putem găsi una doar după adresa paginii.
-Scrie-ne la **[DE COMPLETAT: email de contact]**.
+opune folosirii lor și poți depune plângere la ANSPDCP (www.dataprotection.ro). Datele
+contului le poți descărca sau șterge singur din pagina de setări a extensiei. Pentru că
+analizele care nu sunt salvate într-un cont nu sunt legate de persoane, de obicei putem
+găsi una doar după adresa paginii. Scrie-ne la **[DE COMPLETAT: email de contact]**.
 
 ## 7. Modificări
 

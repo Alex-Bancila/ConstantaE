@@ -8,12 +8,14 @@ On Linux/macOS, standard Worker is used.
 import argparse
 import logging
 import sys
+import threading
 
 from redis import Redis
 from rq import Queue, Worker
 from rq.worker import SimpleWorker
 
 from app.config import get_settings
+from app.workers.cleanup import start_daily_session_cleanup
 from app.workers.queue import (
     enqueue_test_job,
     get_redis_connection,
@@ -76,7 +78,13 @@ def run_worker(
         queues or ["default"],
         burst,
     )
-    worker.work(burst=burst)
+    stop_cleanup = threading.Event()
+    if not burst:
+        start_daily_session_cleanup(stop_event=stop_cleanup)
+    try:
+        worker.work(burst=burst)
+    finally:
+        stop_cleanup.set()
 
 
 def run_test_end_to_end(connection: Redis | None = None) -> bool:

@@ -72,12 +72,14 @@ Făcut de o echipă de studenți de la Universitatea Babeș-Bolyai, Cluj-Napoca.
 **Data usage.** Tick:
 
 - **Website content**: product title, price, image addresses, seller details and legal
-  links of the page the user chooses to analyse.
+  links of the page the user chooses to analyse, and the text of up to two of the shop's
+  own return-policy / terms pages linked from it.
 - **Web history**: the address and title of that page, which the backend stores with the
   analysis (privacy policy, section 5).
-- When accounts are released (#78, #83): also **Personally identifiable information** (email
-  address) and **Authentication information** (password, sent only to sign in and stored
-  only as a hash).
+- **Personally identifiable information**: the email address of an account (accounts are
+  optional).
+- **Authentication information**: the password, sent only to sign up or sign in and stored
+  only as a hash, and the session token.
 
 Certify all three: not sold to third parties; not used or transferred for purposes
 unrelated to the item's single purpose; not used to determine creditworthiness or for lending.
