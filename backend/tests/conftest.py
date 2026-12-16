@@ -7,6 +7,7 @@ from rq.worker import SimpleWorker
 
 from app.config import REPO_ROOT, get_settings
 from app.main import app
+from app.workers import store
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +33,9 @@ def fake_redis(monkeypatch):
     # writes to its own copy of the in-memory fake Redis. SimpleWorker runs jobs in
     # this process, so the tests see the results on every platform.
     monkeypatch.setattr("app.workers.worker.get_worker_class", lambda: SimpleWorker)
+    store.reset()  # choose Redis (the fake one) or memory again for each test
     yield conn
+    store.reset()
 
 
 @pytest.fixture

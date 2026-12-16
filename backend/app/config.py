@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     session_renew_after_seconds: int = Field(
         default=86400, validation_alias="SESSION_RENEW_AFTER_SECONDS"
     )
+    session_cleanup_interval_seconds: int = Field(
+        default=86400, validation_alias="SESSION_CLEANUP_INTERVAL_SECONDS"
+    )
 
 
 @lru_cache

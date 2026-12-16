@@ -1,19 +1,35 @@
 import hashlib
 import time
 
+from app.ai.vision.detector import DETECTOR_VERSION
 from app.config import get_settings
 from app.schemas import ImageResult
 from app.workers import cache
 
 
-def test_cache_key_is_sha256_hash_of_url():
+def test_cache_key_is_ai_mode_detector_version_and_sha256_of_url():
     url = "https://example.com/products/watch-photo-1.png"
     expected_hash = hashlib.sha256(url.encode("utf-8")).hexdigest()
 
     key = cache.make_cache_key(url)
 
-    assert key == f"image:{expected_hash}"
+    assert key == f"image:mock:{DETECTOR_VERSION}:{expected_hash}"
     assert cache.hash_url(url) == expected_hash
+
+
+def test_mock_and_real_results_never_share_a_cache_entry(fake_redis, monkeypatch):
+    url = "https://example.com/products/watch-photo-1.png"
+    mock_key = cache.make_cache_key(url)
+    cache.set(
+        url, ImageResult(url=url, ai_probability=0.5, signals=["mock"]), connection=fake_redis
+    )
+
+    monkeypatch.setenv("AI_MODE", "real")
+    get_settings.cache_clear()
+
+    assert cache.make_cache_key(url) != mock_key
+    assert cache.make_cache_key(url).startswith("image:real:")
+    assert cache.get(url, connection=fake_redis) is None
 
 
 def test_set_and_get_image_result(fake_redis):
