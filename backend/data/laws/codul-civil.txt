@@ -1,0 +1,476 @@
+CODUL CIVIL din 17 iulie 2009 (**republicat**)
+(Legea nr. 287/2009**)
+EMITENT
+PARLAMENTUL
+Publicat în MONITORUL OFICIAL nr. 505 din 15 iulie 2011
+Extras: doar Capitolul I (Contractul de vânzare) din Titlul IX al Cărții a V-a, art. 1.650-1.762, din forma consolidată din 3 mai 2026.
+Titlul IX Diferite contracte speciale
+Capitolul I Contractul de vânzare
+Secţiunea 1 Dispoziții generale
+Articolul 1.650
+Noțiune
+(1) Vânzarea este contractul prin care vânzătorul transmite sau, după caz, se obligă să transmită cumpărătorului proprietatea unui bun în schimbul unui preț pe care cumpărătorul se obligă să îl plătească.
+(2) Poate fi, de asemenea, transmis prin vânzare un dezmembrământ al dreptului de proprietate sau orice alt drept.
+Articolul 1.651
+Aplicarea unor reguli de la vânzare
+Dispozițiile prezentului capitol privind obligațiile vânzătorului se aplică, în mod corespunzător, obligațiilor înstrăinătorului în cazul oricărui alt contract având ca efect transmiterea unui drept, dacă din reglementările aplicabile acelui contract sau din cele referitoare la obligații în general nu rezultă altfel.
+Articolul 1.652
+Principiul capacității
+Pot cumpăra sau vinde toți cei cărora nu le este interzis prin lege.
+Articolul 1.653
+Incapacitatea de a cumpăra drepturi litigioase
+(1) Sub sancțiunea nulității absolute, judecătorii, procurorii, grefierii, executorii, avocații, notarii publici, consilierii juridici și practicienii în insolvență nu pot cumpăra, direct sau prin persoane interpuse, drepturi litigioase care sunt de competența instanței judecătorești în a cărei circumscripție își desfășoară activitatea.
+(2) Sunt exceptate de la prevederile alin. (1):
+a) cumpărarea drepturilor succesorale ori a cotelor-părți din dreptul de proprietate de la comoștenitori sau coproprietari, după caz;
+b) cumpărarea unui drept litigios în vederea îndestulării unei creanțe care s-a născut înainte ca dreptul să fi devenit litigios;
+c) cumpărarea care s-a făcut pentru apărarea drepturilor celui ce stăpânește bunul în legătură cu care există dreptul litigios.
+(3) Dreptul este litigios dacă există un proces început și neterminat cu privire la existența sau întinderea sa.
+Articolul 1.654
+Alte incapacități de a cumpăra
+(1) Sunt incapabili de a cumpăra, direct sau prin persoane interpuse, chiar și prin licitație publică:
+a) mandatarii, pentru bunurile pe care sunt însărcinați să le vândă; excepția prevăzută la art. 1.304 alin. (1) rămâne aplicabilă;
+b) părinții, tutorele, curatorul, administratorul provizoriu, pentru bunurile persoanelor pe care le reprezintă;
+c) funcționarii publici, judecătorii-sindici, practicienii în insolvență, executorii, precum și alte asemenea persoane, care ar putea influența condițiile vânzării făcute prin intermediul lor sau care are ca obiect bunurile pe care le administrează ori a căror administrare o supraveghează.
+(2) Încălcarea interdicțiilor prevăzute la alin. (1) lit. a) și b) se sancționează cu nulitatea relativă, iar a celei prevăzute la lit. c) cu nulitatea absolută.
+Articolul 1.655
+Incapacități de a vinde
+(1) Persoanele prevăzute la art. 1.654 alin. (1) nu pot, de asemenea, să vândă bunurile proprii pentru un preț care constă într-o sumă de bani provenită din vânzarea ori exploatarea bunului sau patrimoniului pe care îl administrează ori a cărui administrare o supraveghează, după caz.
+(2) Dispozițiile alin. (1) se aplică în mod corespunzător și contractelor în care, în schimbul unei prestații promise de persoanele prevăzute la art. 1.654 alin. (1), cealaltă parte se obligă să plătească o sumă de bani.
+Articolul 1.656
+Inadmisibilitatea acțiunii în anulare
+Cei cărora le este interzis să cumpere ori să vândă nu pot să ceară anularea vânzării nici în nume propriu, nici în numele persoanei ocrotite.
+Articolul 1.657
+Bunurile ce pot fi vândute
+Orice bun poate fi vândut în mod liber, dacă vânzarea nu este interzisă ori limitată prin lege sau prin convenție ori testament.
+Articolul 1.658
+Vânzarea unui bun viitor
+(1) Dacă obiectul vânzării îl constituie un bun viitor, cumpărătorul dobândește proprietatea în momentul în care bunul s-a realizat. În privința construcțiilor, sunt aplicabile dispozițiile corespunzătoare în materie de carte funciară.
+(2) În cazul vânzării unor bunuri dintr-un gen limitat care nu există la data încheierii contractului, cumpărătorul dobândește proprietatea la momentul individualizării de către vânzător a bunurilor vândute. Atunci când bunul sau, după caz, genul limitat nu se realizează, contractul nu produce niciun efect. Cu toate acestea, dacă nerealizarea este determinată de culpa vânzătorului, el este ținut să plătească daune-interese.
+(3) Când bunul se realizează numai parțial, cumpărătorul are alegerea fie de a cere desființarea vânzării, fie de a pretinde reducerea corespunzătoare a prețului. Aceeași soluție se aplică și în cazul prevăzut la alin. (2) atunci când genul limitat s-a realizat numai parțial și, din acest motiv, vânzătorul nu poate individualiza întreaga cantitate de bunuri prevăzută în contract. Dacă nerealizarea parțială a bunului sau, după caz, a genului limitat a fost determinată de culpa vânzătorului, acesta este ținut să plătească daune-interese.
+(4) Atunci când cumpărătorul și-a asumat riscul nerealizării bunului sau genului limitat, după caz, el rămâne obligat la plata prețului.
+(5) În sensul prezentului articol, bunul este considerat realizat la data la care devine apt de a fi folosit potrivit destinației în vederea căreia a fost încheiat contractul.
+Articolul 1.659
+Vânzarea bunului pierit în întregime sau în parte
+Dacă în momentul vânzării unui bun individual determinat acesta pierise în întregime, contractul nu produce niciun efect. Dacă bunul pierise numai în parte, cumpărătorul care nu cunoștea acest fapt în momentul vânzării poate cere fie anularea vânzării, fie reducerea corespunzătoare a prețului.
+Articolul 1.660
+Condiții ale prețului
+(1) Prețul constă într-o sumă de bani.
+(2) Acesta trebuie să fie serios și determinat sau cel puțin determinabil.
+Articolul 1.661
+Prețul determinabil
+Vânzarea făcută pe un preț care nu a fost determinat în contract este valabilă dacă părțile au convenit asupra unei modalități prin care prețul poate fi determinat ulterior, dar nu mai târziu de data plății și care nu necesită un nou acord de voință al părților.
+Articolul 1.662
+Determinarea prețului de către un terț
+(1) Prețul poate fi determinat și de către una sau mai multe persoane desemnate potrivit acordului părților.
+(2) Atunci când persoanele astfel desemnate nu determină prețul în termenul stabilit de părți sau, în lipsă, în termen de 6 luni de la încheierea contractului, la cererea părții interesate, președintele judecătoriei de la locul încheierii contractului va desemna, de urgență, în camera de consiliu, prin încheiere definitivă, un expert pentru determinarea prețului. Remunerația expertului se plătește în cote egale de către părți.
+(3) Dacă prețul nu a fost determinat în termen de un an de la încheierea contractului, vânzarea este nulă, afară de cazul în care părțile au convenit un alt mod de determinare a prețului.
+Articolul 1.663
+Determinarea prețului în funcție de greutatea lucrului vândut
+Când prețul se determină în funcție de greutatea lucrului vândut, la stabilirea cuantumului său nu se ține seama de greutatea ambalajului.
+Articolul 1.664
+Lipsa determinării exprese a prețului
+(1) Prețul vânzării este suficient determinat dacă poate fi stabilit potrivit împrejurărilor.
+(2) Când contractul are ca obiect bunuri pe care vânzătorul le vinde în mod obișnuit, se prezumă că părțile au avut în vedere prețul practicat în mod obișnuit de vânzător.
+(3) În lipsă de stipulație contrară, vânzarea unor bunuri al căror preț este stabilit pe piețe organizate este presupusă a se fi încheiat pentru prețul mediu aplicat în ziua încheierii contractului pe piața cea mai apropiată de locul încheierii contractului. Dacă această zi a fost nelucrătoare, se ține seama de ultima zi lucrătoare.
+Articolul 1.665
+Prețul fictiv și prețul derizoriu
+(1) Vânzarea este anulabilă atunci când prețul este stabilit fără intenția de a fi plătit.
+(2) De asemenea, dacă prin lege nu se prevede altfel, vânzarea este anulabilă când prețul este într-atât de disproporționat față de valoarea bunului, încât este evident că părțile nu au dorit să consimtă la o vânzare.
+Articolul 1.666
+Cheltuielile vânzării
+(1) În lipsă de stipulație contrară, cheltuielile pentru încheierea contractului de vânzare sunt în sarcina cumpărătorului.
+(2) Măsurarea, cântărirea și cheltuielile de predare a bunului sunt în sarcina vânzătorului, iar cele de preluare și transport de la locul executării sunt în sarcina cumpărătorului, dacă nu s-a convenit altfel.
+(3) În absența unei clauze contrare, cheltuielile aferente operațiunilor de plată a prețului sunt în sarcina cumpărătorului.
+Articolul 1.667
+Cheltuielile predării
+În lipsa uzanțelor sau a unei stipulații contrare, dacă bunul trebuie transportat dintr-un loc în altul, vânzătorul trebuie să se ocupe de expediere pe cheltuiala cumpărătorului. Vânzătorul este liberat când predă bunul transportatorului ori expeditorului. Cheltuielile de transport sunt în sarcina cumpărătorului.
+Articolul 1.668
+Pactul de opțiune privind contractul de vânzare
+(1) În cazul pactului de opțiune privind un contract de vânzare asupra unui bun individual determinat, între data încheierii pactului și data exercitării opțiunii sau, după caz, aceea a expirării termenului de opțiune nu se poate dispune de bunul care constituie obiectul pactului.
+(2) Atunci când pactul are ca obiect drepturi tabulare, dreptul de opțiune se notează în cartea funciară.
+(3) Dreptul de opțiune se radiază din oficiu dacă până la expirarea termenului de opțiune nu s-a înscris o declarație de exercitare a opțiunii, însoțită de dovada comunicării sale către cealaltă parte.
+Articolul 1.669
+Promisiunea de vânzare și promisiunea de cumpărare
+(1) Când una dintre părțile care au încheiat o promisiune bilaterală de vânzare refuză, nejustificat, să încheie contractul promis, cealaltă parte poate cere pronunțarea unei hotărâri care să țină loc de contract, dacă toate celelalte condiții de validitate sunt îndeplinite.
+(2) Dreptul la acțiune se prescrie în termen de 6 luni de la data la care contractul trebuia încheiat.
+(3) Dispozițiile alin. (1) și (2) se aplică în mod corespunzător în cazul promisiunii unilaterale de vânzare sau de cumpărare, după caz.
+(4) În cazul promisiunii unilaterale de cumpărare a unui bun individual determinat, dacă, mai înainte ca promisiunea să fi fost executată, creditorul său înstrăinează bunul ori constituie un drept real asupra acestuia, obligația promitentului se consideră stinsă.
+Articolul 1.670
+Prețul promisiunii
+În lipsă de stipulație contrară, sumele plătite în temeiul unei promisiuni de vânzare reprezintă un avans din prețul convenit.
+I. Dispoziții generale
+Articolul 1.671
+Interpretarea clauzelor vânzării
+Clauzele îndoielnice în contractul de vânzare se interpretează în favoarea cumpărătorului, sub rezerva regulilor aplicabile contractelor încheiate cu consumatorii și contractelor de adeziune.
+Articolul 1.672
+Obligațiile principale ale vânzătorului
+Vânzătorul are următoarele obligații principale:
+1. să transmită proprietatea bunului sau, după caz, dreptul vândut;
+2. să predea bunul;
+3. să îl garanteze pe cumpărător contra evicțiunii și viciilor bunului.
+II. Transmiterea proprietății sau a dreptului vândut
+Articolul 1.673
+Obligația de a transmite dreptul vândut
+(1) Vânzătorul este obligat să transmită cumpărătorului proprietatea bunului vândut.
+(2) Odată cu proprietatea cumpărătorul dobândește toate drepturile și acțiunile accesorii ce au aparținut vânzătorului.
+(3) Dacă legea nu dispune altfel, dispozițiile referitoare la transmiterea proprietății se aplică în mod corespunzător și atunci când prin vânzare se transmite un alt drept decât dreptul de proprietate.
+Articolul 1.674
+Transmiterea proprietății
+Cu excepția cazurilor prevăzute de lege ori dacă din voința părților nu rezultă contrariul, proprietatea se strămută de drept cumpărătorului din momentul încheierii contractului, chiar dacă bunul nu a fost predat ori prețul nu a fost plătit încă.
+Articolul 1.675
+Opozabilitatea vânzării
+În cazurile anume prevăzute de lege, vânzarea nu poate fi opusă terților decât după îndeplinirea formalităților de publicitate respective.
+Articolul 1.676
+Strămutarea proprietății imobilelor
+În materie de vânzare de imobile, strămutarea proprietății de la vânzător la cumpărător este supusă dispozițiilor de carte funciară.
+Articolul 1.677
+Radierea drepturilor stinse
+Vânzătorul este obligat să radieze din cartea funciară, pe cheltuiala sa, drepturile înscrise asupra imobilului vândut, dacă acestea sunt stinse.
+Articolul 1.678
+Vânzarea bunurilor de gen
+Atunci când vânzarea are ca obiect bunuri de gen, inclusiv bunuri dintr-un gen limitat, proprietatea se transferă cumpărătorului la data individualizării acestora prin predare, numărare, cântărire, măsurare ori prin orice alt mod convenit sau impus de natura bunului.
+Articolul 1.679
+Vânzarea în bloc a bunurilor
+Dacă însă mai multe bunuri sunt vândute în bloc și pentru un preț unic și global, proprietatea se strămută cumpărătorului îndată ce contractul s-a încheiat, chiar dacă bunurile nu au fost individualizate.
+Articolul 1.680
+Vânzarea după mostră sau model
+La vânzarea după mostră sau model, proprietatea se strămută la momentul predării bunului.
+Articolul 1.681
+Vânzarea pe încercate
+(1) Vânzarea este pe încercate atunci când se încheie sub condiția suspensivă ca, în urma încercării, bunul să corespundă criteriilor stabilite la încheierea contractului ori, în lipsa acestora, destinației bunului, potrivit naturii sale.
+(2) Dacă durata încercării nu a fost convenită și din uzanțe nu rezultă altfel, condiția se consideră îndeplinită în cazul în care cumpărătorul nu a declarat că bunul este nesatisfăcător în termen de 30 de zile de la predarea bunului.
+(3) În cazul în care prin contractul de vânzare părțile au prevăzut că bunul vândut urmează să fie încercat, se prezumă că s-a încheiat o vânzare pe încercate.
+Articolul 1.682
+Vânzarea pe gustate
+(1) Vânzarea sub rezerva ca bunul să corespundă gusturilor cumpărătorului se încheie numai dacă acesta a făcut cunoscut acordul său în termenul convenit ori statornicit prin uzanțe. În cazul în care un asemenea termen nu există, se aplică dispozițiile art. 1.681 alin. (2).
+(2) Dacă bunul vândut se află la cumpărător, iar acesta nu se pronunță în termenul prevăzut la alin. (1), vânzarea se consideră încheiată la expirarea termenului.
+Articolul 1.683
+Vânzarea bunului altuia
+(1) Dacă, la data încheierii contractului asupra unui bun individual determinat, acesta se află în proprietatea unui terț, contractul este valabil, iar vânzătorul este obligat să asigure transmiterea dreptului de proprietate de la titularul său către cumpărător.
+(2) Obligația vânzătorului se consideră ca fiind executată fie prin dobândirea de către acesta a bunului, fie prin ratificarea vânzării de către proprietar, fie prin orice alt mijloc, direct ori indirect, care procură cumpărătorului proprietatea asupra bunului.
+(3) Dacă din lege sau din voința părților nu rezultă contrariul, proprietatea se strămută de drept cumpărătorului din momentul dobândirii bunului de către vânzător sau al ratificării contractului de vânzare de către proprietar.
+(4) În cazul în care vânzătorul nu asigură transmiterea dreptului de proprietate către cumpărător, acesta din urmă poate cere rezoluțiunea contractului, restituirea prețului, precum și, dacă este cazul, daune-interese.
+(5) Atunci când un coproprietar a vândut bunul proprietate comună și ulterior nu asigură transmiterea proprietății întregului bun către cumpărător, acesta din urmă poate cere, pe lângă daune-interese, la alegerea sa, fie reducerea prețului proporțional cu cota-parte pe care nu a dobândit-o, fie rezoluțiunea contractului în cazul în care nu ar fi cumpărat dacă ar fi știut că nu va dobândi proprietatea întregului bun.
+(6) În cazurile prevăzute la alin. (4) și (5), întinderea daunelor-interese se stabilește, în mod corespunzător, potrivit art. 1.702 și 1.703. Cu toate acestea, cumpărătorul care la data încheierii contractului cunoștea că bunul nu aparținea în întregime vânzătorului nu poate să solicite rambursarea cheltuielilor referitoare la lucrările autonome sau voluptuare.
+Articolul 1.684
+Rezerva proprietății
+Stipulația prin care vânzătorul își rezervă proprietatea bunului până la plata integrală a prețului este valabilă chiar dacă bunul a fost predat. Această stipulație nu poate fi însă opusă terților decât după îndeplinirea formalităților de publicitate cerute de lege, după natura bunului.
+III. Predarea bunului
+Articolul 1.685
+Noțiune
+Predarea se face prin punerea bunului vândut la dispoziția cumpărătorului, împreună cu tot ceea ce este necesar, după împrejurări, pentru exercitarea liberă și neîngrădită a posesiei.
+Articolul 1.686
+Întinderea obligației de predare
+(1) Obligația de a preda bunul se întinde și la accesoriile sale, precum și la tot ce este destinat folosinței sale perpetue.
+(2) Vânzătorul este, de asemenea, obligat să predea titlurile și documentele privitoare la proprietatea sau folosința bunului.
+(3) În cazul bunurilor de gen, vânzătorul nu este liberat de obligația de predare chiar dacă lotul din care făceau parte bunurile respective a pierit în totalitate, afară numai dacă lotul era anume prevăzut în convenție.
+Articolul 1.687
+Predarea bunului imobil
+Predarea imobilului se face prin punerea acestuia la dispoziția cumpărătorului, liber de orice bunuri ale vânzătorului.
+Articolul 1.688
+Predarea bunului mobil
+Predarea bunului mobil se poate face fie prin remiterea materială, fie prin remiterea titlului reprezentativ ori a unui alt document sau lucru care îi permite cumpărătorului preluarea în orice moment.
+Articolul 1.689
+Locul predării
+Predarea trebuie să se facă la locul unde bunul se afla în momentul încheierii contractului, dacă nu rezultă altfel din convenția părților ori, în lipsa acesteia, din uzanțe.
+Articolul 1.690
+Starea bunului vândut
+(1) Bunul trebuie să fie predat în starea în care se afla în momentul încheierii contractului.
+(2) Cumpărătorul are obligația ca imediat după preluare să verifice starea bunului potrivit uzanțelor.
+(3) Dacă în urma verificării se constată existența unor vicii aparente, cumpărătorul trebuie să îl informeze pe vânzător despre acestea fără întârziere. În lipsa informării, se consideră că vânzătorul și-a executat obligația prevăzută la alin. (1).
+(4) Cu toate acestea, în privința viciilor ascunse, dispozițiile art. 1.707-1.714 rămân aplicabile.
+Articolul 1.691
+Dezacordul asupra calității
+(1) În cazul în care cumpărătorul contestă calitatea sau starea bunului pe care vânzătorul i l-a pus la dispoziție, președintele judecătoriei de la locul prevăzut pentru executarea obligației de predare, la cererea oricăreia dintre părți, va desemna de îndată un expert în vederea constatării.
+(2) Prin aceeași hotărâre se poate dispune sechestrarea sau depozitarea bunului.
+(3) Dacă păstrarea bunului ar putea aduce mari pagube sau ar ocaziona cheltuieli însemnate, se va putea dispune chiar vânzarea pe cheltuiala proprietarului, în condițiile stabilite de instanță.
+(4) Hotărârea de vânzare va trebui comunicată înainte de punerea ei în executare celeilalte părți sau reprezentantului său, dacă unul dintre aceștia se află într-o localitate situată în circumscripția judecătoriei care a pronunțat hotărârea. În caz contrar, hotărârea va fi comunicată în termen de 3 zile de la executarea ei.
+Articolul 1.692
+Fructele bunului vândut
+Dacă nu s-a convenit altfel, fructele bunului vândut se cuvin cumpărătorului din ziua dobândirii proprietății.
+Articolul 1.693
+Momentul predării
+În lipsa unui termen, cumpărătorul poate cere predarea bunului de îndată ce prețul este plătit. Dacă însă, ca urmare a unor împrejurări cunoscute cumpărătorului la momentul vânzării, predarea bunului nu se poate face decât după trecerea unui termen, părțile sunt prezumate că au convenit ca predarea să aibă loc la expirarea acelui termen.
+Articolul 1.694
+Refuzul de a preda bunul
+(1) Dacă obligația de plată a prețului este afectată de un termen și, după vânzare, cumpărătorul a devenit insolvabil ori garanțiile acordate vânzătorului s-au diminuat, vânzătorul poate suspenda executarea obligației de predare cât timp cumpărătorul nu acordă garanții îndestulătoare că va plăti prețul la termenul stabilit.
+(2) Dacă însă, la data încheierii contractului, vânzătorul cunoștea insolvabilitatea cumpărătorului, atunci acesta din urmă păstrează beneficiul termenului, dacă starea sa de insolvabilitate nu s-a agravat în mod substanțial.
+IV. Garanția contra evicțiunii
+Articolul 1.695
+Condițiile garanției contra evicțiunii
+(1) Vânzătorul este de drept obligat să îl garanteze pe cumpărător împotriva evicțiunii care l-ar împiedica total sau parțial în stăpânirea netulburată a bunului vândut.
+(2) Garanția este datorată împotriva evicțiunii ce rezultă din pretențiile unui terț numai dacă acestea sunt întemeiate pe un drept născut anterior datei vânzării și care nu a fost adus la cunoștința cumpărătorului până la acea dată.
+(3) De asemenea, garanția este datorată împotriva evicțiunii ce provine din fapte imputabile vânzătorului, chiar dacă acestea s-au ivit ulterior vânzării.
+Articolul 1.696
+Excepția de garanție
+Acela care este obligat să garanteze contra evicțiunii nu poate să evingă.
+Articolul 1.697
+Indivizibilitatea obligației de garanție
+Obligația de garanție contra evicțiunii este indivizibilă între debitori.
+Articolul 1.698
+Modificarea sau înlăturarea convențională a garanției
+(1) Părțile pot conveni să extindă sau să restrângă obligația de garanție. Acestea pot chiar conveni să îl exonereze pe vânzător de orice garanție contra evicțiunii.
+(2) Stipulația prin care obligația de garanție a vânzătorului este restrânsă sau înlăturată nu îl exonerează pe acesta de obligația de a restitui prețul, cu excepția cazului în care cumpărătorul și-a asumat riscul producerii evicțiunii.
+Articolul 1.699
+Limitele clauzei de nerăspundere pentru evicțiune
+Chiar dacă s-a convenit că vânzătorul nu va datora nicio garanție, el răspunde totuși de evicțiunea cauzată ulterior vânzării prin faptul său personal ori de cea provenită din cauze pe care, cunoscându-le în momentul vânzării, le-a ascuns cumpărătorului. Orice stipulație contrară este considerată nescrisă.
+Articolul 1.700
+Rezoluțiunea contractului
+(1) Cumpărătorul poate cere rezoluțiunea vânzării dacă a fost evins de întregul bun sau de o parte a acestuia îndeajuns de însemnată încât, dacă ar fi cunoscut evicțiunea, el nu ar mai fi încheiat contractul.
+(2) Odată cu rezoluțiunea, cumpărătorul poate cere restituirea prețului și repararea prejudiciului suferit.
+Articolul 1.701
+Restituirea prețului
+(1) Vânzătorul este ținut să înapoieze prețul în întregime chiar dacă, la data evicțiunii, valoarea bunului vândut a scăzut sau dacă bunul a suferit deteriorări însemnate, fie din neglijența cumpărătorului, fie prin forță majoră.
+(2) Dacă însă cumpărătorul a obținut un beneficiu în urma deteriorărilor cauzate bunului, vânzătorul are dreptul să scadă din preț o sumă corespunzătoare acestui beneficiu.
+(3) Dacă lucrul vândut are, la data evicțiunii, o valoare mai mare, din orice cauză, vânzătorul este dator să plătească cumpărătorului, pe lângă prețul vânzării, sporul de valoare acumulat până la data evicțiunii.
+Articolul 1.702
+Întinderea daunelor-interese
+(1) Daunele-interese datorate de vânzător cuprind:
+a) valoarea fructelor pe care cumpărătorul a fost obligat să le restituie celui care l-a evins;
+b) cheltuielile de judecată efectuate de cumpărător în procesul cu cel ce l-a evins, precum și în procesul de chemare în garanție a vânzătorului;
+c) cheltuielile încheierii și executării contractului de către cumpărător;
+d) pierderile suferite și câștigurile nerealizate de către cumpărător din cauza evicțiunii.
+(2) De asemenea, vânzătorul este ținut să ramburseze cumpărătorului sau să facă să i se ramburseze de către acela care evinge toate cheltuielile pentru lucrările efectuate în legătură cu bunul vândut, fie că lucrările sunt autonome, fie că sunt adăugate, dar, în acest din urmă caz, numai dacă sunt necesare sau utile.
+(3) Dacă vânzătorul a cunoscut cauza evicțiunii la data încheierii contractului, el este dator să ramburseze cumpărătorului și cheltuielile făcute pentru efectuarea și, după caz, ridicarea lucrărilor voluptuare.
+Articolul 1.703
+Efectele evicțiunii parțiale
+În cazul în care evicțiunea parțială nu atrage rezoluțiunea contractului, vânzătorul trebuie să restituie cumpărătorului o parte din preț proporțională cu valoarea părții de care a fost evins și, dacă este cazul, să plătească daune-interese. Pentru stabilirea întinderii daunelor-interese, se aplică în mod corespunzător prevederile art. 1.702.
+Articolul 1.704
+Înlăturarea evicțiunii de către cumpărător
+Atunci când cumpărătorul a păstrat bunul cumpărat plătind terțului evingător o sumă de bani sau dându-i un alt bun, vânzătorul este liberat de urmările garanției, în primul caz prin rambursarea către cumpărător a sumei plătite cu dobânda legală calculată de la data plății, iar în al doilea caz prin plata valorii bunului dat, precum și, în ambele cazuri, a tuturor cheltuielilor aferente.
+Articolul 1.705
+Chemarea în judecată a vânzătorului
+(1) Cumpărătorul chemat în judecată de un terț care pretinde că are drepturi asupra lucrului vândut trebuie să îl cheme în cauză pe vânzător. În cazul în care nu a făcut-o, fiind condamnat printr-o hotărâre intrată în puterea lucrului judecat, pierde dreptul de garanție dacă vânzătorul dovedește că existau motive suficiente pentru a se respinge cererea.
+(2) Cumpărătorul care, fără a exista o hotărâre judecătorească, a recunoscut dreptul terțului pierde dreptul de garanție, afară de cazul în care dovedește că nu existau motive suficiente pentru a împiedica evicțiunea.
+Articolul 1.706
+Beneficiarii garanției
+Vânzătorul este obligat să garanteze contra evicțiunii față de orice dobânditor subsecvent al bunului, fără a deosebi după cum dobândirea este cu titlu oneros ori cu titlu gratuit.
+V. Garanția contra viciilor bunului vândut
+Articolul 1.707
+Condiții
+(1) Vânzătorul garantează cumpărătorul contra oricăror vicii ascunse care fac bunul vândut impropriu întrebuințării la care este destinat sau care îi micșorează în asemenea măsură întrebuințarea sau valoarea încât, dacă le-ar fi cunoscut, cumpărătorul nu ar fi cumpărat sau ar fi dat un preț mai mic.
+(2) Este ascuns acel viciu care, la data predării, nu putea fi descoperit, fără asistență de specialitate, de către un cumpărător prudent și diligent.
+(3) Garanția este datorată dacă viciul sau cauza lui exista la data predării bunului.
+(4) Vânzătorul nu datorează garanție contra viciilor pe care cumpărătorul le cunoștea la încheierea contractului.
+(5) În vânzările silite nu se datorează garanție contra viciilor ascunse.
+Articolul 1.708
+Modificarea sau înlăturarea convențională a garanției
+(1) Dacă părțile nu au convenit altfel, vânzătorul este obligat să garanteze contra viciilor ascunse, chiar și atunci când nu le-a cunoscut.
+(2) Clauza care înlătură sau limitează răspunderea pentru vicii este nulă în privința viciilor pe care vânzătorul le-a cunoscut ori trebuia să le cunoască la data încheierii contractului.
+Articolul 1.709
+Denunțarea viciilor
+(1) Cumpărătorul care a descoperit viciile ascunse ale lucrului este obligat să le aducă la cunoștința vânzătorului într-un termen rezonabil, stabilit potrivit cu împrejurările, sub sancțiunea decăderii din dreptul de a cere măsura prevăzută la art. 1.710 alin. (1) lit. d).
+(2) În cazul în care cumpărătorul este profesionist, iar bunul vândut este mobil corporal, termenul prevăzut la alin. (1) este de două zile lucrătoare.
+(3) Atunci când viciul apare în mod gradual, termenele prevăzute la alin. (1) încep să curgă din ziua în care cumpărătorul își dă seama de gravitatea și întinderea viciului.
+(4) Vânzătorul care a tăinuit viciul nu poate invoca prevederile prezentului articol.
+Articolul 1.710
+Efectele garanției
+(1) În temeiul obligației vânzătorului de garanție contra viciilor, cumpărătorul poate obține, după caz:
+a) înlăturarea viciilor de către vânzător sau pe cheltuiala acestuia;
+b) înlocuirea bunului vândut cu un bun de același fel, însă lipsit de vicii;
+c) reducerea corespunzătoare a prețului;
+d) rezoluțiunea vânzării.
+(2) La cererea vânzătorului, instanța, ținând seama de gravitatea viciilor și de scopul pentru care contractul a fost încheiat, precum și de alte împrejurări, poate dispune o altă măsură prevăzută la alin. (1) decât cea solicitată de cumpărător.
+Articolul 1.711
+Viciile care nu afectează toate bunurile vândute
+(1) Dacă numai unele dintre bunurile vândute sunt afectate de vicii și acestea pot fi separate de celelalte fără pagubă pentru cumpărător, iar instanța dispune rezoluțiunea în condițiile art. 1.710, contractul se desființează numai în parte.
+(2) Rezoluțiunea contractului, în ceea ce privește bunul principal, atrage rezoluțiunea lui și în privința bunului accesoriu.
+Articolul 1.712
+Întinderea garanției
+(1) În situația în care la data încheierii contractului vânzătorul cunoștea viciile bunului vândut, pe lângă una dintre măsurile prevăzute la art. 1.710, vânzătorul este obligat la plata de daune-interese, pentru repararea întregului prejudiciu cauzat, dacă este cazul.
+(2) Atunci când vânzătorul nu cunoștea viciile bunului vândut și s-a dispus una dintre măsurile prevăzute la art. 1.710 alin. (1) lit. c) și d), el este obligat să restituie cumpărătorului doar prețul și cheltuielile făcute cu prilejul vânzării, în tot sau în parte, după caz.
+Articolul 1.713
+Pierderea sau deteriorarea bunului
+Pierderea sau deteriorarea bunului, chiar prin forță majoră, nu îl împiedică pe cumpărător să obțină aplicarea măsurilor prevăzute la art. 1.710 alin. (1).
+Articolul 1.714
+Garanția pentru lipsa calităților convenite
+Dispozițiile privitoare la garanția contra viciilor ascunse se aplică și atunci când bunul vândut nu corespunde calităților convenite de către părți.
+Articolul 1.715
+Garanția în cazul vânzării după mostră sau model
+În cazul vânzării după mostră sau model, vânzătorul garantează că bunul are calitățile mostrei sau modelului.
+VI. Garanția pentru buna funcționare
+Articolul 1.716
+Condițiile garanției pentru buna funcționare
+(1) În afară de garanția contra viciilor ascunse, vânzătorul care a garantat pentru un timp determinat buna funcționare a bunului vândut este obligat, în cazul oricărei defecțiuni ivite înăuntrul termenului de garanție, să repare bunul pe cheltuiala sa.
+(2) Dacă reparația este imposibilă sau dacă durata acesteia depășește timpul stabilit prin contract sau prin legea specială, vânzătorul este obligat să înlocuiască bunul vândut. În lipsa unui termen prevăzut în contract sau în legea specială, durata maximă a reparației este de 15 zile de la data când cumpărătorul a solicitat repararea bunului.
+(3) Dacă vânzătorul nu înlocuiește bunul într-un termen rezonabil, potrivit cu împrejurările, el este obligat, la cererea cumpărătorului, să îi restituie prețul primit în schimbul înapoierii bunului.
+Articolul 1.717
+Defecțiunea imputabilă cumpărătorului
+Garanția nu va fi datorată dacă vânzătorul dovedește că defecțiunea s-a produs din pricina modului nepotrivit în care cumpărătorul a folosit sau a păstrat bunul. Comportamentul cumpărătorului se apreciază și luându-se în considerare instrucțiunile scrise care i-au fost comunicate de către vânzător.
+Articolul 1.718
+Comunicarea defecțiunii
+(1) Sub sancțiunea decăderii din dreptul de garanție, cumpărătorul trebuie să comunice defecțiunea înainte de împlinirea termenului de garanție. Dacă această comunicare nu a putut fi făcută în termenul de garanție, din motive obiective, cumpărătorul are obligația să comunice defecțiunea într-un termen rezonabil de la data expirării termenului de garanție.
+(2) Dispozițiile alin. (1) sunt aplicabile în mod corespunzător și în cazul în care vânzătorul a garantat că bunul vândut va păstra un timp determinat anumite calități.
+Articolul 1.719
+Plata prețului și primirea bunului
+Cumpărătorul are următoarele obligații principale:
+a) să preia bunul vândut;
+b) să plătească prețul vânzării.
+Articolul 1.720
+Locul și data plății prețului
+(1) În lipsa unei stipulații contrare, cumpărătorul trebuie să plătească prețul la locul în care bunul se afla în momentul încheierii contractului și de îndată ce proprietatea este transmisă.
+(2) Dacă la data încheierii contractului bunurile se află în tranzit, în lipsa unei stipulații contrare, plata prețului se face la locul care rezultă din uzanțe sau, în lipsa acestora, la locul destinației.
+Articolul 1.721
+Dobânzi asupra prețului
+În cazul în care nu s-a convenit altfel, cumpărătorul este ținut să plătească dobânzi asupra prețului din ziua dobândirii proprietății, dacă bunul produce fructe civile sau naturale, ori din ziua predării, dacă bunul nu produce fructe, însă îi procură alte foloase.
+Articolul 1.722
+Suspendarea plății prețului
+(1) Cumpărătorul care află de existența unei cauze de evicțiune este îndreptățit să suspende plata prețului până la încetarea tulburării sau până când vânzătorul oferă o garanție corespunzătoare.
+(2) Cumpărătorul nu poate suspenda plata prețului dacă a cunoscut pericolul evicțiunii în momentul încheierii contractului sau dacă în contract s-a prevăzut că plata se va face chiar în caz de tulburare.
+Articolul 1.723
+Garantarea creanței prețului
+Pentru garantarea obligației de plată a prețului, în cazurile prevăzute de lege vânzătorul beneficiază de un privilegiu sau, după caz, de o ipotecă legală asupra bunului vândut.
+Articolul 1.724
+Sancțiunea neplății prețului
+Când cumpărătorul nu a plătit, vânzătorul este îndreptățit să obțină fie executarea silită a obligației de plată, fie rezoluțiunea vânzării, precum și, în ambele situații, daune-interese, dacă este cazul.
+Articolul 1.725
+Punerea de drept în întârziere
+(1) În cazul vânzării bunurilor mobile, cumpărătorul este de drept în întârziere cu privire la îndeplinirea obligațiilor sale dacă, la scadență, nici nu a plătit prețul și nici nu a preluat bunul.
+(2) În cazul bunurilor mobile supuse deteriorării rapide sau deselor schimbări de valoare, cumpărătorul este de drept în întârziere în privința preluării lor, atunci când nu le-a preluat în termenul convenit, chiar dacă prețul a fost plătit, sau atunci când a solicitat predarea, fără să fi plătit prețul.
+Articolul 1.726
+Executarea directă
+(1) Când cumpărătorul unui bun mobil nu își îndeplinește obligația de preluare sau de plată, vânzătorul are facultatea de a depune lucrul vândut într-un depozit, la dispoziția și pe cheltuiala cumpărătorului, sau de a-l vinde.
+(2) Vânzarea se va face prin licitație publică sau chiar pe prețul curent, dacă lucrul are un preț la bursă sau în târg ori stabilit de lege, de către o persoană autorizată de lege pentru asemenea acte și cu dreptul pentru vânzător la plata diferenței dintre prețul convenit la prima vânzare și cel efectiv obținut, precum și la daune-interese.
+(3) Dacă vânzarea are ca obiect bunuri fungibile supuse unui preț curent în sensul alin. (2), iar contractul nu a fost executat din culpa vânzătorului, cumpărătorul are dreptul de a cumpăra bunuri de același gen pe cheltuiala vânzătorului, prin intermediul unei persoane autorizate.
+(4) Cumpărătorul are dreptul de a pretinde diferența dintre suma ce reprezintă cheltuielile achiziționării bunurilor și prețul convenit cu vânzătorul, precum și la dauneinterese, dacă este cazul.
+(5) Partea care va exercita dreptul prevăzut de prezentul articol are obligația de a încunoștința de îndată cealaltă parte despre aceasta.
+Articolul 1.727
+Restituirea bunului mobil
+(1) Atunci când vânzarea s-a făcut fără termen de plată, iar cumpărătorul nu a plătit prețul, vânzătorul poate ca, în cel mult 15 zile de la data predării, să declare rezoluțiunea fără punere în întârziere și să ceară restituirea bunului mobil vândut, cât timp bunul este încă în posesia cumpărătorului și nu a suferit transformări.
+(2) În cazul prevăzut la alin. (1), dacă acțiunea în restituire nu a fost introdusă în condițiile stabilite de acesta, vânzătorul nu mai poate opune celorlalți creditori ai cumpărătorului efectele rezoluțiunii ulterioare a contractului pentru neplata prețului. Dispozițiile art. 1.648 sau ale art. 1.649, după caz, rămân aplicabile.
+Articolul 1.728
+Punerea de drept în întârziere
+Atunci când vânzarea are ca obiect un bun imobil și s-a stipulat că în cazul în care nu se plătește prețul la termenul convenit cumpărătorul este de drept în întârziere, acesta din urmă poate să plătească și după expirarea termenului cât timp nu a primit declarația de rezoluțiune din partea vânzătorului.
+Articolul 1.729
+Efectele rezoluțiunii față de terți
+Rezoluțiunea vânzării unui imobil are efecte față de terți în condițiile stabilite la art. 909 și 910.
+Articolul 1.730
+Noțiune și domeniu
+(1) În condițiile stabilite prin lege sau contract, titularul dreptului de preempțiune, numit preemptor, poate să cumpere cu prioritate un bun.
+(2) Dispozițiile prezentului cod privitoare la dreptul de preempțiune sunt aplicabile numai dacă prin lege sau contract nu se stabilește altfel.
+(3) Titularul dreptului de preempțiune care a respins o ofertă de vânzare nu își mai poate exercita acest drept cu privire la contractul ce i-a fost propus. Oferta se consideră respinsă dacă nu a fost acceptată în termen de cel mult 10 zile, în cazul vânzării de bunuri mobile, sau de cel mult 30 de zile, în cazul vânzării de bunuri imobile. În ambele cazuri, termenul curge de la comunicarea ofertei către preemptor.
+Articolul 1.731
+Vânzarea către un terț a bunurilor supuse preempțiunii
+Vânzarea bunului cu privire la care există un drept de preempțiune legal sau convențional se poate face către un terț numai sub condiția suspensivă a neexercitării dreptului de preempțiune de către preemptor.
+Articolul 1.732
+Condițiile exercitării dreptului de preempțiune
+(1) Vânzătorul este obligat să notifice de îndată preemptorului cuprinsul contractului încheiat cu un terț. Notificarea poate fi făcută și de acesta din urmă.
+(2) Această notificare va cuprinde numele și prenumele vânzătorului, descrierea bunului, sarcinile care îl grevează, termenii și condițiile vânzării, precum și locul unde este situat bunul.
+(3) Preemptorul își poate exercita dreptul prin comunicarea către vânzător a acordului său de a încheia contractul de vânzare, însoțită de consemnarea prețului la dispoziția vânzătorului.
+(4) Dreptul de preempțiune se exercită, în cazul vânzării de bunuri mobile, în termen de cel mult 10 zile, iar în cazul vânzării de bunuri imobile, în termen de cel mult 30 de zile. În ambele cazuri, termenul curge de la comunicarea către preemptor a notificării prevăzute la alin. (1).
+Articolul 1.733
+Efectele exercitării preempțiunii
+(1) Prin exercitarea preempțiunii, contractul de vânzare se consideră încheiat între preemptor și vânzător în condițiile cuprinse în contractul încheiat cu terțul, iar acest din urmă contract se desființează retroactiv. Cu toate acestea, vânzătorul răspunde față de terțul de bună-credință pentru evicțiunea ce rezultă din exercitarea preempțiunii.
+(2) Clauzele contractului încheiat cu terțul având drept scop să împiedice exercitarea dreptului de preempțiune nu produc efecte față de preemptor.
+Articolul 1.734
+Concursul dintre preemptori
+(1) În cazul în care mai mulți titulari și-au exercitat preempțiunea asupra aceluiași bun, contractul de vânzare se consideră încheiat:
+a) cu titularul dreptului legal de preempțiune, atunci când se află în concurs cu titulari ai unor drepturi convenționale de preempțiune;
+b) cu titularul dreptului legal de preempțiune ales de vânzător, când se află în concurs cu alți titulari ai unor drepturi legale de preempțiune;
+c) dacă bunul este imobil, cu titularul dreptului convențional de preempțiune care a fost mai întâi înscris în cartea funciară, atunci când acesta se află în concurs cu alți titulari ai unor drepturi convenționale de preempțiune;
+d) dacă bunul este mobil, cu titularul dreptului convențional de preempțiune având data certă cea mai veche, atunci când acesta se află în concurs cu alți titulari ai unor drepturi convenționale de preempțiune.
+(2) Orice clauză care contravine prevederilor alin. (1) este considerată nescrisă.
+Articolul 1.735
+Pluralitate de bunuri vândute
+(1) Atunci când preempțiunea se exercită în privința unui bun cumpărat de terț împreună cu alte bunuri pentru un singur preț, vânzătorul poate pretinde de la preemptor numai o parte proporțională din acest preț.
+(2) În cazul în care s-au vândut și alte bunuri decât acela supus preempțiunii, dar care nu puteau fi despărțite de acesta fără să îl fi păgubit pe vânzător, exercitarea dreptului de preempțiune nu se poate face decât dacă preemptorul consemnează prețul stabilit pentru toate bunurile vândute.
+Articolul 1.736
+Scadența obligației de plată a prețului
+Atunci când în contractul încheiat cu terțul s-au acordat termene de plată a prețului, preemptorul nu se poate prevala de aceste termene.
+Articolul 1.737
+Notarea dreptului de preempțiune asupra unui imobil
+(1) Dreptul convențional de preempțiune în legătură cu un imobil se notează în cartea funciară.
+(2) Dacă o asemenea notare a fost făcută, acordul preemptorului nu este necesar pentru ca acela care a cumpărat sub condiție suspensivă să își poată înscrie dreptul în cartea funciară, în temeiul contractului de vânzare încheiat cu proprietarul. Înscrierea se face sub condiția suspensivă ca, în termen de 30 de zile de la comunicarea încheierii prin care s-a dispus înscrierea, preemptorul să nu notifice biroului de carte funciară dovada consemnării prețului la dispoziția vânzătorului.
+(3) Notificarea făcută în termen biroului de carte funciară înlocuiește comunicarea prevăzută la art. 1.732 alin. (3) și are aceleași efecte. În temeiul acestei notificări, preemptorul poate cere radierea din cartea funciară a dreptului terțului și înscrierea dreptului său.
+(4) Dacă preemptorul nu a făcut notificarea în termen, dreptul de preempțiune se stinge și se radiază din oficiu din cartea funciară.
+Articolul 1.738
+Exercitarea dreptului de preempțiune în cadrul executării silite
+În cazul în care bunul face obiectul urmăririi silite sau este scos la vânzare silită cu autorizarea judecătorului-sindic, dreptul de preempțiune se exercită în condițiile prevăzute de Codul de procedură civilă.
+Articolul 1.739
+Caractere ale dreptului de preempțiune
+Dreptul de preempțiune este indivizibil și nu se poate ceda.
+Articolul 1.740
+Stingerea dreptului convențional de preempțiune
+Dreptul convențional de preempțiune se stinge prin moartea preemptorului, cu excepția situației în care a fost constituit pe un anume termen. În acest din urmă caz, termenul se reduce la 5 ani de la data constituirii, dacă a fost stipulat un termen mai lung.
+Secţiunea a 2-a Vânzarea bunurilor imobile
+Articolul 1.741
+Vânzarea imobilelor fără indicarea suprafeței
+Atunci când se vinde un imobil determinat, fără indicarea suprafeței, pentru un preț total, nici cumpărătorul și nici vânzătorul nu pot cere rezoluțiunea ori modificarea prețului pe motiv că suprafața este mai mică ori mai mare decât au crezut.
+Articolul 1.742
+Vânzarea unei suprafețe dintr-un teren mai mare
+Atunci când se vinde, cu un anumit preț pe unitatea de măsură, o anumită suprafață dintr-un teren mai mare, a cărei întindere sau amplasare nu este determinată, cumpărătorul poate cere strămutarea proprietății numai după măsurarea și delimitarea suprafeței vândute.
+Articolul 1.743
+Vânzarea unui imobil determinat cu indicarea suprafeței
+(1) Dacă, în vânzarea unui imobil cu indicarea suprafeței și a prețului pe unitatea de măsură, suprafața reală este mai mică decât cea indicată în contract, cumpărătorul poate cere vânzătorului să îi dea suprafața convenită. Atunci când cumpărătorul nu cere sau vânzătorul nu poate să transmită această suprafață, cumpărătorul poate obține fie reducerea corespunzătoare a prețului, fie rezoluțiunea contractului dacă, din cauza diferenței de suprafață, bunul nu mai poate fi folosit în scopul pentru care a fost cumpărat.
+(2) Dacă însă suprafața reală se dovedește a fi mai mare decât cea stipulată, iar excedentul depășește a douăzecea parte din suprafața convenită, cumpărătorul va plăti suplimentul de preț corespunzător sau va putea obține rezoluțiunea contractului. Atunci când însă excedentul nu depășește a douăzecea parte din suprafața convenită, cumpărătorul nu poate obține rezoluțiunea, dar nici nu este dator să plătească prețul excedentului.
+Articolul 1.744
+Termenul de exercitare a acțiunii estimatorii sau în rezoluțiune
+Acțiunea vânzătorului pentru suplimentul de preț și aceea a cumpărătorului pentru reducerea prețului sau pentru rezoluțiunea contractului trebuie să fie intentate, sub sancțiunea decăderii din drept, în termen de un an de la încheierea contractului, afară de cazul în care părțile au fixat o dată pentru măsurarea imobilului, caz în care termenul de un an curge de la acea dată.
+Articolul 1.745
+Vânzarea a două fonduri cu precizarea întinderii fiecăruia
+Când prin același contract s-au vândut două fonduri cu precizarea întinderii fiecăruia și pentru un singur preț, dacă întinderea unuia este mai mare, iar a celuilalt mai mică, se va face compensația între valoarea surplusului și valoarea lipsei, iar acțiunea, fie pentru suplimentul de preț, fie pentru scăderea sa, nu poate fi introdusă decât potrivit regulilor prevăzute la art. 1.743 și 1.744. Rezoluțiunea contractului este supusă în acest caz dreptului comun.
+Articolul 1.746
+Vânzarea terenurilor forestiere
+Terenurile din fondul forestier aflate în proprietate privată se pot vinde cu respectarea, în ordine, a dreptului de preempțiune al coproprietarilor sau vecinilor.
+Secţiunea a 3-a Vânzarea moștenirii
+Articolul 1.747
+Noțiune și formă
+(1) În sensul prezentei secțiuni, prin moștenire se înțelege dreptul de a culege o moștenire deschisă sau o cotă din aceasta.
+(2) Sub sancțiunea nulității absolute a contractului, vânzarea unei moșteniri se încheie în formă autentică.
+Articolul 1.748
+Garanția
+Dacă nu specifică bunurile asupra cărora se întind drepturile sale, vânzătorul unei moșteniri garantează numai calitatea sa de moștenitor, afară de cazul când părțile au înlăturat expres și această garanție.
+Articolul 1.749
+Obligațiile vânzătorului
+Dacă nu s-a convenit altfel, vânzătorul este obligat să remită cumpărătorului toate fructele pe care le-a cules și toate plățile primite pentru creanțele moștenirii până la momentul încheierii contractului, prețul bunurilor vândute din moștenire și orice bun care înlocuiește un bun al moștenirii.
+Articolul 1.750
+Obligațiile cumpărătorului
+Dacă nu s-a convenit altfel, cumpărătorul este ținut să ramburseze vânzătorului sumele plătite de acesta din urmă pentru datoriile și sarcinile moștenirii, precum și sumele pe care moștenirea i le datorează acestuia din urmă.
+Articolul 1.751
+Răspunderea pentru datoriile moștenirii
+Vânzătorul rămâne răspunzător pentru datoriile moștenirii vândute.
+Articolul 1.752
+Bunurile de familie
+(1) Înscrisurile sau portretele de familie, decorațiile sau alte asemenea bunuri, care nu au valoare patrimonială însemnată, dar care au pentru vânzător o valoare afectivă, se prezumă a nu fi cuprinse în moștenirea vândută.
+(2) Dacă aceste bunuri au valoare patrimonială însemnată, vânzătorul care nu și le-a rezervat expres datorează cumpărătorului prețul lor la data vânzării.
+Articolul 1.753
+Formalități de publicitate
+(1) Cumpărătorul unei moșteniri nu dobândește drepturile reale asupra imobilelor cuprinse în moștenire decât potrivit regulilor privitoare la cartea funciară.
+(2) El nu poate opune terțelor persoane dobândirea altor drepturi cuprinse în moștenire decât dacă a îndeplinit formalitățile cerute de lege pentru a face opozabilă dobândirea fiecăruia dintre aceste drepturi.
+Articolul 1.754
+Alte forme de înstrăinare a moștenirii
+Dispozițiile prezentei secțiuni se aplică și altor forme de înstrăinare, fie cu titlu oneros, fie cu titlu gratuit, a unei moșteniri. În privința înstrăinărilor cu titlu gratuit se aplică în mod corespunzător și dispozițiile privitoare la donații.
+Secţiunea a 4-a Alte varietăți de vânzare
+Articolul 1.755
+Rezerva proprietății și riscurile
+Atunci când, într-o vânzare cu plata prețului în rate, obligația de plată este garantată cu rezerva dreptului de proprietate, cumpărătorul dobândește dreptul de proprietate la data achitării ultimei rate din preț; riscul bunului este însă transferat cumpărătorului de la momentul predării acestuia.
+Articolul 1.756
+Neplata unei singure rate din preț
+În lipsa unei înțelegeri contrare, neplata unei singure rate, care nu este mai mare de o optime din preț, nu dă dreptul la rezoluțiunea contractului, iar cumpărătorul păstrează beneficiul termenului pentru ratele succesive.
+Articolul 1.757
+Rezoluțiunea contractului
+(1) Când a obținut rezoluțiunea contractului pentru neplata prețului, vânzătorul este ținut să restituie toate sumele primite, dar este îndreptățit să rețină, pe lângă alte daune-interese, o compensație echitabilă pentru folosirea bunului de către cumpărător.
+(2) Atunci când s-a convenit ca sumele încasate cu titlu de rate să rămână, în tot sau în parte, dobândite de vânzător, instanța va putea totuși reduce aceste sume, aplicându-se în mod corespunzător dispozițiile referitoare la reducerea de către instanță a cuantumului clauzei penale.
+(3) Prevederile alin. (2) se aplică și în cazul contractului de leasing, precum și al celui de locațiune, dacă, în acest ultim caz, se convine ca la încetarea contractului proprietatea bunului să poată fi dobândită de locatar după plata sumelor convenite.
+Articolul 1.758
+Noțiune și condiții
+(1) Vânzarea cu opțiune de răscumpărare este o vânzare afectată de condiție rezolutorie prin care vânzătorul își rezervă dreptul de a răscumpăra bunul sau dreptul transmis cumpărătorului.
+(2) Opțiunea de răscumpărare nu poate fi stipulată pentru un termen mai mare de 5 ani. Dacă s-a stabilit un termen mai mare, acesta se reduce de drept la 5 ani.
+Articolul 1.759
+Exercitarea opțiunii
+(1) Exercitarea opțiunii de răscumpărare de către vânzător se poate face numai dacă acesta restituie cumpărătorului prețul primit și cheltuielile pentru încheierea contractului de vânzare și realizarea formalităților de publicitate.
+(2) Exercitarea opțiunii îl obligă pe vânzător la restituirea către cumpărător a cheltuielilor pentru ridicarea și transportul bunului, a cheltuielilor necesare, precum și a celor utile, însă în acest din urmă caz numai în limita sporului de valoare.
+(3) În cazul în care vânzătorul nu exercită opțiunea în termenul stabilit, condiția rezolutorie care afecta vânzarea este considerată a nu se fi îndeplinit, iar dreptul cumpărătorului se consolidează.
+Articolul 1.760
+Efecte
+(1) Efectele vânzării cu opțiune de răscumpărare se stabilesc potrivit dispozițiilor privitoare la condiția rezolutorie, care se aplică în mod corespunzător. Cu toate acestea, vânzătorul este ținut de locațiunile încheiate de cumpărător înaintea exercitării opțiunii, dacă au fost supuse formalităților de publicitate, dar nu mai mult de 3 ani din momentul exercitării.
+(2) Vânzătorul care intenționează să exercite opțiunea de răscumpărare trebuie să îi notifice pe cumpărător, precum și pe orice subdobânditor căruia dreptul de opțiune îi este opozabil și față de care dorește să își exercite acest drept.
+(3) În termen de o lună de la data notificării, vânzătorul trebuie să consemneze sumele menționate la art. 1.759 alin. (1), la dispoziția cumpărătorului sau, după caz, a terțului subdobânditor, sub sancțiunea decăderii din dreptul de a exercita opțiunea de răscumpărare.
+Articolul 1.761
+Bunul nepartajat
+(1) În cazul vânzării cu opțiune de răscumpărare ce are ca obiect o cotă dintr-un bun, partajul trebuie cerut și în raport cu vânzătorul dacă acesta nu și-a exercitat încă opțiunea.
+(2) Vânzătorul care nu și-a exercitat opțiunea de răscumpărare în cadrul partajului decade din dreptul de opțiune, chiar și atunci când bunul este atribuit, în tot sau în parte, cumpărătorului.
+Articolul 1.762
+Sancțiune
+(1) În cazul în care diferența dintre prețul răscumpărării și prețul plătit pentru vânzare depășește nivelul maxim stabilit de lege pentru dobânzi, prețul răscumpărării va fi redus la prețul plătit pentru vânzare.
+(2) Prevederile alin. (1) se aplică și vânzărilor în care vânzătorul se obligă să răscumpere bunul vândut.

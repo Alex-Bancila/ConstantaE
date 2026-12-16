@@ -1,7 +1,9 @@
 """Cache for AI image detection results (owner: Marius).
 
-Stores ImageResult objects in Redis, keyed by the SHA-256 hash of the image URL.
-Prevents re-running slow vision models for images that have already been analysed.
+Stores ImageResult objects in Redis, keyed by AI_MODE, the detector version and the
+SHA-256 hash of the image URL, so mock and real scores (or scores of an older detector)
+never mix. Prevents re-running slow vision models for images that have already been
+analysed. Switched off when the result store runs without Redis (see store.in_memory).
 """
 
 import hashlib
@@ -10,8 +12,10 @@ from typing import Final
 
 from redis import Redis
 
+from app.ai.vision.detector import DETECTOR_VERSION
 from app.config import get_settings
 from app.schemas import ImageResult
+from app.workers import store
 from app.workers.queue import get_redis_connection as _get_default_connection
 
 KEY_PREFIX: Final[str] = "image:"
@@ -29,12 +33,19 @@ def hash_url(image_url: str) -> str:
 
 
 def make_cache_key(image_url: str) -> str:
-    """Constructs the Redis key for an image URL."""
-    return f"{KEY_PREFIX}{hash_url(image_url)}"
+    """Constructs the Redis key for an image URL in the current AI_MODE."""
+    ai_mode = get_settings().ai_mode
+    return f"{KEY_PREFIX}{ai_mode}:{DETECTOR_VERSION}:{hash_url(image_url)}"
+
+
+def _disabled(connection: Redis | None) -> bool:
+    return connection is None and store.in_memory()
 
 
 def get(image_url: str, connection: Redis | None = None) -> ImageResult | None:
     """Retrieves a cached ImageResult for the URL, or None if not cached or expired."""
+    if _disabled(connection):
+        return None
     conn = connection or get_redis_connection()
     key = make_cache_key(image_url)
     data = conn.get(key)
@@ -52,6 +63,8 @@ def set(
     connection: Redis | None = None,
 ) -> None:
     """Stores an ImageResult in Redis with a configurable TTL."""
+    if _disabled(connection):
+        return
     conn = connection or get_redis_connection()
     if ttl is None:
         ttl = get_settings().image_cache_ttl_seconds
@@ -61,6 +74,8 @@ def set(
 
 def get_ttl(image_url: str, connection: Redis | None = None) -> int:
     """Returns the remaining TTL in seconds for an image cache entry."""
+    if _disabled(connection):
+        return -2
     conn = connection or get_redis_connection()
     key = make_cache_key(image_url)
     return conn.ttl(key)
@@ -68,6 +83,8 @@ def get_ttl(image_url: str, connection: Redis | None = None) -> int:
 
 def delete(image_url: str, connection: Redis | None = None) -> bool:
     """Deletes an image cache entry."""
+    if _disabled(connection):
+        return False
     conn = connection or get_redis_connection()
     key = make_cache_key(image_url)
     return bool(conn.delete(key))

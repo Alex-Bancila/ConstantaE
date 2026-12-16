@@ -32,6 +32,9 @@ if TYPE_CHECKING:
     from transformers import ImageProcessingMixin, PreTrainedModel
 
 MODEL_ID = "haywoodsloan/ai-image-detector-deploy"
+# Part of the image cache key (app/workers/cache.py). Bump the number whenever the
+# scoring changes, so results of the old detector are not served from the cache.
+DETECTOR_VERSION = f"{MODEL_ID}@1"
 DOWNLOAD_TIMEOUT_SECONDS = 10.0
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 CHUNK_SIZE = 64 * 1024
@@ -417,10 +420,14 @@ def _real_detect(image_url: str) -> ImageResult:
             metadata = _inspect_metadata(raw_bytes, img)
             rgb_image = img.convert("RGB")
     except (UnidentifiedImageError, OSError) as exc:
+        # Full decoder detail (PIL error text) stays in the server log. The signal is a
+        # stable English marker; the user-facing wording comes from the localized photo
+        # summary, which never echoes raw exception text.
+        logger.warning("Invalid image data for %r: %s", image_url, exc)
         return ImageResult(
             url=image_url,
             ai_probability=0.0,
-            signals=[f"{INVALID_IMAGE_SIGNAL}: {exc}"],
+            signals=[INVALID_IMAGE_SIGNAL],
         )
 
     model_score = round(_score_image(rgb_image), 2)

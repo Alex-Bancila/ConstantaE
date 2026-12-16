@@ -159,6 +159,66 @@
   "aiDisclaimer": {
     "message": "AI scores are estimates, not proof an image was generated artificially."
   },
+  "signalC2paAi": {
+    "message": "C2PA content credentials indicate AI generation"
+  },
+  "signalC2paPresent": {
+    "message": "C2PA content credentials present"
+  },
+  "signalExifAiSoftware": {
+    "message": "EXIF Software names an AI tool ($TOOL$)",
+    "placeholders": {
+      "tool": { "content": "$1", "example": "Midjourney" }
+    }
+  },
+  "signalCameraExif": {
+    "message": "Camera EXIF data present ($CAMERA$)",
+    "placeholders": {
+      "camera": { "content": "$1", "example": "Canon EOS 250D" }
+    }
+  },
+  "signalNoCameraExif": {
+    "message": "No camera EXIF data"
+  },
+  "signalModelScore": {
+    "message": "Model score: $SCORE$",
+    "placeholders": {
+      "score": { "content": "$1", "example": "0.73" }
+    }
+  },
+  "signalDownloadFailed": {
+    "message": "The image could not be downloaded"
+  },
+  "signalMockScore": {
+    "message": "[MOCK] test score"
+  },
+  "signalAnalysisFailed": {
+    "message": "Image analysis failed"
+  },
+  "signalInvalidImage": {
+    "message": "Invalid image data"
+  },
+  "signalListingMismatch": {
+    "message": "Photo does not match the listing title"
+  },
+  "signalStockPhoto": {
+    "message": "Looks like a stock or catalogue photo"
+  },
+  "signalPhotoReuse": {
+    "message": "This photo also appears in $COUNT$ other listings",
+    "placeholders": {
+      "count": { "content": "$1", "example": "3" }
+    }
+  },
+  "signalPhotoReuseOne": {
+    "message": "This photo also appears in 1 other listing"
+  },
+  "signalPhotoReuseMany": {
+    "message": "This photo also appears in $COUNT$ other listings",
+    "placeholders": {
+      "count": { "content": "$1", "example": "3" }
+    }
+  },
   "sellerTrustCheck": {
     "message": "Seller trust check"
   },
