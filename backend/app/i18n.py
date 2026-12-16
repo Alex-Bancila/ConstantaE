@@ -1,23 +1,18 @@
 """Texts the backend sends to the user, in Romanian and English (issue #81).
 
 The extension sends `language` ("ro" or "en") with the page; Romanian is the default.
-There are three kinds of text:
 
-- Messages the backend writes for one request (trust checks and notices): written
-  directly in the request language with `text(key, language, ...)`.
-- Image signals: the detector writes them in canonical English, and that is what the
-  image cache keeps, so a cached result is the same for every language. `signal()`
-  translates one just before the response is built.
+- Prose the backend writes for one analysis (trust checks and notices) is written
+  directly in the request language with `text(key, language, ...)`. The photo summary
+  (app/ai/vision/summary.py) and the legal report follow the same language.
 - API error details (`{"detail": "..."}`): the endpoints raise them in canonical
   English and the exception handlers in app/main.py translate them with
   `error_detail()`, using the request's `Accept-Language` header.
+- Image signals are not translated here: they stay canonical English codes on the wire
+  and the extension translates them (extension/lib/signals.ts).
 
-English is the canonical language, so a text with no Romanian entry is sent as it is.
 Romanian uses the comma-below letters ș and ț, never the cedilla forms ş and ţ.
 """
-
-import re
-from collections.abc import Callable
 
 from app.schemas import Language
 
@@ -124,67 +119,6 @@ MESSAGES: dict[str, dict[Language, str]] = {
 def text(key: str, language: Language, **values: object) -> str:
     """The message `key` in `language`, with `{name}` placeholders filled from `values`."""
     return MESSAGES[key][language].format(**values)
-
-
-# --- Image signals ---------------------------------------------------------------
-# Each pattern matches one canonical (English) signal written by app/ai/vision/detector.py
-# or app/services/analysis.py. In Romanian, failure signals drop the technical detail after
-# the colon, which is an English exception message.
-
-
-def _decimal(value: str) -> str:
-    return value.replace(".", ",")
-
-
-_SIGNALS_RO: list[tuple[re.Pattern[str], Callable[[re.Match[str]], str]]] = [
-    (re.compile(r"\[MOCK\] fake score"), lambda m: "[MOCK] scor fictiv"),
-    (re.compile(r"No camera EXIF data"), lambda m: "Fără date EXIF de la o cameră foto"),
-    (
-        re.compile(r"Camera EXIF data present \((?P<camera>.*)\)"),
-        lambda m: f"Date EXIF de la o cameră foto ({m['camera']})",
-    ),
-    (
-        re.compile(r"EXIF Software names AI tool \((?P<tool>.*)\)"),
-        lambda m: f"Câmpul EXIF Software numește un program AI ({m['tool']})",
-    ),
-    (
-        re.compile(r"C2PA content credentials indicate AI generation"),
-        lambda m: "Credențialele de conținut C2PA indică o imagine generată de AI",
-    ),
-    (
-        re.compile(r"C2PA content credentials present"),
-        lambda m: "Imaginea are credențiale de conținut C2PA",
-    ),
-    (
-        re.compile(r"Model score (?P<score>[0-9.]+)(?: \((?P<model>.*)\))?"),
-        lambda m: (
-            f"Scorul modelului: {_decimal(m['score'])}" + (f" ({m['model']})" if m["model"] else "")
-        ),
-    ),
-    (
-        re.compile(r"Image download failed(?::.*)?", re.DOTALL),
-        lambda m: "Imaginea nu a putut fi descărcată",
-    ),
-    (
-        re.compile(r"Invalid image data(?::.*)?", re.DOTALL),
-        lambda m: "Fișierul nu este o imagine validă",
-    ),
-    (
-        re.compile(r"Image analysis failed(?::.*)?", re.DOTALL),
-        lambda m: "Analiza imaginii a eșuat",
-    ),
-]
-
-
-def signal(value: str, language: Language) -> str:
-    """Translate one canonical image signal. Unknown signals are returned unchanged."""
-    if language == "en":
-        return value
-    for pattern, render in _SIGNALS_RO:
-        match = pattern.fullmatch(value)
-        if match:
-            return render(match)
-    return value
 
 
 # --- API error details -------------------------------------------------------------

@@ -6,10 +6,11 @@ and that part is replaced by a fallback, while the other parts are still returne
 The images and the legal report run in parallel, and every run logs how long each
 part took (see docs/real-mode-timing.md).
 
-Texts follow page.language (issue #81). The image results, which are cached per image
-URL for every language, keep canonical English signals; they are translated only here,
-once the photo summary has been built from them. The finished response is stored under
-its own analysis id, so it is always served in the language of the request that made it.
+Prose follows page.language (issue #81): the trust messages, the photo summary and the
+legal report. Image signals stay canonical English codes, which the extension translates
+(see docs/api-contract.md), so the image cache is the same for every language. The
+finished response is stored under its own analysis id, so it is always served in the
+language of the request that made it.
 """
 
 import logging
@@ -20,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-from app import db, i18n, mock
+from app import db, mock
 from app.ai.rag import generate_report
 from app.ai.vision import summary as photo_summary
 from app.ai.vision.detector import FAILURE_SIGNALS
@@ -119,7 +120,7 @@ def run_timed(analysis_id: str, page: PageData) -> tuple[AnalysisResponse, Stage
     result = AnalysisResponse(
         analysis_id=analysis_id,
         status=AnalysisStatus.DONE,
-        images=[_localize_image(image, page.language) for image in images],
+        images=images,
         trust=trust,
         legal=legal,
         photo_summary=_build_photo_summary(images, page.language),
@@ -144,12 +145,6 @@ def is_failed_image(result: ImageResult) -> bool:
         for signal in result.signals
         for prefix in (*FAILURE_SIGNALS, IMAGE_FAILED_SIGNAL)
     )
-
-
-def _localize_image(image: ImageResult, language: Language) -> ImageResult:
-    """A copy of the (possibly cached) result with its signals in `language`."""
-    signals = [i18n.signal(signal, language) for signal in image.signals]
-    return image.model_copy(update={"signals": signals})
 
 
 def _safe_trust(page: PageData) -> TrustReport | None:

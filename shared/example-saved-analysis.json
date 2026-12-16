@@ -20,12 +20,12 @@
       {
         "url": "https://example.com/product-1.jpg",
         "aiProbability": 0.87,
-        "signals": ["Fără date EXIF de la o cameră foto", "Scorul modelului: 0,87"]
+        "signals": ["No camera EXIF data", "Model score 0.87"]
       },
       {
         "url": "https://example.com/product-2.jpg",
         "aiProbability": 0.12,
-        "signals": ["Date EXIF de la o cameră foto (Canon EOS 250D)"]
+        "signals": ["Camera EXIF data present (Canon EOS 250D)"]
       }
     ],
     "trust": {

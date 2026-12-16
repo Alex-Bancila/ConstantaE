@@ -7,32 +7,15 @@ import string
 import pytest
 
 from app import i18n
-from app.ai.vision.detector import DOWNLOAD_FAILED_SIGNAL, INVALID_IMAGE_SIGNAL, MODEL_ID
 from app.config import REPO_ROOT, get_settings
 from app.mock import MOCK_TEXTS_RO
 from app.schemas import ImageResult, LegalReport, PageData
 from app.services import analysis
-from app.services.analysis import IMAGE_FAILED_SIGNAL
 from app.services.rate_limit import RateLimitExceeded
 from app.services.trust import run_trust_checks
 from app.workers import cache
 
 CEDILLA = re.compile("[şţŞŢ]")
-
-# Every signal the detector and the analysis write, in canonical English.
-CANONICAL_SIGNALS = [
-    "[MOCK] fake score",
-    "No camera EXIF data",
-    "Camera EXIF data present (Canon EOS 250D)",
-    "EXIF Software names AI tool (Midjourney v6.1)",
-    "C2PA content credentials indicate AI generation",
-    "C2PA content credentials present",
-    f"Model score 0.87 ({MODEL_ID})",
-    "Model score 0.87",
-    DOWNLOAD_FAILED_SIGNAL,
-    f"{INVALID_IMAGE_SIGNAL}: cannot identify image file <_io.BytesIO object>",
-    f"{IMAGE_FAILED_SIGNAL}: RuntimeError",
-]
 
 # English words that must not show up in a Romanian response.
 ENGLISH = re.compile(
@@ -56,35 +39,10 @@ def test_every_message_has_both_languages_with_the_same_placeholders(key):
 def test_romanian_texts_use_comma_below_letters_not_cedillas():
     romanian = [
         *(texts["ro"] for texts in i18n.MESSAGES.values()),
-        *(i18n.signal(value, "ro") for value in CANONICAL_SIGNALS),
         *(i18n.error_detail(value, "ro") for value in i18n._ERRORS_RO),
         *MOCK_TEXTS_RO.values(),
     ]
     assert [text for text in romanian if CEDILLA.search(text)] == []
-
-
-@pytest.mark.parametrize("value", CANONICAL_SIGNALS)
-def test_every_canonical_signal_has_a_romanian_text(value):
-    romanian = i18n.signal(value, "ro")
-    assert romanian != value
-    # Data in brackets (camera, AI tool, model name) is kept as it is.
-    words = re.sub(r"\(.*\)", "", romanian.removeprefix("[MOCK]"))
-    assert ENGLISH.search(words) is None, romanian
-    assert i18n.signal(value, "en") == value
-
-
-def test_signals_keep_their_data_and_drop_english_error_details():
-    assert i18n.signal("Camera EXIF data present (Canon EOS 250D)", "ro") == (
-        "Date EXIF de la o cameră foto (Canon EOS 250D)"
-    )
-    assert i18n.signal(f"Model score 0.87 ({MODEL_ID})", "ro") == (
-        f"Scorul modelului: 0,87 ({MODEL_ID})"
-    )
-    assert i18n.signal(f"{IMAGE_FAILED_SIGNAL}: RuntimeError", "ro") == "Analiza imaginii a eșuat"
-
-
-def test_unknown_signal_is_sent_unchanged():
-    assert i18n.signal("Something new", "ro") == "Something new"
 
 
 def _raised_details() -> set[str]:
@@ -190,9 +148,8 @@ def _strings(value: object) -> list[str]:
 
 
 def _user_texts(body: dict) -> list[str]:
-    """The texts the popup shows: not urls, ids, law names or the quoted articles."""
-    texts = [signal for image in body["images"] for signal in image["signals"]]
-    texts += [check["message"] for check in body["trust"]["checks"]]
+    """The prose the backend writes: not urls, ids, signal codes, law names or quotes."""
+    texts = [check["message"] for check in body["trust"]["checks"]]
     texts += body["trust"]["notices"]
     texts.append(body["photoSummary"])
     texts.append(body["legal"]["summary"])
@@ -202,7 +159,6 @@ def _user_texts(body: dict) -> list[str]:
 def test_analyze_in_romanian_has_no_english_text(client, example_page):
     body = client.post("/analyze", json={**example_page, "language": "ro"}).json()
 
-    assert body["images"][0]["signals"] == ["[MOCK] scor fictiv"]
     assert body["legal"]["summary"].startswith("[MOCK] Când cumperi online")
     for text in _user_texts(body):
         assert ENGLISH.search(text.removeprefix("[MOCK]")) is None, text
@@ -211,7 +167,6 @@ def test_analyze_in_romanian_has_no_english_text(client, example_page):
 def test_analyze_in_english(client, example_page):
     body = client.post("/analyze", json={**example_page, "language": "en"}).json()
 
-    assert body["images"][0]["signals"] == ["[MOCK] fake score"]
     assert body["legal"]["summary"].startswith("[MOCK] When you buy online")
     messages = {check["id"]: check["message"] for check in body["trust"]["checks"]}
     assert messages["https"] == "The site uses HTTPS."
@@ -226,7 +181,7 @@ def test_analyze_without_language_answers_in_romanian(client, example_page):
         **client.post("/analyze", json={**page, "language": "ro"}).json(),
         "analysisId": body["analysisId"],
     }
-    assert body["images"][0]["signals"] == ["[MOCK] scor fictiv"]
+    assert body["photoSummary"].startswith("[MOCK] Rezumat")
 
 
 @pytest.mark.parametrize("language", ["fr", "RO", "en-US", None, 1])
@@ -247,24 +202,23 @@ def test_a_stored_analysis_keeps_the_language_it_was_made_in(client, example_pag
     assert fetched == created
 
 
-def test_cached_image_results_stay_canonical_and_serve_both_languages(client, example_page):
+def test_signals_are_english_codes_in_every_language_and_cached_once(client, example_page):
+    """Signals stay canonical English (the extension translates them), so the image cache
+    is shared by both languages while the prose around it follows each request."""
     url = example_page["images"][0]
 
     english = client.post("/analyze", json={**example_page, "language": "en"}).json()
     assert cache.get(url).signals == ["[MOCK] fake score"]
     romanian = client.post("/analyze", json={**example_page, "language": "ro"}).json()
-    english_again = client.post("/analyze", json={**example_page, "language": "en"}).json()
 
-    assert english["images"][0]["signals"] == ["[MOCK] fake score"]
-    assert romanian["images"][0]["signals"] == ["[MOCK] scor fictiv"]
-    assert english_again["images"][0]["signals"] == ["[MOCK] fake score"]
-    assert cache.get(url).signals == ["[MOCK] fake score"]
+    assert english["images"] == romanian["images"]
+    assert romanian["images"][0]["signals"] == ["[MOCK] fake score"]
+    assert english["photoSummary"] != romanian["photoSummary"]
+    assert english["trust"]["checks"][0]["message"] != romanian["trust"]["checks"][0]["message"]
 
 
-def test_photo_summary_reads_the_canonical_signals_before_translation(
-    client, monkeypatch, example_page
-):
-    """In real mode the summary spots AI proof in the English signals, then they are translated."""
+def test_photo_summary_follows_the_request_language(client, monkeypatch, example_page):
+    """In real mode the summary reads the English signal codes and writes in `language`."""
     monkeypatch.setenv("AI_MODE", "real")
     get_settings.cache_clear()
     signals = ["EXIF Software names AI tool (Midjourney)", "No camera EXIF data"]
@@ -280,10 +234,7 @@ def test_photo_summary_reads_the_canonical_signals_before_translation(
     body = client.post("/analyze", json=page).json()
 
     assert body["photoSummary"] == "Metadatele fotografiei o marchează drept generată de AI."
-    assert body["images"][0]["signals"] == [
-        "Câmpul EXIF Software numește un program AI (Midjourney)",
-        "Fără date EXIF de la o cameră foto",
-    ]
+    assert body["images"][0]["signals"] == signals
 
 
 def test_legal_report_gets_the_page_language(client, monkeypatch, example_page):

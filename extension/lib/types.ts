@@ -12,9 +12,9 @@ export interface LegalLinks {
 }
 
 /**
- * Language of the texts the backend writes back: trust messages and notices, image
- * signals, photoSummary, the legal report and API error details. Any other value is
- * rejected with 422.
+ * Language of the prose the backend writes back: trust messages and notices,
+ * photoSummary, the legal report and API error details. Image signals stay English codes
+ * (see ImageResult). Any other value is rejected with 422.
  */
 export type Language = 'ro' | 'en';
 
@@ -40,6 +40,7 @@ export interface ImageResult {
   url: string;
   /** 0 = surely a real photo, 1 = surely AI-generated. */
   aiProbability: number;
+  /** Canonical English codes in every language; translate them for display (lib/signals.ts). */
   signals: string[];
 }
 

@@ -65,18 +65,28 @@ Returns `{ "status": "ok" }` when the server is up.
 ## Language
 
 The extension sends the browser UI language as `language` (`"ro"` or `"en"`; Romanian
-when the browser is in any other language). The backend writes every text meant for the
-user in that language: the trust `checks[].message` and `notices[]`, the image
-`signals[]`, `photoSummary` and the legal report. Without `language` it uses Romanian.
-(With `AI_MODE=real`, the legal summary is still always Romanian until the legal
-report work of #137 lands.)
+when the browser is in any other language). Without `language` the backend uses Romanian.
 Any other value, `null` included, is rejected with `422`, like any invalid field.
+
+The response splits into prose and codes:
+
+- **Prose follows `language`:** the trust `checks[].message` and `notices[]`,
+  `photoSummary` and the legal report. (With `AI_MODE=real`, the legal summary is still
+  always Romanian until the legal report work of #137 lands.)
+- **Image `signals[]` are canonical English codes in every language**, such as
+  `"No camera EXIF data"` or `"Model score 0.87 (<model>)"`. The photo summary, the image
+  cache and the tests rely on them, so they never change with `language`. The extension
+  translates them for display (`extension/lib/signals.ts`); a signal it does not know is
+  shown as it is.
+
+So a Romanian popup has no English text: the backend writes the prose in Romanian and the
+extension translates the signals.
 
 An analysis keeps the language of the `POST /analyze` that started it:
 `GET /analyze/{analysisId}` and a saved analysis return the same texts. Analysing again in
 the other language gives a new `analysisId`. The image results that are reused between
-analyses are cached with canonical English signals and translated for each response, so
-a cached image never brings back the other language.
+analyses hold only the language-neutral signal codes, so a cached image never brings back
+the other language.
 
 Error details (`{ "detail": "..." }`) follow the `Accept-Language` request header, which
 the extension sets to the same language: `ro` or `en` by weight, Romanian when the header
