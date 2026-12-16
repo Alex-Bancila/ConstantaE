@@ -33,7 +33,10 @@
   },
   {
     "question": "Telefonul s-a stricat în perioada de garanție. Ce pot să-i cer vânzătorului?",
-    "expected": [{ "law": "OG 21/1992", "article": "12" }]
+    "expected": [
+      { "law": "OG 21/1992", "article": "12" },
+      { "law": "OUG 140/2021", "article": "11" }
+    ]
   },
   {
     "question": "Magazinul nu afișează clar prețul produsului. Este obligat să-l arate?",
@@ -41,5 +44,68 @@
       { "law": "OG 21/1992", "article": "25" },
       { "law": "OUG 34/2014", "article": "6" }
     ]
+  },
+  {
+    "question": "Produsul s-a defectat la un an după ce l-am cumpărat. Mai răspunde vânzătorul pentru defect?",
+    "expected": [{ "law": "OUG 140/2021", "article": "9" }]
+  },
+  {
+    "question": "Vânzătorul spune că eu trebuie să dovedesc că defectul exista când am primit produsul. Este adevărat?",
+    "expected": [{ "law": "OUG 140/2021", "article": "10" }]
+  },
+  {
+    "question": "În câte zile trebuie vânzătorul să repare sau să înlocuiască un produs defect?",
+    "expected": [{ "law": "OUG 140/2021", "article": "12" }]
+  },
+  {
+    "question": "Magazinul nu a reparat produsul defect. Pot să cer banii înapoi?",
+    "expected": [
+      { "law": "OUG 140/2021", "article": "11" },
+      { "law": "OUG 140/2021", "article": "14" }
+    ]
+  },
+  {
+    "question": "Termenii magazinului spun că garanția este de doar 6 luni. Este legal?",
+    "expected": [
+      { "law": "OUG 140/2021", "article": "9" },
+      { "law": "OUG 140/2021", "article": "19" }
+    ]
+  },
+  {
+    "question": "Când este abuzivă o clauză din termenii și condițiile unui magazin online?",
+    "expected": [{ "law": "Legea 193/2000", "article": "4" }]
+  },
+  {
+    "question": "Condițiile magazinului spun că doar magazinul poate interpreta contractul. Este legală o astfel de clauză?",
+    "expected": [
+      { "law": "Legea 193/2000", "article": "Anexa" },
+      { "law": "Legea 193/2000", "article": "4" }
+    ]
+  },
+  {
+    "question": "Am găsit o clauză abuzivă în contract. Mai trebuie să o respect?",
+    "expected": [{ "law": "Legea 193/2000", "article": "6" }]
+  },
+  {
+    "question": "Ce informații despre firmă trebuie să fie disponibile permanent pe site-ul unui magazin online?",
+    "expected": [
+      { "law": "Legea 365/2002", "article": "5" },
+      { "law": "OUG 34/2014", "article": "6" }
+    ]
+  },
+  {
+    "question": "Trebuie magazinul online să-mi confirme comanda după ce o plasez?",
+    "expected": [{ "law": "Legea 365/2002", "article": "9" }]
+  },
+  {
+    "question": "Am cumpărat un telefon folosit de la o persoană fizică și are un defect ascuns. Ce pot să cer?",
+    "expected": [
+      { "law": "Codul civil", "article": "1710" },
+      { "law": "Codul civil", "article": "1707" }
+    ]
+  },
+  {
+    "question": "Când trebuie să-i spun vânzătorului că bunul are un viciu ascuns?",
+    "expected": [{ "law": "Codul civil", "article": "1709" }]
   }
 ]

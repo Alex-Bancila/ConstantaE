@@ -73,10 +73,12 @@ class AccountStore(Protocol):
     def list_saved_analyses(
         self, user_id: uuid.UUID, limit: int, after: tuple[datetime, uuid.UUID] | None
     ) -> list[SavedAnalysisRecord]: ...
+    def list_all_saved_analyses(self, user_id: uuid.UUID) -> list[SavedAnalysisRecord]: ...
     def get_saved_analysis(
         self, user_id: uuid.UUID, saved_id: uuid.UUID
     ) -> SavedAnalysisRecord | None: ...
     def delete_saved_analysis(self, user_id: uuid.UUID, saved_id: uuid.UUID) -> bool: ...
+    def delete_user(self, user_id: uuid.UUID) -> None: ...
 
 
 class PostgresAccountStore:
@@ -246,6 +248,19 @@ class PostgresAccountStore:
             )
         )
 
+    def list_all_saved_analyses(self, user_id: uuid.UUID) -> list[SavedAnalysisRecord]:
+        rows = self._run(
+            "SELECT id, user_id, analysis_id, url, title, site, result, saved_at"
+            " FROM saved_analyses WHERE user_id = %s"
+            " ORDER BY saved_at DESC, id DESC",
+            (user_id,),
+            fetch="all",
+        )
+        return [SavedAnalysisRecord(*row) for row in rows]
+
+    def delete_user(self, user_id: uuid.UUID) -> None:
+        self._run("DELETE FROM users WHERE id = %s", (user_id,))
+
 
 class MemoryAccountStore:
     """In-memory store with the same behaviour, for tests and local runs without Postgres."""
@@ -338,13 +353,17 @@ class MemoryAccountStore:
     def list_saved_analyses(
         self, user_id: uuid.UUID, limit: int, after: tuple[datetime, uuid.UUID] | None
     ) -> list[SavedAnalysisRecord]:
-        with self._lock:
-            rows = list(self.saved_analyses.get(user_id, {}).values())
-        rows.sort(key=lambda row: (row.saved_at, row.id), reverse=True)
+        rows = self.list_all_saved_analyses(user_id)
         if after is not None:
             saved_at, saved_id = after
             rows = [row for row in rows if (row.saved_at, row.id) < (saved_at, saved_id)]
         return rows[:limit]
+
+    def list_all_saved_analyses(self, user_id: uuid.UUID) -> list[SavedAnalysisRecord]:
+        with self._lock:
+            rows = list(self.saved_analyses.get(user_id, {}).values())
+        rows.sort(key=lambda row: (row.saved_at, row.id), reverse=True)
+        return rows
 
     def get_saved_analysis(
         self, user_id: uuid.UUID, saved_id: uuid.UUID
