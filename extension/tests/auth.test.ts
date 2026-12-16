@@ -510,3 +510,18 @@ test('a pending session restore shows a spinner while anonymous analysis remains
     assert.ok(account.querySelector('.loading-icon') === null, '.loading-icon should not be shown');
   } finally { finish(response(user)); await ui.close(); }
 });
+
+for (const [language, expected] of [['ro-RO', 'ro'], ['en-GB', 'en'], ['fr-FR', 'ro']] as const) {
+  test(`backend requests ask for error details in the UI language: ${language}`, async () => {
+    const page = { ...json('../shared/example-page.json'), language: expected };
+    const h = harness({ language, fetch: async (url) =>
+      url.endsWith('/analyze') ? response(json('../shared/mock-analysis.json')) : response(authResponse) });
+    assert.equal((await h.send({ type: 'ANALYZE', page })).ok, true);
+    assert.equal((await h.send({ type: 'LOG_IN', credentials })).ok, true);
+    assert.equal(h.requests.length, 2);
+    for (const request of h.requests) {
+      assert.equal(new Headers(request.init!.headers).get('Accept-Language'), expected);
+    }
+    assert.equal(JSON.parse(h.requests[0]!.init!.body as string).language, expected);
+  });
+}

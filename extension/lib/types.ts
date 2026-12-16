@@ -11,7 +11,11 @@ export interface LegalLinks {
   sol: boolean;
 }
 
-/** Language for user-facing text the backend writes back (e.g. photoSummary). */
+/**
+ * Language of the prose the backend writes back: trust messages and notices,
+ * photoSummary, the legal report and API error details. Image signals stay English codes
+ * (see ImageResult). Any other value is rejected with 422.
+ */
 export type Language = 'ro' | 'en';
 
 /** What the content script extracts from a product page. */
@@ -28,7 +32,7 @@ export interface PageData {
   hasReturnPolicy: boolean;
   /** Text of the shop's return policy and terms pages (up to 20000 characters); null or absent if not readable. */
   policyText?: string | null;
-  /** Defaults to 'ro' if the content script omits it. */
+  /** The popup sets it to the browser UI language; the backend uses 'ro' when it is missing. */
   language?: Language;
 }
 
@@ -36,6 +40,7 @@ export interface ImageResult {
   url: string;
   /** 0 = surely a real photo, 1 = surely AI-generated. */
   aiProbability: number;
+  /** Canonical English codes in every language; translate them for display (lib/signals.ts). */
   signals: string[];
 }
 

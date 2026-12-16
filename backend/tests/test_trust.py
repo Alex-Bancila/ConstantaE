@@ -10,7 +10,7 @@ def checks_by_id(page: PageData) -> dict[str, bool]:
 
 
 def cui_check(cui: str | None):
-    page = PageData(url="https://shop.ro", seller=Seller(cui=cui))
+    page = PageData(url="https://shop.ro", seller=Seller(cui=cui), language="en")
     return next(check for check in run_trust_checks(page).checks if check.id == "cui_valid")
 
 
