@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import i18n
 from app.api.analyze import router as analyze_router
 from app.api.auth import router as auth_router
+from app.api.me import router as me_router
 from app.api.saved_analyses import router as saved_analyses_router
 from app.services.rate_limit import RateLimitExceeded
 
@@ -79,4 +80,5 @@ def health() -> dict[str, str]:
 
 app.include_router(analyze_router)
 app.include_router(auth_router)
+app.include_router(me_router)
 app.include_router(saved_analyses_router)

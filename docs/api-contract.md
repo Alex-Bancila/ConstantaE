@@ -172,7 +172,10 @@ hashes or session token hashes).
 | --------------- | ----------------------------- | --------------------------------------------- |
 | `exportedAt`    | string                        | When the export was generated (ISO 8601, UTC) |
 | `user`          | `User`                        | `{ id, email, createdAt }`, same as `GET /me` |
-| `savedAnalyses` | `{ analysisId, createdAt }[]` | Analyses saved by this user, newest first     |
+| `savedAnalyses` | `ExportedSavedAnalysis[]`     | Every saved page, newest first (see below)    |
+
+`ExportedSavedAnalysis` is `{ id, analysisId, url, title, site, savedAt, result }`: the
+same fields as a saved-pages list entry, plus the full `AnalysisResponse` that was saved.
 
 Errors: `401`.
 
