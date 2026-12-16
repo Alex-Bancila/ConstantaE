@@ -307,25 +307,27 @@ test('saved private-seller results keep a null score and notices; results saved 
 
 test('a saved structured legal report is kept in its validated form, without extra fields', async () => {
   const analysis = json('../shared/mock-analysis.json');
+  // Build on a report from before #99/#100, so each case controls the structured part.
+  const legacy = { summary: analysis.legal.summary, citations: analysis.legal.citations };
   const cite = { law: 'OUG 34/2014', article: 'Art. 9', text: '[TEST] Article text.',
     link: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/269119' };
   const claim = { text: '[TEST] 14 days to withdraw.', appliesTo: 'trader', citations: [cite] };
   const structured = { sellerKind: 'trader', rights: { withdrawal: [claim], guarantee: [], complaints: [] },
     warnings: [], terms: { status: 'unreadable', clauses: [], incomplete: false }, incomplete: false };
   const saved = (legal: unknown) => ({ entry: entry('newest', 10), analysis: { ...analysis, legal } });
-  const h = harness({ signedIn: true, detailPayload: saved({ ...analysis.legal, ...structured, secret: token,
+  const h = harness({ signedIn: true, detailPayload: saved({ ...legacy, ...structured, secret: token,
     rights: { ...structured.rights, withdrawal: [{ ...claim, secret: token }] } }) });
   let reply = await h.send(actions[2]);
   assert.equal(reply.ok, true);
-  assert.deepEqual(reply.data.analysis.legal, { ...analysis.legal, ...structured });
+  assert.deepEqual(reply.data.analysis.legal, { ...legacy, ...structured });
   assert.equal(JSON.stringify(reply).includes(token), false);
   // Invalid structured data keeps only the incomplete flag; a report from before #99/#100 is unchanged.
-  h.settings.detailPayload = saved({ ...analysis.legal, sellerKind: 'someone' });
+  h.settings.detailPayload = saved({ ...legacy, sellerKind: 'someone' });
   reply = await h.send(actions[2]);
-  assert.deepEqual(reply.data.analysis.legal, { ...analysis.legal, incomplete: true });
-  h.settings.detailPayload = saved(analysis.legal);
+  assert.deepEqual(reply.data.analysis.legal, { ...legacy, incomplete: true });
+  h.settings.detailPayload = saved(legacy);
   reply = await h.send(actions[2]);
-  assert.deepEqual(reply.data.analysis.legal, analysis.legal);
+  assert.deepEqual(reply.data.analysis.legal, legacy);
 });
 
 test('the popup saves once, shows loading/success and preserves anonymous analysis and badges', async () => {
@@ -475,7 +477,7 @@ test('opening saved results reuses all result tabs and never extracts, analyses,
     const tab = ui.doc.getElementById('result-tab-seller')!;
     await act(async () => { tab.dispatchEvent(new ui.doc.defaultView!.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); });
     assert.equal(ui.doc.getElementById('result-panel-legal')!.hidden, false);
-    assert.ok(ui.doc.getElementById('result-panel-legal')!.textContent!.includes(json('../shared/mock-analysis.json').legal.summary));
+    assert.ok(ui.doc.getElementById('result-panel-legal')!.textContent!.includes(json('../shared/mock-analysis.json').legal.rights.withdrawal[0].text));
     await ui.click('savedBack');
     assert.equal(ui.doc.querySelectorAll('.saved-card').length, 2);
     assert.equal(h.messages.some((item) => ['EXTRACT_PAGE', 'ANALYZE', 'GET_ANALYSIS', 'SHOW_BADGES'].includes(item.type)), false);

@@ -143,7 +143,9 @@ for (const page of pagesToTest) {
       await popup.getByRole('tab', { name: labels.tabLegal, exact: true }).click();
       const legalPanel = popup.getByRole('tabpanel', { name: labels.tabLegal, exact: true });
       await legalPanel.getByRole('heading', { name: labels.legalReport, exact: true }).waitFor();
-      await legalPanel.getByRole('link', { name: labels.openLegislation, exact: true }).first().waitFor();
+      // A structured report (#90) names each link after its law and article; a report from
+      // before #99/#100 calls it "Open legislation". Either way it opens legislatie.just.ro.
+      await legalPanel.locator('a[href^="https://legislatie.just.ro/"]').first().waitFor();
 
       await popup.screenshot({
         path: path.join(screenshots, `${page.id}-popup.png`),

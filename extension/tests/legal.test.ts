@@ -15,6 +15,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const json = (file: string) => JSON.parse(readFileSync(path.resolve(root, file), 'utf8'));
 const analysis = () => json('../shared/mock-analysis.json');
+// A report from before #99/#100: only the summary and its citations.
+const legacyLegal = () => { const { summary, citations } = analysis().legal; return { summary, citations }; };
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 // Compare page elements with assert.ok(a === b), never assert.equal(element, ...): when that
 // fails, Node prints the element with React's whole component tree, which can use many GB.
@@ -350,10 +352,10 @@ test('all supplied text is rendered literally, including quotations, explanation
 
 for (const language of ['ro-RO', 'en-GB']) {
   test(`legacy citation link names remain the localized visible text: ${language}`, async () => {
-    const h = harness({ language }); const ui = await mount(h);
+    const h = harness({ language, legal: legacyLegal() }); const ui = await mount(h);
     try {
       const links = [...ui.doc.querySelectorAll('.citation-link')];
-      assert.equal(links.length, analysis().legal.citations.length);
+      assert.equal(links.length, legacyLegal().citations.length);
       for (const link of links) {
         // Native links use their text as the accessible name when no ARIA name overrides it.
         assert.equal(link.getAttribute('aria-label'), null);
@@ -388,11 +390,11 @@ for (const language of ['ro-RO', 'en-GB']) {
 }
 
 test('a report from before #99/#100 shows only the legacy summary/citations, with no placeholder notes', async () => {
-  const h = harness(); const ui = await mount(h);
+  const h = harness({ legal: legacyLegal() }); const ui = await mount(h);
   try {
     const text = ui.doc.body.textContent!;
-    assert.ok(text.includes(analysis().legal.summary));
-    assert.equal(ui.doc.querySelectorAll('.citation').length, analysis().legal.citations.length);
+    assert.ok(text.includes(legacyLegal().summary));
+    assert.equal(ui.doc.querySelectorAll('.citation').length, legacyLegal().citations.length);
     assert.equal(ui.doc.querySelectorAll('a[target="_blank"][rel="noopener noreferrer"]').length, 2);
     assert.ok(ui.doc.querySelector('.legal-rights') === null, '.legal-rights should not be shown');
     assert.ok(ui.doc.querySelector('.legal-terms') === null, '.legal-terms should not be shown');
@@ -417,9 +419,10 @@ test('the real adapter shows a structured report sent in the backend format', as
 });
 
 test('a structured report that fails validation shows the summary with the incomplete note', async () => {
-  const h = harness({ legal: { ...analysis().legal, sellerKind: 'someone' } as any }); const ui = await mount(h);
+  // Nothing structured is recognisable: only an unknown seller kind next to the legacy fields.
+  const h = harness({ legal: { ...legacyLegal(), sellerKind: 'someone' } as any }); const ui = await mount(h);
   try {
-    assert.ok(ui.doc.body.textContent!.includes(analysis().legal.summary));
+    assert.ok(ui.doc.body.textContent!.includes(legacyLegal().summary));
     assert.ok(ui.doc.body.textContent!.includes(h.text('legalIncomplete')));
     assert.ok(ui.doc.querySelector('.legal-rights') === null, '.legal-rights should not be shown');
   } finally { await ui.close(); }
