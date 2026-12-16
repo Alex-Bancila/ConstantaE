@@ -712,7 +712,7 @@ for (const language of ['ro-RO', 'en-GB']) {
         assert.ok(ui.doc.querySelector('.popup-header')!.nextElementSibling === account, 'the account section should follow the header');
         assert.ok(account.nextElementSibling === ui.doc.querySelector('.popup-main'), 'the main section should follow the account section');
         assert.ok(account.querySelector('.account-heading')!.nextElementSibling === button, 'the saved pages button should follow the account heading');
-        assert.equal(button.parentElement, account);
+        assert.ok(button.parentElement === account, 'the saved pages button should be inside the account section');
         assert.ok(ui.doc.querySelector('.popup-main')!.lastElementChild === ui.doc.querySelector('.popup-footer'), 'the footer should be last');
         assert.ok(ui.doc.querySelector('#account-form') === null, '#account-form should not be shown');
         button.focus();
