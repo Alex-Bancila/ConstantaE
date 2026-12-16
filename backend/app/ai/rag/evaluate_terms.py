@@ -1,9 +1,10 @@
 """Measures how well the terms check finds illegal clauses (owner: Lucas).
 
-Run from the backend folder, after `python -m app.ai.rag.ingest`, with LLM_API_KEY set:
+Run from the backend folder, after `python -m app.ai.rag.ingest`:
 
-    python -m app.ai.rag.evaluate_terms                   # Ovidiu's set, qa/terms/cases.json
+    python -m app.ai.rag.evaluate_terms                   # qa/terms/cases.json, needs LLM_API_KEY
     python -m app.ai.rag.evaluate_terms path/to/cases.json
+    python -m app.ai.rag.evaluate_terms --rules-only      # free: the fixed patterns alone
 
 A case is a return-policy or terms text and the clauses it should flag:
 
@@ -11,12 +12,18 @@ A case is a return-policy or terms text and the clauses it should flag:
      "expected": [{"quote": "Nu acceptăm retururi.",
                    "articles": [{"law": "OUG 34/2014", "article": "9"}]}]}
 
-`expected` is empty for a clean text. A flag matches an expected clause when one quote
-contains the other (ignoring case and spacing). Printed:
+`expected` is empty for a clean text. The full format, with the optional fields, is in
+qa/terms/README.md. A flag matches an expected clause when one quote contains the other
+(ignoring case, spacing and diacritics). Printed:
 
 - found: expected clauses that were flagged;
 - cited: of those, flagged with one of the expected articles;
-- false flags: flags that match no expected clause (clean texts must have none).
+- false flags: flags that match no expected clause (clean texts must have none);
+- clean texts: clean texts that were checked and got no flag. A check that was
+  unavailable is not a pass, even on a clean text.
+
+With --rules-only the LLM is not called (as if it were down), so only the fixed
+patterns of terms.py flag anything, and a clean text passes when nothing is flagged.
 """
 
 import argparse
@@ -53,6 +60,7 @@ class TermsCase:
 class TermsResult:
     case: TermsCase
     status: str
+    incomplete: bool
     flags: list[FlaggedClause]
     found: int
     cited: int
@@ -82,6 +90,10 @@ def _same_clause(a: str, b: str) -> bool:
     return a in b or b in a
 
 
+def _llm_unavailable(system: str, user: str) -> str:
+    raise RuntimeError("--rules-only: the LLM is not called")
+
+
 def _articles(flag: FlaggedClause) -> set[Article]:
     return {(c.law, c.article.removeprefix("Art. ")) for c in flag.citations}
 
@@ -108,16 +120,30 @@ def evaluate_terms(
         )
         found, cited, false_flags = score(case, terms.clauses)
         results.append(
-            TermsResult(case, terms.status, list(terms.clauses), found, cited, false_flags)
+            TermsResult(
+                case,
+                terms.status,
+                terms.incomplete,
+                list(terms.clauses),
+                found,
+                cited,
+                false_flags,
+            )
         )
     return results
 
 
-def print_terms_results(results: Sequence[TermsResult]) -> None:
+def clean_pass(result: TermsResult, *, rules_only: bool = False) -> bool:
+    """A clean text passes when nothing was flagged and (with the LLM) it was checked."""
+    return result.false_flags == 0 and (rules_only or result.status == "checked")
+
+
+def print_terms_results(results: Sequence[TermsResult], *, rules_only: bool = False) -> None:
     for result in results:
         expected = len(result.case.expected)
+        status = result.status + (", incomplete" if result.incomplete else "")
         print(
-            f"{result.case.name}: {result.status}, found {result.found}/{expected}, "
+            f"{result.case.name}: {status}, found {result.found}/{expected}, "
             f"cited {result.cited}/{expected}, false flags {result.false_flags}"
         )
         for flag in result.flags:
@@ -130,23 +156,33 @@ def print_terms_results(results: Sequence[TermsResult]) -> None:
     print(f"Found:       {sum(r.found for r in results)}/{expected} illegal clauses")
     print(f"Cited:       {sum(r.cited for r in results)}/{expected} with an expected article")
     print(f"False flags: {sum(r.false_flags for r in results)}")
-    print(f"Clean texts: {sum(r.false_flags == 0 for r in clean)}/{len(clean)} with no flag")
+    passed = sum(clean_pass(r, rules_only=rules_only) for r in clean)
+    print(f"Clean texts: {passed}/{len(clean)} with no flag")
+    unavailable = sum(r.status == "check-unavailable" for r in results)
+    print(f"Unavailable: {unavailable}/{len(results)}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("cases", nargs="?", type=Path, default=QA_CASES_FILE)
+    parser.add_argument(
+        "--rules-only", action="store_true", help="don't call the LLM; only the fixed patterns"
+    )
     args = parser.parse_args()
     if not args.cases.exists():
         parser.error(f"{args.cases} does not exist (Ovidiu's set is #106)")
-    if not get_settings().llm_api_key:
-        parser.error("LLM_API_KEY is not set; set it in .env")
+    if not args.rules_only and not get_settings().llm_api_key:
+        parser.error("LLM_API_KEY is not set; set it in .env or use --rules-only")
 
-    from app.ai.rag.llm import write_summary
     from app.ai.rag.retrieval import lookup_articles
 
+    if args.rules_only:
+        write_summary: WriteSummary = _llm_unavailable
+    else:
+        from app.ai.rag.llm import write_summary
+
     results = evaluate_terms(load_terms_cases(args.cases), lookup_articles, write_summary)
-    print_terms_results(results)
+    print_terms_results(results, rules_only=args.rules_only)
 
 
 if __name__ == "__main__":

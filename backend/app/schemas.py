@@ -114,13 +114,16 @@ class FlaggedClause(ApiModel):
 
 
 # unknown: not checked (private seller, consumer law doesn't apply); unreadable: no
-# policyText; check-unavailable: the check failed; checked: clauses is the result.
+# policyText; check-unavailable: the check failed and nothing was found; checked:
+# clauses is the result. A failed check is never "checked" with no clauses.
 TermsStatus = Literal["unknown", "unreadable", "check-unavailable", "checked"]
 
 
 class TermsAssessment(ApiModel):
     status: TermsStatus = "unknown"
     clauses: list[FlaggedClause] = Field(default_factory=list)
+    # Part of the check couldn't be trusted (a flag dropped, only the fixed patterns
+    # ran, or the terms try to instruct the AI); the clauses shown are still valid.
     incomplete: bool = False
 
 

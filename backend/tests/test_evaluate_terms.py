@@ -2,6 +2,7 @@ import json
 
 from app.ai.rag.articles import LawArticle
 from app.ai.rag.evaluate_terms import (
+    clean_pass,
     evaluate_terms,
     load_terms_cases,
     print_terms_results,
@@ -60,3 +61,19 @@ def test_terms_evaluation_counts_found_cited_and_false_flags(tmp_path, capsys):
     output = capsys.readouterr().out
     assert "Found:       1/2" in output
     assert "Clean texts: 0/1" in output
+
+
+def test_an_unavailable_check_on_a_clean_text_is_not_a_pass(tmp_path, capsys):
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(CASES[1:], ensure_ascii=False), encoding="utf-8")
+
+    [clean] = evaluate_terms(load_terms_cases(path), lookup, lambda s, u: "Sorry, no idea.")
+
+    assert clean.status == "check-unavailable"
+    assert clean.false_flags == 0
+    assert not clean_pass(clean)
+    assert clean_pass(clean, rules_only=True)
+    print_terms_results([clean])
+    output = capsys.readouterr().out
+    assert "Clean texts: 0/1" in output
+    assert "Unavailable: 1/1" in output
