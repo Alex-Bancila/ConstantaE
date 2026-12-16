@@ -6,6 +6,7 @@
 | `images/real/`, `images/ai/` | Labeled images for measuring the AI detector's accuracy |
 | `e2e/` | End-to-end tests that load the built extension into Chromium |
 | `terms/` | Return-policy and terms texts with the illegal clauses they contain, for the terms check (see `terms/README.md`) |
+| `demo2-dry-run.md` | The Demo 2 rehearsal checklist: steps and expected results on the hosted backend (#108) |
 
 The repository is public: only commit pages and images you are allowed to publish
 (your own photos, AI images you generated, or openly licensed ones). Keep the rest in
