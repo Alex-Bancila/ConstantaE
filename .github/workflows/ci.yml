@@ -87,7 +87,8 @@ jobs:
       - run: docker compose build
 
   # The whole flow on the demo pages in qa/pages (issue #110): the mock backend, the
-  # built extension in headless Chromium (smoke.mjs) and the API on its own (flow.mjs).
+  # built extension in headless Chromium (smoke.mjs), the API on its own (flow.mjs) and
+  # an account from sign-up to deletion (accounts.mjs, issue #107).
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -96,12 +97,27 @@ jobs:
         image: redis:7-alpine
         ports:
           - 6379:6379
+      # Accounts and saved pages live in Postgres; without it they answer 503.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: constantae
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       AI_MODE: mock
       ASYNC: "false"
       # No calls to ANAF's public API from CI: its answer would make the run flaky.
       ANAF_CHECK: "false"
       REDIS_URL: redis://localhost:6379/0
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/constantae
     steps:
       - uses: actions/checkout@v4
 
@@ -124,6 +140,10 @@ jobs:
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
+
+      - name: Migrate the database
+        working-directory: backend
+        run: alembic upgrade head
 
       - name: Build the extension
         working-directory: extension
@@ -153,6 +173,9 @@ jobs:
 
       - name: API flow on the demo pages (flow.mjs)
         run: node qa/e2e/flow.mjs
+
+      - name: Account from sign-up to deletion (accounts.mjs)
+        run: node --test qa/e2e/accounts.mjs
 
       - name: Extension in Chromium (smoke.mjs)
         working-directory: qa/e2e
