@@ -46,14 +46,24 @@ Each new law also needs an entry in `LAW_SOURCES` in `app/ai/rag/ingest.py`
 
 ## Retrieval accuracy
 
-`python -m app.ai.rag.evaluate --retrieval-only`, top 3 articles per question,
-measured on 13 December 2026 with the five laws above:
+`python -m app.ai.rag.evaluate --retrieval-only`, top 3 articles per question, with
+the five laws above. Measured on 16 December 2026, after adding the title search and
+the everyday-word expansion (see `app/ai/rag/retrieval.py`):
 
-| Questions | Expected article retrieved |
-| --- | --- |
-| OUG 34/2014 and OG 21/1992 (1-10) | 3/10, same as before the new laws |
-| OUG 140/2021, Legea 193/2000, Legea 365/2002 (11-20) | 3/10 |
-| All | 6/20 |
+| Questions | Before (body text + vectors) | Now (+ titles, expanded words) |
+| --- | --- | --- |
+| OUG 34/2014 and OG 21/1992 (1-10) | 3/10 (Q4, Q7, Q10) | 6/10 (Q1-3, Q5, Q6, Q10; Q4 and Q7 lost) |
+| OUG 140/2021, Legea 193/2000, Legea 365/2002 (11-20) | 3/10 | 5/10 |
+| All | 6/20 | 11/20 |
 
-Long articles (OUG 34/2014 Art. 6 and 8) are retrieved for many questions and push
-the expected one out of the top 3.
+With only OUG 34/2014 and OG 21/1992 (main before this change) the old search found
+3/10 for Q1-10, but different ones: Q1 ("în cât timp pot returna un produs") was a hit,
+with art. 9 third. The new laws pushed art. 9 out of the top 5, because nothing in an
+article's text contains "returna" and the vector search ranked OUG 140/2021 art. 9
+first. Matching titles ("Dreptul de retragere") and adding the law's own word for
+"returna" put it back in second place; `tests/test_retrieval.py` checks it against a
+real database (`RAG_TEST_DATABASE_URL`).
+
+The word list was written while looking at these 20 questions, so these numbers are
+optimistic. Long articles (OUG 34/2014 art. 6, 8, 13 and 29) still take places that
+belong to the expected article.
