@@ -20,13 +20,19 @@ from datetime import timedelta
 import pytest
 from fastapi.routing import APIRoute
 
-from app import db
+from app import db, i18n
 from app.api import analyze, auth, me, saved_analyses
 from app.api.deps import NOT_AUTHENTICATED, current_session, get_store
 from app.config import get_settings
 from app.main import app
 from app.services import passwords, rate_limit, sessions
 from app.services.accounts import MemoryAccountStore, PostgresAccountStore
+
+
+def ro(detail: str) -> str:
+    """Error details come back in Romanian when the request has no Accept-Language (#81)."""
+    return i18n.error_detail(detail, "ro")
+
 
 # Distinctive values, so finding one in a response or a log line cannot be a coincidence.
 PASSWORD = "Sec107-correct-Horse-battery"
@@ -184,7 +190,7 @@ def assert_rejected_everywhere(client, token: str, saved: dict) -> None:
     for method, path, body in requests:
         response = client.request(method, path, headers=bearer(token), json=body)
         assert response.status_code == 401, (method, path, response.text)
-        assert response.json() == {"detail": NOT_AUTHENTICATED}, (method, path)
+        assert response.json() == {"detail": ro(NOT_AUTHENTICATED)}, (method, path)
         assert response.headers.get("www-authenticate") == "Bearer", (method, path)
 
 
@@ -202,7 +208,7 @@ def test_another_users_saved_page_is_404_and_looks_like_a_missing_one(client, st
         nothing = client.request(method, f"/me/analyses/{missing}", headers=bearer(intruder))
         assert theirs.status_code == 404, method
         # Same body as an id that does not exist, so the answer reveals nothing.
-        assert theirs.json() == nothing.json() == {"detail": "Saved analysis not found"}
+        assert theirs.json() == nothing.json() == {"detail": ro("Saved analysis not found")}
 
     # The DELETE above did not remove it: the owner still opens it.
     opened = client.get(f"/me/analyses/{entry['id']}", headers=bearer(owner))
@@ -289,7 +295,7 @@ def test_deleted_accounts_token_gets_401_and_its_data_is_gone(client, store, exa
     # The account is gone: its password no longer logs in, and the same email starts afresh.
     refused = login(client, email)
     assert refused.status_code == 401
-    assert refused.json() == {"detail": auth.INVALID_CREDENTIALS}
+    assert refused.json() == {"detail": ro(auth.INVALID_CREDENTIALS)}
     fresh = signup(client, email)
     assert fresh.status_code == 201
     assert fresh.json()["user"]["id"] != user_id
@@ -320,7 +326,7 @@ def test_wrong_password_and_unknown_email_get_identical_answers(client, store, m
 
     assert wrong_password.status_code == unknown_email.status_code == 401
     assert wrong_password.content == unknown_email.content
-    assert wrong_password.json() == {"detail": auth.INVALID_CREDENTIALS}
+    assert wrong_password.json() == {"detail": ro(auth.INVALID_CREDENTIALS)}
     for header in ("content-type", "content-length", "www-authenticate"):
         assert wrong_password.headers.get(header) == unknown_email.headers.get(header), header
     assert set(wrong_password.headers) == set(unknown_email.headers)
