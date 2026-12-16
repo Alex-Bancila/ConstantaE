@@ -342,17 +342,75 @@ def test_nothing_retrieved_says_so_without_calling_the_llm():
     assert write.prompts == []
 
 
-def test_llm_citing_nothing_says_so_instead_of_making_something_up():
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "NIMIC RELEVANT",
+        "Sorry, I can't help with that.",
+        "[withdrawal]\n- Ai 14 zile.\n[guarantee]\n- Doi ani.",  # no markers
+        "Withdrawal:\n- Ai 14 zile [1].",  # no heading we asked for
+    ],
+)
+def test_an_answer_with_no_cited_claim_is_a_failed_summary_not_a_clean_one(answer):
+    # The articles were found; an answer we can't use must not tell the user that no
+    # law applies. It is shown like an LLM failure: every article found, incomplete.
     legal = build_report(
         [NO_CUI],
         search=search_returning(OG_ART_3),
-        write_summary=writer_returning("NIMIC RELEVANT"),
-        lookup=lookup_returning(),
+        write_summary=writer_returning(answer),
+        lookup=lookup_returning(ART_9),
+        language="en",
     )
 
-    assert legal.summary == NOTHING_FOUND_SUMMARY
-    assert legal.citations == []
+    assert legal.summary == LLM_FAILED_SUMMARIES["en"]
+    assert legal.summary != NOTHING_FOUND_SUMMARIES["en"]
+    assert {(c.law, c.article) for c in legal.citations} == {
+        ("OUG 34/2014", "Art. 9"),
+        ("OG 21/1992", "Art. 3"),
+    }
     assert legal.incomplete
+    assert legal.rights.withdrawal == []
+
+
+def test_markdown_headings_are_read():
+    sections = parse_sections(
+        "**[withdrawal]**\n- Ai 14 zile [1].\n## [guarantee]:\n- Doi ani [2].\n"
+        "### **[warning:cui_present]**\n- Lipsește CUI [3]."
+    )
+
+    assert sections == {
+        "withdrawal": ["Ai 14 zile [1]."],
+        "guarantee": ["Doi ani [2]."],
+        "warning:cui_present": ["Lipsește CUI [3]."],
+    }
+
+
+def test_a_failed_check_the_llm_skipped_marks_the_report_incomplete():
+    legal = build_report(
+        [NO_CUI, NO_RETURNS],
+        search=search_returning(ART_9),
+        write_summary=writer_returning(
+            "[withdrawal]\n- Ai 14 zile [1].\n[warning:cui_present]\n- Lipsește CUI [1]."
+        ),
+        lookup=lookup_returning(),
+        kind="trader",
+    )
+
+    assert [w.check_id for w in legal.warnings] == ["cui_present"]
+    assert legal.incomplete
+
+
+def test_very_long_articles_are_cut_in_the_prompt():
+    long_article = LawArticle("OUG 34/2014", "29", "cuvânt " * 5000, "https://e.test/oug")
+    write = writer_returning("[withdrawal]\n- Ai 14 zile [1].")
+
+    build_report(
+        [], search=search_returning(long_article), write_summary=write, lookup=lookup_returning()
+    )
+
+    _, user = write.prompts[0]
+    assert len(user) < report.PROMPT_ARTICLE_LIMIT + 2000
+    assert "[…]" in user
 
 
 def test_llm_failure_still_returns_the_articles_found():
@@ -386,6 +444,27 @@ def test_answer_questions_cites_only_the_articles_the_summary_uses():
         ("OUG 34/2014", "Art. 9"),
         ("OUG 34/2014", "Art. 6"),
     ]
+
+
+def test_answer_questions_tells_nothing_relevant_from_an_unreadable_answer():
+    nothing = answer_questions(
+        [WITHDRAWAL_QUESTION],
+        problems=[],
+        search=search_returning(ART_9),
+        write_summary=writer_returning("NIMIC RELEVANT"),
+    )
+    junk = answer_questions(
+        [WITHDRAWAL_QUESTION],
+        problems=[],
+        search=search_returning(ART_9),
+        write_summary=writer_returning("Ai 14 zile."),
+    )
+
+    assert nothing.summary == NOTHING_FOUND_SUMMARY
+    assert nothing.citations == []
+    assert junk.summary == LLM_FAILED_SUMMARY
+    assert [c.article for c in junk.citations] == ["Art. 9"]
+    assert junk.incomplete
 
 
 def test_answer_questions_falls_back_when_the_llm_fails():

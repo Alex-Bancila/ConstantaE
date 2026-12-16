@@ -56,6 +56,8 @@ Returns the same `AnalysisResponse`, or `404` if the id is unknown.
 `legal` tells the buyer what they can do about this purchase. Every claim cites at
 least one article; the backend drops any claim the LLM didn't base on a retrieved
 article.
+A citation shows where a claim comes from, not that the claim is right: the LLM can
+still misread an article, which is why every citation links to the full text.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -66,7 +68,7 @@ article.
 | `rights.guarantee[]` | `CitedClaim` | Legal guarantee (OUG 140/2021). For private sellers: the Civil Code guarantee against hidden defects |
 | `rights.complaints[]` | `CitedClaim` | Where to complain (ANPC, out-of-court settlement). Empty for private sellers |
 | `warnings[]` | `CitedClaim` + `checkId` | What the law says about one failed trust check; `checkId` is the `trust.checks[].id` |
-| `incomplete` | boolean | `true` when the report could not be fully generated (LLM down, nothing cited). `summary` then says why and `citations` lists the articles found |
+| `incomplete` | boolean | `true` when the report could not be fully generated: the LLM was down or gave no claim we could cite (`summary` then says so, `citations` lists every article found and `rights`/`warnings` are empty), or a failed trust check has no warning |
 
 `CitedClaim` is `{ text, appliesTo, citations[] }`: `text` is one or two sentences in
 the request `language`, `appliesTo` is `"trader"`, `"private"` or `"all"` (`"all"`

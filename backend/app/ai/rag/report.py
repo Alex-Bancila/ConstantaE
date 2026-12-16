@@ -7,8 +7,9 @@ the law articles it comes from.
 
 1. Every topic has the articles it always needs (e.g. OUG 34/2014 art. 9 for the
    withdrawal), looked up by number, and a question answered with retrieve(). Every
-   failed trust check becomes a question as well. Search alone ranked art. 9 only
-   fourth for the withdrawal question, hence the fixed articles.
+   failed trust check becomes a question as well. Search alone doesn't reliably put a
+   topic's main article first (art. 9 is second for the withdrawal question), hence
+   the fixed articles.
 2. Consumer law only applies to traders. For a private seller the topics change: the
    report says that consumer law doesn't apply and what the Civil Code gives instead.
 3. One LLM call gets the articles numbered [1], [2], ... and writes the claims under
@@ -16,7 +17,13 @@ the law articles it comes from.
 4. The markers are resolved to the numbered articles. A claim without a valid marker
    is dropped, so the user never sees an uncited claim, and nothing outside the
    retrieved articles can be cited.
-5. If the LLM fails or cites nothing, the report says so and is marked incomplete.
+5. If the LLM fails, or its answer has no claim we can parse and cite, the report says
+   the summary couldn't be written, lists every article found as a citation and is
+   marked incomplete. It never says "nothing found" for an answer we couldn't read.
+   A failed trust check the LLM skipped also marks the report incomplete.
+
+A citation shows where a claim comes from; it doesn't prove the claim is right. The
+LLM could still misread a cited article, so the citations link to the full text.
 
 The quoted article texts (citations[].text) stay in Romanian in every language:
 only the Romanian text is authoritative.
@@ -88,12 +95,15 @@ QUESTIONS_BY_CHECK = {
 }
 ARTICLES_PER_QUESTION = 3
 # Only for answer_questions(): the withdrawal question gets more articles, because its
-# main article (OUG 34/2014 art. 9) ranks only fourth, behind art. 16, 28 and 14.
+# main article (OUG 34/2014 art. 9) isn't reliably first (second, behind art. 14).
 WITHDRAWAL_ARTICLES = 5
 CITATION_TEXT_LIMIT = 500
 # Failed check messages are ours, but some quote a value read from the page (the CUI).
 PROBLEM_TEXT_LIMIT = 300
 MAX_CLAIMS_PER_TOPIC = 3
+# Some articles are very long (OUG 34/2014 art. 29 amends other laws: 37k characters).
+# The start of an article holds its rule, so the prompt only gets this much of each.
+PROMPT_ARTICLE_LIMIT = 6000
 
 NOTHING_FOUND_SUMMARIES: dict[Language, str] = {
     "ro": (
@@ -235,7 +245,12 @@ sau [1][3]; nu scrie numele legii sau numărul articolului în text, doar marcaj
 
 _MARKER = re.compile(r"\s*\[(\d+(?:\s*[,;]\s*\d+)*)\]")
 _ADJACENT_LABELS = re.compile(r"\)\s*\(")
-_HEADING = re.compile(r"^\s*\[(withdrawal|guarantee|complaints|warning:[\w-]+)\]\s*:?\s*$", re.I)
+# "[withdrawal]", also with Markdown around it: "**[withdrawal]**", "## [withdrawal]:".
+_HEADING = re.compile(
+    r"^\s*(?:#{1,6}\s*)?[*_]*\s*\[(withdrawal|guarantee|complaints|warning:[\w-]+)\]"
+    r"\s*[*_]*\s*:?\s*[*_]*\s*$",
+    re.I,
+)
 _BULLET = re.compile(r"^\s*(?:[-–•*]|\d+[.)])\s*")
 
 
@@ -342,14 +357,26 @@ def build_report(
     except Exception:
         # The images and trust checks are still worth showing if the LLM is down.
         logger.exception("Legal report summary failed")
-        return LegalReport(
-            summary=LLM_FAILED_SUMMARIES[language],
-            citations=[to_citation(article) for article in articles],
-            seller_kind=kind,
-            incomplete=True,
-        )
+        return _articles_only(articles, kind, language)
 
-    return _assemble(parse_sections(raw), topics, articles, kind, language)
+    report = _assemble(parse_sections(raw), topics, articles, kind, language)
+    if report is None:
+        # Nothing we could parse and cite: an unreadable answer is not "no rights apply".
+        logger.warning("Legal report: the LLM answer had no cited claim we could read")
+        return _articles_only(articles, kind, language)
+    return report
+
+
+def _articles_only(
+    articles: Sequence[LawArticle], kind: SellerKind, language: Language
+) -> LegalReport:
+    """The report when the summary couldn't be written: every article found, incomplete."""
+    return LegalReport(
+        summary=LLM_FAILED_SUMMARIES[language],
+        citations=[to_citation(article) for article in articles],
+        seller_kind=kind,
+        incomplete=True,
+    )
 
 
 def _assemble(
@@ -358,7 +385,8 @@ def _assemble(
     articles: Sequence[LawArticle],
     kind: SellerKind,
     language: Language,
-) -> LegalReport:
+) -> LegalReport | None:
+    """The report from the parsed sections, or None if no claim could be cited."""
     rights: dict[str, list[CitedClaim]] = {"withdrawal": [], "guarantee": [], "complaints": []}
     warnings: list[LegalWarning] = []
     summary_parts: list[str] = []
@@ -395,18 +423,17 @@ def _assemble(
                 break
 
     if not cited:
-        return LegalReport(
-            summary=NOTHING_FOUND_SUMMARIES[language],
-            citations=[],
-            seller_kind=kind,
-            incomplete=True,
-        )
+        return None
+    # A failed trust check the LLM skipped would otherwise just disappear.
+    asked = {t.heading.removeprefix("warning:") for t in topics if t.heading.startswith("warning:")}
+    missing_warning = bool(asked - {warning.check_id for warning in warnings})
     return LegalReport(
         summary=" ".join(summary_parts),
         citations=[to_citation(article) for article in cited],
         seller_kind=kind,
         rights=LegalRights(**rights),
         warnings=warnings,
+        incomplete=missing_warning,
     )
 
 
@@ -453,9 +480,15 @@ def build_prompt(problems: Sequence[str], articles: Sequence[LawArticle]) -> str
 
 def _numbered(articles: Sequence[LawArticle]) -> str:
     return "\n\n".join(
-        f"[{index}] {_label(article)}\n{article.text}"
+        f"[{index}] {_label(article)}\n{_prompt_text(article)}"
         for index, article in enumerate(articles, start=1)
     )
+
+
+def _prompt_text(article: LawArticle) -> str:
+    if len(article.text) <= PROMPT_ARTICLE_LIMIT:
+        return article.text
+    return article.text[:PROMPT_ARTICLE_LIMIT].rsplit(" ", 1)[0] + " […]"
 
 
 def _label(article: LawArticle) -> str:
@@ -522,7 +555,14 @@ def answer_questions(
 
     summary, cited = apply_citations(raw_summary, articles)
     if not cited:
-        return LegalReport(summary=NOTHING_FOUND_SUMMARY, citations=[])
+        if raw_summary.strip().strip(".").upper() == "NIMIC RELEVANT":
+            return LegalReport(summary=NOTHING_FOUND_SUMMARY, citations=[])
+        # An answer we can't read is not "nothing relevant".
+        return LegalReport(
+            summary=LLM_FAILED_SUMMARY,
+            citations=[to_citation(article) for article in articles],
+            incomplete=True,
+        )
     return LegalReport(summary=summary, citations=[to_citation(article) for article in cited])
 
 
