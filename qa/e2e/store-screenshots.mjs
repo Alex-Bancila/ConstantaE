@@ -35,7 +35,7 @@ function analysis(page) {
       const score = results.imageScores[index % results.imageScores.length];
       return { url, aiProbability: score, signals: results.imageSignals.map((signal) => signal.replace('{score}', score.toFixed(2))) };
     }),
-    trust: results.trust,
+    trust: results[language].trust,
     legal: results[language].legal,
     photoSummary: results[language].photoSummary,
   };
