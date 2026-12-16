@@ -18,8 +18,11 @@ file, one file per law, named after the law:
 - `legea-365-2002.txt`: e-commerce, information duties of online shops - https://legislatie.just.ro/Public/DetaliiDocumentAfis/77218
   - Republished: Monitorul Oficial nr. 959, 29 November 2006
   - Latest incorporated update: 8 October 2024 (Legea 214/2024)
+- `codul-civil.txt`: **excerpt** of the Civil Code (Legea 287/2009), only the sale chapter (art. 1.650-1.762), for sales by private sellers, where consumer law doesn't apply - https://legislatie.just.ro/Public/DetaliiDocumentAfis/309285
+  - Republished: Monitorul Oficial nr. 505, 15 July 2011
+  - Consolidated form of 3 May 2026; only the seller's duties and the guarantee against hidden defects (art. 1650, 1672, 1707-1710, 1714) are stored for search
 
-The last three were copied from the portal's current consolidated form on
+The last four were copied from the portal's current consolidated form on
 13 December 2026. Each file is the page text, one paragraph per line, as for the
 first two.
 
@@ -47,23 +50,56 @@ Each new law also needs an entry in `LAW_SOURCES` in `app/ai/rag/ingest.py`
 ## Retrieval accuracy
 
 `python -m app.ai.rag.evaluate --retrieval-only`, top 3 articles per question, with
-the five laws above. Measured on 16 December 2026, after adding the title search and
-the everyday-word expansion (see `app/ai/rag/retrieval.py`):
+every law above. Measured on 16 December 2026, after adding the title search and the
+everyday-word expansion (see `app/ai/rag/retrieval.py`):
 
 | Questions | Before (body text + vectors) | Now (+ titles, expanded words) |
 | --- | --- | --- |
-| OUG 34/2014 and OG 21/1992 (1-10) | 3/10 (Q4, Q7, Q10) | 6/10 (Q1-3, Q5, Q6, Q10; Q4 and Q7 lost) |
-| OUG 140/2021, Legea 193/2000, Legea 365/2002 (11-20) | 3/10 | 5/10 |
-| All | 6/20 | 11/20 |
+| OUG 34/2014 and OG 21/1992 (1-10) | 3/10 | 6/10 |
+| OUG 140/2021, Legea 193/2000, Legea 365/2002 (11-20) | 3/10 | 4/10 |
+| Civil Code, private sellers (21-22) | 0/2 | 0/2 |
+| All | 6/22 | 10/22 |
 
-With only OUG 34/2014 and OG 21/1992 (main before this change) the old search found
-3/10 for Q1-10, but different ones: Q1 ("în cât timp pot returna un produs") was a hit,
-with art. 9 third. The new laws pushed art. 9 out of the top 5, because nothing in an
-article's text contains "returna" and the vector search ranked OUG 140/2021 art. 9
-first. Matching titles ("Dreptul de retragere") and adding the law's own word for
-"returna" put it back in second place; `tests/test_retrieval.py` checks it against a
-real database (`RAG_TEST_DATABASE_URL`).
+Without the Civil Code excerpt, questions 1-20 score 11/20 (Q17 is lost to Civil Code
+art. 1707 once it is stored). The title search and the word expansion put OUG 34/2014
+art. 9 back in the top 3 for "în cât timp pot returna un produs": the new laws had
+pushed it out of the top 5. The word list was written while looking at these
+questions, so these numbers are optimistic.
 
-The word list was written while looking at these 20 questions, so these numbers are
-optimistic. Long articles (OUG 34/2014 art. 6, 8, 13 and 29) still take places that
-belong to the expected article.
+Long articles (OUG 34/2014 Art. 6, 8, 13 and 29) still take places that belong to the
+expected article. That's why the legal report doesn't rely on search for its main
+topics: each topic asks for its articles by number (`TRADER_TOPICS` and
+`PRIVATE_TOPICS` in `app/ai/rag/report.py`) and search only adds to them.
+
+## Legal report accuracy
+
+`python -m app.ai.rag.evaluate_summary` runs the 12 pages in
+`tests/data/legal_summary_cases.json` (shops, private and unknown sellers, failed
+checks, Romanian and English) and counts, per report section, whether it cites an
+expected article. 24 sections are checked.
+
+| Measured on 13 December 2026 | Result |
+| --- | --- |
+| Expected article given to the LLM (`--no-llm`) | 24/24 |
+| Expected article cited by the report | not measured yet: needs `LLM_API_KEY` |
+
+## Terms check accuracy
+
+`python -m app.ai.rag.evaluate_terms` runs the terms check on the test set in
+`qa/terms/cases.json` (#106; the format is in `qa/terms/README.md`): 12 shop texts
+we wrote ourselves, 16 illegal clauses, 4 clean texts and 2 texts that try to instruct
+the AI. It prints how many illegal clauses were found, how many cite an expected
+article, the false flags, and the clean texts that were checked with no flag.
+
+| Measured on 16 December 2026 | Found | Cited | False flags | Clean texts |
+| --- | --- | --- | --- | --- |
+| Fixed patterns only (`--rules-only`, no LLM) | 12/16 | 12/16 | 0 | 4/4 with no flag |
+| With the LLM | not measured yet: needs `LLM_API_KEY` | | | |
+
+The 4 clauses the patterns miss are the ones only the model can judge (unfair terms
+from the Legea 193/2000 annex, and a guarantee limited to the manufacturer's). The
+patterns were written alongside this set, so 12/12 on the clear-cut clauses is
+optimistic. Without the LLM the 4 clean texts and the unfair-terms text come back as
+`check-unavailable`: nothing is reported as clean unless the model checked it.
+`backend/tests/test_terms_dataset.py` keeps the set valid and checks the parts that
+don't need an LLM.

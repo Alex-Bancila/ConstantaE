@@ -61,10 +61,26 @@ LAW_SOURCES = {
         "source_url": "https://legislatie.just.ro/Public/DetaliiDocumentAfis/77218",
         "article_numbers": {str(number) for number in range(1, 33)},
     },
+    # Only the sale chapter, for private sellers: consumer law doesn't apply to them,
+    # the Civil Code does. Of it, only the seller's duties and the guarantee against
+    # hidden defects are stored, so the rest of the chapter (real estate, buy-back
+    # pacts...) doesn't compete with the consumer laws in search.
+    "codul-civil": {
+        "law_name": "Codul civil",
+        "source_url": "https://legislatie.just.ro/Public/DetaliiDocumentAfis/309285",
+        "article_numbers": None,
+        "stored_articles": {"1650", "1672", "1707", "1708", "1709", "1710", "1714"},
+    },
 }
 # Laws whose annexes are stored for search (see searchable_articles).
 LAWS_WITH_SEARCHABLE_ANNEXES = {
     metadata["law_name"] for metadata in LAW_SOURCES.values() if metadata.get("search_annexes")
+}
+# Laws of which only some articles are stored for search.
+STORED_ARTICLES = {
+    metadata["law_name"]: metadata["stored_articles"]
+    for metadata in LAW_SOURCES.values()
+    if metadata.get("stored_articles")
 }
 # "Abrogat." / "Abrogată." : a repealed article keeps its heading in the consolidated text.
 _REPEALED = re.compile(r"^Abrogat[ăa]?\.", re.IGNORECASE)
@@ -104,7 +120,8 @@ def searchable_articles(articles: list[LawArticle]) -> list[LawArticle]:
     other hand, is the list of unfair clauses, so it is stored.
 
     A repealed article is only "Abrogat." and a note saying by what; it can't answer
-    anything and would only take a place in the results.
+    anything and would only take a place in the results. Laws in STORED_ARTICLES keep
+    only the listed articles.
     """
     return [
         article
@@ -113,6 +130,8 @@ def searchable_articles(articles: list[LawArticle]) -> list[LawArticle]:
             article.article_number[:1].isdigit() or article.law_name in LAWS_WITH_SEARCHABLE_ANNEXES
         )
         and not _REPEALED.match(article.text)
+        and article.article_number
+        in STORED_ARTICLES.get(article.law_name, {article.article_number})
     ]
 
 

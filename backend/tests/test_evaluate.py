@@ -15,8 +15,8 @@ def test_test_set_covers_every_law_and_its_expected_articles_exist():
     cases = load_cases()
     stored = {(a.law_name, a.article_number) for a in searchable_articles(load_articles())}
 
-    assert len(cases) == 20
-    assert len({case.question for case in cases}) == 20
+    assert len(cases) == 22
+    assert len({case.question for case in cases}) == 22
     for case in cases:
         assert case.expected, case.question
         assert case.expected <= stored, case.question

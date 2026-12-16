@@ -96,5 +96,16 @@
   {
     "question": "Trebuie magazinul online să-mi confirme comanda după ce o plasez?",
     "expected": [{ "law": "Legea 365/2002", "article": "9" }]
+  },
+  {
+    "question": "Am cumpărat un telefon folosit de la o persoană fizică și are un defect ascuns. Ce pot să cer?",
+    "expected": [
+      { "law": "Codul civil", "article": "1710" },
+      { "law": "Codul civil", "article": "1707" }
+    ]
+  },
+  {
+    "question": "Când trebuie să-i spun vânzătorului că bunul are un viciu ascuns?",
+    "expected": [{ "law": "Codul civil", "article": "1709" }]
   }
 ]
