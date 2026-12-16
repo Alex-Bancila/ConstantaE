@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "id": "0b6f3c4e-7a1d-4f5e-9c2b-8d1e6a3f2b48",
+      "analysisId": "mock-0001",
+      "url": "https://www.olx.ro/d/oferta/test-ID123.html",
+      "title": "Example listing",
+      "site": "www.olx.ro",
+      "savedAt": "2026-12-13T20:00:00Z",
+      "scores": {
+        "imageProbability": 0.87,
+        "sellerScore": 40,
+        "legalSources": 2
+      }
+    }
+  ],
+  "nextCursor": null
+}
