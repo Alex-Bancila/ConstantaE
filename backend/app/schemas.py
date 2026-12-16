@@ -2,6 +2,10 @@
 
 Keep in sync with docs/api-contract.md, extension/lib/types.ts and shared/*.json.
 JSON uses camelCase (aiProbability); Python uses snake_case (ai_probability).
+
+Every text meant for the user (trust messages and notices, image signals, the photo
+summary, the legal report) is in PageData.language: "ro" when it is missing, and any
+other value is rejected with 422. The texts are in app/i18n.py (issue #81).
 """
 
 from datetime import datetime
@@ -54,13 +58,15 @@ class PageData(ApiModel):
 class ImageResult(ApiModel):
     url: str
     ai_probability: float = Field(ge=0, le=1)
+    # In the request language. The image cache keeps them in canonical English, and
+    # app/services/analysis.py translates them for each response.
     signals: list[str] = Field(default_factory=list)
 
 
 class TrustCheck(ApiModel):
     id: str
     passed: bool
-    message: str
+    message: str  # in the request language
 
 
 class TrustReport(ApiModel):

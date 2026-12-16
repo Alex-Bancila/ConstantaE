@@ -28,7 +28,7 @@ def _detector_failing_on(bad_url: str):
 def test_one_failing_image_does_not_break_the_others(client, monkeypatch, example_page):
     monkeypatch.setattr("app.ai.vision.detect", _detector_failing_on(example_page["images"][0]))
 
-    response = client.post("/analyze", json=example_page)
+    response = client.post("/analyze", json={**example_page, "language": "en"})
 
     assert response.status_code == 200
     body = response.json()
@@ -77,7 +77,7 @@ def test_everything_failing_is_still_a_done_response(client, monkeypatch, exampl
     monkeypatch.setattr(analysis, "run_trust_checks", _raise)
     monkeypatch.setattr(analysis, "generate_report", _raise)
 
-    response = client.post("/analyze", json=example_page)
+    response = client.post("/analyze", json={**example_page, "language": "en"})
 
     assert response.status_code == 200
     body = response.json()

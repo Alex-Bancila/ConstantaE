@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import { validateAuthCredentials } from './auth-validation';
-import { t } from './i18n';
+import { getUiLanguage, t } from './i18n';
 import { AuthError } from './messages';
 import { mockAnalysis } from './mock';
 import { savedPagesContract } from './saved-pages-contract';
@@ -24,10 +24,17 @@ export async function getAnalysis(analysisId: string): Promise<AnalysisResponse>
   return request<AnalysisResponse>(`/analyze/${encodeURIComponent(analysisId)}`);
 }
 
+/** Error details from the backend follow this header; analysis texts follow PageData.language (#81). */
+function withLanguage(headers?: HeadersInit): Headers {
+  const result = new Headers(headers);
+  result.set('Accept-Language', getUiLanguage());
+  return result;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, init);
+    response = await fetch(`${API_URL}${path}`, { ...init, headers: withLanguage(init?.headers) });
   } catch {
     throw new Error(t('errorBackendUnreachable', API_URL));
   }
@@ -91,7 +98,7 @@ async function authRequest(path: string, init: RequestInit, token?: string,
   if (url.username || url.password || (url.protocol !== 'https:' && !loopbackHttp)) {
     throw new AuthError('authSecureConnectionRequired');
   }
-  const headers = new Headers(init.headers);
+  const headers = withLanguage(init.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15_000);
