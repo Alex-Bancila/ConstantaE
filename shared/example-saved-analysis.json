@@ -32,26 +32,26 @@
       "score": 40,
       "notices": [],
       "checks": [
-        { "id": "https", "passed": true, "message": "The site uses HTTPS." },
-        { "id": "cui_valid", "passed": false, "message": "No company registration number (CUI) was found on the page." },
-        { "id": "anpc_link", "passed": false, "message": "The ANPC link required by law is missing." },
-        { "id": "sol_link", "passed": true, "message": "The SAL/SOL (ANPC or EU online dispute resolution) link is present." },
-        { "id": "return_policy", "passed": false, "message": "No return policy is present." }
+        { "id": "https", "passed": true, "message": "Site-ul folosește HTTPS." },
+        { "id": "cui_valid", "passed": false, "message": "Pe pagină nu am găsit codul de înregistrare al firmei (CUI)." },
+        { "id": "anpc_link", "passed": false, "message": "Lipsește linkul către ANPC, cerut de lege." },
+        { "id": "sol_link", "passed": true, "message": "Linkul SAL/SOL (soluționarea litigiilor prin ANPC sau platforma online a UE) este prezent." },
+        { "id": "return_policy", "passed": false, "message": "Nu am găsit nicio politică de retur." }
       ]
     },
     "legal": {
-      "summary": "[MOCK] When you buy online you can withdraw from the contract within 14 days.",
+      "summary": "[MOCK] Când cumperi online, te poți retrage din contract în 14 zile.",
       "citations": [
         {
           "law": "OUG 34/2014",
           "article": "Art. 9",
-          "text": "[MOCK] Right of withdrawal: 14 days.",
+          "text": "[MOCK] Dreptul de retragere: 14 zile.",
           "link": "https://legislatie.just.ro/"
         },
         {
           "law": "OUG 34/2014",
           "article": "Art. 6",
-          "text": "[MOCK] Information the trader must provide.",
+          "text": "[MOCK] Informațiile pe care comerciantul trebuie să le dea.",
           "link": "https://legislatie.just.ro/"
         }
       ]

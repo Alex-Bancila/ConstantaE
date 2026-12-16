@@ -1,13 +1,15 @@
 """Rule-based checks of whether the seller and the offer look legitimate (owner: David).
 
 Each check takes the page data and returns a TrustCheck, or None to skip the check. To add a
-check, write a function and add it to CHECKS.
+check, write a function and add it to CHECKS. Messages are written in page.language; their
+texts are in app/i18n.py.
 """
 
 import re
 from collections.abc import Callable
 
 from app.config import get_settings
+from app.i18n import text
 from app.schemas import PageData, TrustCheck, TrustReport
 from app.services import anaf, price
 
@@ -39,27 +41,21 @@ def is_valid_cui(raw: str) -> bool:
 
 def check_https(page: PageData) -> TrustCheck:
     passed = page.url.startswith("https://")
-    message = "The site uses HTTPS." if passed else "The site does not use HTTPS."
+    message = text("trust.https.passed" if passed else "trust.https.failed", page.language)
     return TrustCheck(id="https", passed=passed, message=message)
 
 
 def check_cui_valid(page: PageData) -> TrustCheck:
     cui = (page.seller.cui or "").strip()
     if not cui:
-        passed = False
-        message = "No company registration number (CUI) was found on the page."
+        passed, key = False, "trust.cui.missing"
     elif normalize_cui(cui) is None:
-        passed = False
-        message = f'The company registration number (CUI) "{cui}" is not in a valid format.'
+        passed, key = False, "trust.cui.bad_format"
     elif not is_valid_cui(cui):
-        passed = False
-        message = (
-            f'The company registration number (CUI) "{cui}" is invalid: '
-            "its check digit does not match."
-        )
+        passed, key = False, "trust.cui.bad_check_digit"
     else:
-        passed = True
-        message = f"Valid company registration number (CUI): {cui}."
+        passed, key = True, "trust.cui.valid"
+    message = text(key, page.language, cui=cui)
     return TrustCheck(id="cui_valid", passed=passed, message=message)
 
 
@@ -76,7 +72,7 @@ def check_cui_anaf(page: PageData) -> TrustCheck | None:
         return TrustCheck(
             id="cui_anaf",
             passed=False,
-            message=f"ANAF has no company registered with CUI {digits}.",
+            message=text("trust.anaf.not_found", page.language, cui=digits),
         )
     except anaf.AnafUnavailable:
         return None
@@ -84,12 +80,12 @@ def check_cui_anaf(page: PageData) -> TrustCheck | None:
         return TrustCheck(
             id="cui_anaf",
             passed=False,
-            message=f"ANAF lists {company.name} (CUI {digits}) as inactive.",
+            message=text("trust.anaf.inactive", page.language, name=company.name, cui=digits),
         )
     return TrustCheck(
         id="cui_anaf",
         passed=True,
-        message=f"ANAF confirms the company: {company.name} (CUI {digits}).",
+        message=text("trust.anaf.active", page.language, name=company.name, cui=digits),
     )
 
 
@@ -100,47 +96,49 @@ def check_suspicious_price(page: PageData) -> TrustCheck | None:
     reference = price.find_reference(page.title)
     if reference is None:
         return None
-    typical = f"{reference.price:,.0f} {price.CURRENCY}".replace(",", " ")
+    typical = _amount(reference.price)
     if price.is_suspicious(page.price, reference):
         percent = round(100 * price.discount(page.price, reference))
         return TrustCheck(
             id="suspicious_price",
             passed=False,
-            message=(
-                f"The price ({page.price:,.0f} {price.CURRENCY}) is {percent}% below the typical "
-                f"price of about {typical} for {reference.name}. Offers this cheap are often scams."
-            ).replace(",", " "),
+            message=text(
+                "trust.price.suspicious",
+                page.language,
+                price=_amount(page.price),
+                percent=percent,
+                typical=typical,
+                product=reference.name,
+            ),
         )
     return TrustCheck(
         id="suspicious_price",
         passed=True,
-        message=f"The price is in a normal range for {reference.name} (typically about {typical}).",
+        message=text("trust.price.normal", page.language, product=reference.name, typical=typical),
     )
+
+
+def _amount(value: float) -> str:
+    """A whole amount with a space between thousands, the same in both languages: 6 500 RON."""
+    return f"{value:,.0f} {price.CURRENCY}".replace(",", " ")
 
 
 def check_anpc_link(page: PageData) -> TrustCheck:
     passed = page.legal_links.anpc
-    message = (
-        "The ANPC link required by law is present."
-        if passed
-        else "The ANPC link required by law is missing."
-    )
+    message = text("trust.anpc.present" if passed else "trust.anpc.missing", page.language)
     return TrustCheck(id="anpc_link", passed=passed, message=message)
 
 
 def check_sol_link(page: PageData) -> TrustCheck:
     passed = page.legal_links.sol
-    message = (
-        "The SAL/SOL (ANPC or EU online dispute resolution) link is present."
-        if passed
-        else "The SAL/SOL (ANPC or EU online dispute resolution) link is missing."
-    )
+    message = text("trust.sol.present" if passed else "trust.sol.missing", page.language)
     return TrustCheck(id="sol_link", passed=passed, message=message)
 
 
 def check_return_policy(page: PageData) -> TrustCheck:
     passed = page.has_return_policy
-    message = "A return policy was found." if passed else "No return policy was found."
+    key = "trust.return_policy.found" if passed else "trust.return_policy.missing"
+    message = text(key, page.language)
     return TrustCheck(id="return_policy", passed=passed, message=message)
 
 
@@ -178,12 +176,5 @@ def run_trust_checks(page: PageData) -> TrustReport:
     )
     notices = []
     if page.seller_type == "private":
-        notices.append(
-            "Consumer protection law does not apply to sales between private individuals."
-            if page.language == "en"
-            else (
-                "Legislația privind protecția consumatorilor nu se aplică vânzărilor "
-                "între persoane fizice."
-            )
-        )
+        notices.append(text("trust.notice.private_seller", page.language))
     return TrustReport(score=score, checks=checks, notices=notices)

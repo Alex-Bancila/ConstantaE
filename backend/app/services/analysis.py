@@ -5,6 +5,12 @@ and the Claude API, so each part runs on its own: if one fails, the error is log
 and that part is replaced by a fallback, while the other parts are still returned.
 The images and the legal report run in parallel, and every run logs how long each
 part took (see docs/real-mode-timing.md).
+
+Prose follows page.language (issue #81): the trust messages, the photo summary and the
+legal report. Image signals stay canonical English codes, which the extension translates
+(see docs/api-contract.md), so the image cache is the same for every language. The
+finished response is stored under its own analysis id, so it is always served in the
+language of the request that made it.
 """
 
 import logging
@@ -15,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-from app import db
+from app import db, mock
 from app.ai.rag import generate_report
 from app.ai.vision import summary as photo_summary
 from app.ai.vision.detector import FAILURE_SIGNALS
@@ -295,7 +301,17 @@ def _safe_image(url: str) -> ImageResult:
 
 def _safe_legal(page: PageData, failed_checks: list[TrustCheck]) -> LegalReport | None:
     try:
-        return generate_report(page, failed_checks)
+        # --- Language hook for the legal report (#81) ---
+        # The language reaches the legal service as page.language: generate_report takes
+        # the page, so no extra parameter is needed. The failed checks' messages that it
+        # passes on to the LLM are already in that language. Still for the legal side
+        # (#136-#138): the real summary on main is always Romanian; #137 makes
+        # build_report follow page.language. The mock report's fixed texts are translated
+        # here, so a Romanian demo popup has no English left.
+        report = generate_report(page, failed_checks)
+        if get_settings().ai_mode == "mock":
+            report = mock.localize(report, page.language)
+        return report
     except Exception:
         # e.g. Postgres down or the laws not ingested. The popup shows "no legal report".
         logger.exception("Legal report failed for %s", page.url)
