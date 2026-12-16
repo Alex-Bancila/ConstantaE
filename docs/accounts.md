@@ -73,6 +73,11 @@ How it works:
   signed-out screen.
 - New messages between the popup and the background worker (in `lib/messages.ts`):
   `SIGN_UP`, `LOG_IN`, `LOG_OUT`, `GET_ME`.
+- The account panel on the options page (Saved pages) has **Export my data** and
+  **Delete my account** (`EXPORT_ACCOUNT`, `DELETE_ACCOUNT`). The export is saved as
+  `constantae-export-YYYY-MM-DD.json` from the options page with a Blob, so the
+  extension needs no `downloads` permission. Deleting asks for an in-page confirmation,
+  then removes the saved token like log-out does.
 - `wxt.config.ts` needs the `storage` permission. Today it has only `activeTab`.
 - The extension talks to the API over HTTPS in production. A bearer token sent over
   plain HTTP can be read by anyone on the network. `http://localhost` is fine for

@@ -2,9 +2,37 @@ import { useEffect, useRef, useState } from 'react';
 import { formatNumber, getUiLanguage, t } from '@/lib/i18n';
 import { AuthError, sendToBackground, type Message } from '@/lib/messages';
 import type { SavedPageDetail, SavedPagesPage, SavedPageSummary } from '@/lib/saved-pages';
-import type { AccountUser } from '@/lib/types';
+import type { AccountExport, AccountUser, AuthErrorCode } from '@/lib/types';
 import { AuthPanel } from '../popup/AuthPanel';
 import { AnalysisResults, Icon } from '../popup/sections';
+
+/** Errors after which the account is signed out and the sign-in form is shown. */
+const signedOutCodes: AuthErrorCode[] = ['savedSignInRequired', 'accountSignInRequired', 'authSessionExpired'];
+type AccountFocus = 'export' | 'delete' | 'cancel' | 'notice';
+
+/** Local date, so the file name matches the day the user exported it. */
+function exportFileName(now = new Date()): string {
+  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+  return `constantae-export-${date}.json`;
+}
+
+/** Saves the export from this page with a Blob and <a download>; no downloads permission is needed. */
+function saveExport(doc: Document, data: AccountExport) {
+  const view = doc.defaultView!;
+  const url = view.URL.createObjectURL(new view.Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const link = doc.createElement('a');
+  link.href = url;
+  link.download = exportFileName();
+  link.hidden = true;
+  doc.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    // Revoking at once can cancel the download in some browsers.
+    view.setTimeout(() => view.URL.revokeObjectURL(url), 10_000);
+  }
+}
 
 export default function SavedPages() {
   const [user, setUser] = useState<AccountUser | null>(null);
@@ -17,6 +45,18 @@ export default function SavedPages() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [signedOutRequest, setSignedOutRequest] = useState(0);
+  const [accountTask, setAccountTask] = useState<'export' | 'delete' | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [accountNotice, setAccountNotice] = useState<string | null>(null);
+  const accountRequest = useRef(0);
+  const accountInFlight = useRef(false);
+  const focusAfter = useRef<AccountFocus | null>(null);
+  const exportButton = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const accountNoticeText = useRef<HTMLParagraphElement>(null);
   const account = useRef<AccountUser | null>(null);
   const activeRequest = useRef(0);
   const inFlight = useRef(false);
@@ -35,10 +75,36 @@ export default function SavedPages() {
       setError(null);
       setNotice(null);
       retry.current = null;
+      accountRequest.current++;
+      accountInFlight.current = false;
+      setAccountTask(null);
+      setConfirmingDelete(false);
+      setAccountError(null);
+      setAccountNotice(null);
     }
     account.current = next;
     setUser(next);
   }
+
+  /** Like the other account calls: a missing or rejected session shows the signed-out state. */
+  function endSession(failure: unknown): boolean {
+    if (!(failure instanceof AuthError && signedOutCodes.includes(failure.code))) return false;
+    sessionChanged(null);
+    setSignInRequest((value) => value + 1);
+    setError(failure.message);
+    return true;
+  }
+
+  useEffect(() => {
+    // Move focus once the element exists and is enabled again.
+    const target = focusAfter.current;
+    if (!target) return;
+    const element = { export: exportButton, delete: deleteButton, cancel: cancelButton, notice: accountNoticeText }[target].current;
+    if (element && !(element as HTMLButtonElement).disabled) {
+      element.focus();
+      focusAfter.current = null;
+    }
+  });
 
   useEffect(() => {
     if (user) void load(null, []);
@@ -56,11 +122,7 @@ export default function SavedPages() {
       return request === activeRequest.current ? value : undefined;
     } catch (failure) {
       if (request !== activeRequest.current) return undefined;
-      if (failure instanceof AuthError && ['savedSignInRequired', 'authSessionExpired'].includes(failure.code)) {
-        sessionChanged(null);
-        setSignInRequest((value) => value + 1);
-      }
-      setError(failure instanceof AuthError ? failure.message : t('savedActionFailed'));
+      if (!endSession(failure)) setError(failure instanceof AuthError ? failure.message : t('savedActionFailed'));
       return undefined;
     } finally {
       if (request === activeRequest.current) { inFlight.current = false; setBusy(false); }
@@ -95,6 +157,91 @@ export default function SavedPages() {
     setNotice(t('savedDeleted'));
     await load(cursor, history);
   }
+
+  async function exportData(doc: Document) {
+    if (accountInFlight.current || !account.current) return;
+    accountInFlight.current = true;
+    const request = ++accountRequest.current;
+    setAccountTask('export');
+    setConfirmingDelete(false);
+    setAccountError(null);
+    setAccountNotice(null);
+    try {
+      const data = await sendToBackground<AccountExport>({ type: 'EXPORT_ACCOUNT' });
+      if (request !== accountRequest.current) return;
+      saveExport(doc, data);
+      setAccountNotice(t('accountExported'));
+    } catch (failure) {
+      if (request !== accountRequest.current || endSession(failure)) return;
+      setAccountError(failure instanceof AuthError ? failure.message : t('savedActionFailed'));
+    } finally {
+      if (request === accountRequest.current) {
+        focusAfter.current = 'export';
+        accountInFlight.current = false;
+        setAccountTask(null);
+      }
+    }
+  }
+
+  async function deleteAccount() {
+    const deleting = account.current;
+    if (accountInFlight.current || !deleting) return;
+    accountInFlight.current = true;
+    const request = ++accountRequest.current;
+    setAccountTask('delete');
+    setAccountError(null);
+    setAccountNotice(null);
+    try {
+      await sendToBackground<null>({ type: 'DELETE_ACCOUNT' });
+      // The background also announces the signed-out session, before or after this reply.
+      if (account.current && account.current.id !== deleting.id) return;
+      sessionChanged(null);
+      setSignedOutRequest((value) => value + 1);
+      setAccountNotice(t('accountDeleted'));
+      focusAfter.current = 'notice';
+    } catch (failure) {
+      if (request !== accountRequest.current || endSession(failure)) return;
+      setAccountError(failure instanceof AuthError ? failure.message : t('savedActionFailed'));
+      focusAfter.current = 'cancel';
+    } finally {
+      if (request === accountRequest.current) {
+        accountInFlight.current = false;
+        setAccountTask(null);
+      }
+    }
+  }
+
+  const accountData = <>
+    {user && <div className="account-data" aria-busy={accountTask !== null}>
+      <h3>{t('accountDataTitle')}</h3>
+      <p className="account-hint">{t('accountDataHint')}</p>
+      <div className="account-data-actions">
+        <button ref={exportButton} type="button" className="button button-secondary" disabled={accountTask !== null}
+          onClick={(event) => void exportData(event.currentTarget.ownerDocument)}>{t('accountExport')}</button>
+        <button ref={deleteButton} type="button" className="button button-danger" disabled={accountTask !== null}
+          aria-expanded={confirmingDelete} aria-controls="account-delete-confirmation"
+          onClick={() => {
+            focusAfter.current = 'cancel';
+            setConfirmingDelete(true);
+            setAccountError(null);
+            setAccountNotice(null);
+          }}>{t('accountDelete')}</button>
+      </div>
+      {confirmingDelete && <div id="account-delete-confirmation" className="account-confirmation" role="group"
+        aria-labelledby="account-delete-warning">
+        <p id="account-delete-warning">{t('accountDeleteWarning')}</p>
+        <div className="account-data-actions">
+          <button ref={cancelButton} type="button" className="account-toggle" disabled={accountTask !== null}
+            onClick={() => { focusAfter.current = 'delete'; setConfirmingDelete(false); setAccountError(null); }}>{t('accountCancel')}</button>
+          <button type="button" className="button button-danger-solid" disabled={accountTask !== null}
+            onClick={() => void deleteAccount()}>{t('accountConfirmDelete')}</button>
+        </div>
+      </div>}
+      {accountTask && <p className="account-loading" role="status"><span className="loading-icon motion-safe:animate-spin"><Icon name="loader" size={16}/></span>{t(accountTask === 'export' ? 'accountExporting' : 'accountDeleting')}</p>}
+      {accountError && <p className="account-error" role="alert">{accountError}</p>}
+    </div>}
+    {accountNotice && <p ref={accountNoticeText} className="account-notice" role="status" tabIndex={-1}>{accountNotice}</p>}
+  </>;
 
   return <div className="saved-pages">
     <header className="saved-heading">
@@ -148,7 +295,8 @@ export default function SavedPages() {
         </nav>}
       </>}
     </main>
-    <AuthPanel onSessionChange={sessionChanged} signInRequest={signInRequest} signedOutHint={t('savedSignInPrompt')}/>
+    <AuthPanel onSessionChange={sessionChanged} signInRequest={signInRequest} signedOutRequest={signedOutRequest}
+      signedOutHint={t('savedSignInPrompt')} footer={accountData}/>
     <footer className="saved-footer">{t('legalDisclaimer')}</footer>
   </div>;
 }

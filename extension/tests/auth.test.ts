@@ -337,6 +337,14 @@ test('Romanian and English catalogs have matching complete keys and placeholders
   }
 });
 
+test('Romanian text uses comma-below ș and ț, never the cedilla forms', () => {
+  for (const [key, item] of Object.entries(catalogs.ro) as Array<[string, { message: string }]>) {
+    assert.equal(/[şţŞŢ]/.test(item.message), false, 'Cedilla in ' + key);
+  }
+  assert.equal(catalogs.ro.accountConfirmDelete.message, 'Da, șterge contul și paginile salvate');
+  assert.equal(catalogs.en.accountConfirmDelete.message, 'Yes, delete my account and saved pages');
+});
+
 async function mount(h: ReturnType<typeof harness>, app = false) {
   const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: h.sender.url });
   const values = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };

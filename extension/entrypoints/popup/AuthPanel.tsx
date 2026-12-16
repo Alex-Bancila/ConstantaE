@@ -6,12 +6,17 @@ import { AuthError, sendToBackground, type Message } from '@/lib/messages';
 import type { AccountUser, AuthErrorCode } from '@/lib/types';
 import { Icon } from './sections';
 
-export function AuthPanel({ onSessionChange, signInRequest = 0, signedOutHint, compact = false, children }: {
+export function AuthPanel({ onSessionChange, signInRequest = 0, signedOutRequest = 0, signedOutHint, compact = false,
+  children, footer }: {
   onSessionChange?: (user: AccountUser | null) => void;
   signInRequest?: number;
+  /** Increment after the account was removed elsewhere (for example, deleted) to show the signed-out state. */
+  signedOutRequest?: number;
   signedOutHint?: string;
   compact?: boolean;
   children?: ReactNode;
+  /** Shown at the end of the panel, for example account data actions on the options page. */
+  footer?: ReactNode;
 } = {}) {
   const [user, setUser] = useState<AccountUser | null>(null);
   const [mode, setMode] = useState<'login' | 'signup' | null>(null);
@@ -49,6 +54,20 @@ export function AuthPanel({ onSessionChange, signInRequest = 0, signedOutHint, c
     setError((current) => current === 'authSessionExpired' ? current : null);
     setSignedOut(false);
   }, [signInRequest]);
+
+  useEffect(() => {
+    if (!signedOutRequest) return;
+    activeRequest.current++;
+    inFlight.current = false;
+    setUser(null);
+    sessionCallback.current?.(null);
+    setMode(null);
+    setPassword('');
+    setError(null);
+    setSignedOut(false);
+    setBusy(false);
+    setRestoring(false);
+  }, [signedOutRequest]);
 
   useEffect(() => {
     // StrictMode repeats effects in development; share the initial restore request.
@@ -148,6 +167,7 @@ export function AuthPanel({ onSessionChange, signInRequest = 0, signedOutHint, c
         <button type="button" className="account-toggle" disabled={busy}
           onClick={() => changeMode(mode === 'signup' ? 'login' : 'signup')}>{t(mode === 'signup' ? 'authSwitchToLogin' : 'authSwitchToSignup')}</button>
       </form>}
+      {footer}
     </section>
   );
 }

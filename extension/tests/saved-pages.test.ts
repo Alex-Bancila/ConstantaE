@@ -26,6 +26,14 @@ const entry = (id: string, day: number): SavedPageSummary => ({
   scores: { imageProbability: 0.87, sellerScore: 40, legalSources: 2 },
 });
 
+const accountExport = (entries: SavedPageSummary[]) => ({
+  exportedAt: '2026-12-16T10:00:00Z', user: { ...user, createdAt: '2026-11-01T09:00:00Z' },
+  savedAnalyses: entries.map((item) => ({ ...item, analysisId: `analysis-${item.id}`, result: { analysisId: `analysis-${item.id}` } })),
+});
+const accountActions = [{ type: 'EXPORT_ACCOUNT' }, { type: 'DELETE_ACCOUNT' }];
+// Same format as the options page: the local date of the export.
+const exportName = (now: Date) => `constantae-export-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.json`;
+
 interface Settings {
   signedIn?: boolean;
   surface?: 'popup' | 'options';
@@ -67,7 +75,9 @@ function harness(settings: Settings = {}) {
   }
   function backend(url: string, init: RequestInit): Response {
     const parsed = new URL(url);
+    if (parsed.pathname === '/me' && init.method === 'DELETE') { entries.length = 0; return response(null, 204); }
     if (parsed.pathname === '/me') return response(user);
+    if (parsed.pathname === '/me/export') return response(accountExport(entries));
     if (parsed.pathname === '/auth/login' || parsed.pathname === '/auth/signup') {
       return response({ user, token, expiresAt: '2099-01-01T00:00:00Z' });
     }
@@ -159,7 +169,27 @@ async function mount(h: ReturnType<typeof harness>) {
   await act(async () => { reactRoot.render(React.createElement(React.StrictMode, null, React.createElement(App))); await tick(); });
   await act(async () => { await tick(); });
   const doc = dom.window.document;
-  return { doc,
+  // jsdom has no object URLs or downloads: record what the page would save instead.
+  const downloads: Array<{ name: string; type: string; text: Promise<string> }> = [];
+  const blobs = new Map<string, Blob>();
+  Object.assign(dom.window.URL, {
+    createObjectURL(blob: Blob) { const url = `blob:test-${blobs.size}`; blobs.set(url, blob); return url; },
+    revokeObjectURL(url: string) { blobs.delete(url); },
+  });
+  doc.addEventListener('click', (event) => {
+    const link = event.target as HTMLAnchorElement;
+    if (link.tagName !== 'A' || !link.hasAttribute('download')) return;
+    event.preventDefault();
+    const blob = blobs.get(link.href)!;
+    assert.ok(blob, 'the download link should point to the export blob');
+    downloads.push({ name: link.download, type: blob.type, text: new Promise((resolve, reject) => {
+      const reader = new dom.window.FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    }) });
+  });
+  return { doc, downloads,
     async click(key: string) {
       const button = [...doc.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent?.trim() === h.text(key));
       assert.ok(button, 'Missing button: ' + key);
@@ -682,7 +712,7 @@ for (const language of ['ro-RO', 'en-GB']) {
         assert.ok(ui.doc.querySelector('.popup-header')!.nextElementSibling === account, 'the account section should follow the header');
         assert.ok(account.nextElementSibling === ui.doc.querySelector('.popup-main'), 'the main section should follow the account section');
         assert.ok(account.querySelector('.account-heading')!.nextElementSibling === button, 'the saved pages button should follow the account heading');
-        assert.equal(button.parentElement, account);
+        assert.ok(button.parentElement === account, 'the saved pages button should be inside the account section');
         assert.ok(ui.doc.querySelector('.popup-main')!.lastElementChild === ui.doc.querySelector('.popup-footer'), 'the footer should be last');
         assert.ok(ui.doc.querySelector('#account-form') === null, '#account-form should not be shown');
         button.focus();
@@ -704,3 +734,201 @@ for (const language of ['ro-RO', 'en-GB']) {
     });
   }
 }
+
+test('account export and deletion use GET /me/export and DELETE /me with the bearer token', async () => {
+  const h = harness({ signedIn: true });
+  const exported = await h.send(accountActions[0]);
+  assert.equal(exported.ok, true);
+  assert.deepEqual(exported.data, accountExport(h.entries));
+  assert.equal(JSON.stringify(exported).includes(token), false);
+  assert.equal((await h.send(accountActions[1])).ok, true);
+  assert.deepEqual(h.requests.map((request) => [new URL(request.url).pathname, request.init.method]), [
+    ['/me/export', 'GET'], ['/me', 'DELETE'],
+  ]);
+  for (const request of h.requests) {
+    assert.equal(new Headers(request.init.headers).get('Authorization') === `Bearer ${token}`, true);
+    assert.equal(request.init.redirect, 'error');
+  }
+  assert.equal(h.stored.sessionToken, undefined);
+  assert.ok(h.messages.some((item) => item.type === 'SESSION_CHANGED' && item.user === null && !item.expired));
+});
+
+test('account export keeps only the documented fields and refuses a malformed reply', async () => {
+  const h = harness({ signedIn: true, fetch: async (url, _init, next) => new URL(url).pathname === '/me/export'
+    ? response({ ...accountExport([]), token, user: { ...user, passwordHash: 'private' } }) : next() });
+  const reply = await h.send(accountActions[0]);
+  assert.deepEqual(reply.data, { exportedAt: '2026-12-16T10:00:00Z', user, savedAnalyses: [] });
+  h.settings.fetch = async () => response({ exportedAt: '2026-12-16T10:00:00Z', user });
+  assert.equal((await h.send(accountActions[0])).code, 'authInvalidResponse');
+});
+
+test('account messages need a session and a trusted extension page before any request', async () => {
+  const h = harness();
+  for (const message of accountActions) assert.equal((await h.send(message)).code, 'accountSignInRequired');
+  h.stored.sessionToken = token;
+  for (const sender of [{ ...h.sender, url: 'https://example.test/' }, { ...h.sender, id: 'other-extension' }]) {
+    for (const message of accountActions) assert.equal((await h.send(message, sender)).code, 'authRequestNotAllowed');
+  }
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.stored.sessionToken, token);
+});
+
+for (const message of accountActions) {
+  test(`${message.type}: 401 clears the session; network and server errors keep it`, async () => {
+    const h = harness({ signedIn: true, fetch: async () => response({}, 401) });
+    assert.equal((await h.send(message)).code, 'authSessionExpired');
+    assert.equal(h.stored.sessionToken, undefined);
+    assert.ok(h.messages.some((item) => item.type === 'SESSION_CHANGED' && item.user === null && item.expired));
+    for (const [failure, code] of [['network', 'authNetworkError'], [503, 'authServerError']] as const) {
+      const other = harness({ signedIn: true, fetch: async () => { if (failure === 'network') throw new Error('private-diagnostic'); return response({}, failure); } });
+      const reply = await other.send(message);
+      assert.equal(reply.code, code);
+      assert.equal(JSON.stringify(reply).includes('private-diagnostic'), false);
+      assert.equal(other.stored.sessionToken, token);
+    }
+  });
+}
+
+test('Export my data shows a busy state, then saves the JSON file from the options page', async () => {
+  let finish!: () => void;
+  const wait = new Promise<void>((resolve) => { finish = resolve; });
+  const h = harness({ signedIn: true, fetch: async (url, _init, next) => {
+    if (new URL(url).pathname === '/me/export') await wait;
+    return next();
+  } });
+  const ui = await mount(h);
+  try {
+    const before = new Date();
+    await ui.click('accountExport');
+    const button = [...ui.doc.querySelectorAll<HTMLButtonElement>('.account-data button')].find((item) => item.textContent === h.text('accountExport'))!;
+    assert.equal(button.disabled, true);
+    assert.equal(ui.doc.querySelector('.account-data')!.getAttribute('aria-busy'), 'true');
+    assert.ok(ui.doc.querySelector('.account-data [role="status"]')!.textContent!.includes(h.text('accountExporting')));
+    assert.equal(ui.doc.querySelector('.account-data .loading-icon') === null, false);
+    await act(async () => { finish(); await tick(); });
+    assert.equal(ui.downloads.length, 1);
+    assert.ok([exportName(before), exportName(new Date())].includes(ui.downloads[0]!.name), 'unexpected file name ' + ui.downloads[0]!.name);
+    assert.match(ui.downloads[0]!.name, /^constantae-export-\d{4}-\d{2}-\d{2}\.json$/);
+    assert.equal(ui.downloads[0]!.type, 'application/json');
+    assert.deepEqual(JSON.parse(await ui.downloads[0]!.text), accountExport(h.entries));
+    assert.equal(ui.doc.querySelector('a[download]') === null, true);
+    assert.equal(button.disabled, false);
+    assert.ok(ui.doc.activeElement === button, 'focus should return to the export button');
+    assert.ok(ui.doc.querySelector('.account-panel [role="status"]')!.textContent!.includes(h.text('accountExported')));
+    assert.equal(h.stored.sessionToken, token);
+    assert.equal(readFileSync(path.resolve(root, 'wxt.config.ts'), 'utf8').includes("'downloads'"), false);
+  } finally { finish(); await ui.close(); }
+});
+
+test('Export my data after the session expired shows the signed-out state and saves nothing', async () => {
+  const h = harness({ signedIn: true, fetch: async (url, _init, next) => new URL(url).pathname === '/me/export' ? response({}, 401) : next() });
+  const ui = await mount(h);
+  try {
+    assert.equal(ui.doc.querySelectorAll('.saved-card').length, 2);
+    await ui.click('accountExport');
+    assert.equal(ui.downloads.length, 0);
+    assert.equal(h.stored.sessionToken, undefined);
+    assert.ok(ui.doc.querySelector('#account-form'));
+    assert.ok(ui.doc.querySelector('.account-panel [role="alert"]')!.textContent!.includes(h.text('authSessionExpired')));
+    assert.ok(ui.doc.querySelector('.saved-card') === null, '.saved-card should not be shown');
+    assert.ok(ui.doc.querySelector('.account-data') === null, '.account-data should not be shown');
+  } finally { await ui.close(); }
+});
+
+test('Delete my account needs the in-page confirmation; Cancel sends nothing', async () => {
+  const h = harness({ signedIn: true });
+  const ui = await mount(h);
+  try {
+    assert.ok(ui.doc.querySelector('.account-confirmation') === null, '.account-confirmation should not be shown yet');
+    await ui.click('accountDelete');
+    const confirmation = ui.doc.querySelector('.account-confirmation')!;
+    assert.ok(confirmation, 'the confirmation should be shown');
+    assert.ok(confirmation.textContent!.includes(h.text('accountDeleteWarning')));
+    const cancel = [...confirmation.querySelectorAll('button')].find((item) => item.textContent === h.text('accountCancel'));
+    assert.ok(ui.doc.activeElement === cancel, 'focus should move to Cancel');
+    assert.equal(h.requests.some((item) => item.init.method === 'DELETE'), false);
+    await ui.click('accountCancel');
+    assert.ok(ui.doc.querySelector('.account-confirmation') === null, '.account-confirmation should be closed');
+    const deleteButton = [...ui.doc.querySelectorAll('button')].find((item) => item.textContent === h.text('accountDelete'));
+    assert.ok(ui.doc.activeElement === deleteButton, 'focus should return to Delete my account');
+    assert.equal(deleteButton!.getAttribute('aria-expanded'), 'false');
+    assert.equal(h.messages.some((item) => item.type === 'DELETE_ACCOUNT'), false);
+    assert.equal(h.requests.some((item) => item.init.method === 'DELETE'), false);
+    assert.equal(h.stored.sessionToken, token);
+    assert.equal(ui.doc.querySelectorAll('.saved-card').length, 2);
+  } finally { await ui.close(); }
+});
+
+for (const language of ['ro-RO', 'en-GB']) {
+  test(`deleting the account clears the session and saved pages and confirms it: ${language}`, async () => {
+    const h = harness({ signedIn: true, language });
+    const ui = await mount(h);
+    try {
+      assert.equal(ui.doc.querySelectorAll('.saved-card').length, 2);
+      await ui.click('accountDelete');
+      await ui.click('accountConfirmDelete');
+      assert.equal(h.requests.filter((item) => new URL(item.url).pathname === '/me' && item.init.method === 'DELETE').length, 1);
+      assert.equal(h.stored.sessionToken, undefined);
+      assert.ok(ui.doc.querySelector('.saved-list') === null, '.saved-list should not be shown');
+      assert.ok(ui.doc.querySelector('.saved-card') === null, '.saved-card should not be shown');
+      assert.ok(ui.doc.querySelector('.account-summary') === null, '.account-summary should not be shown');
+      assert.ok(ui.doc.querySelector('.account-data') === null, '.account-data should not be shown');
+      assert.equal(ui.doc.body.textContent!.includes(user.email), false);
+      const notice = ui.doc.querySelector('.account-panel .account-notice')!;
+      assert.equal(notice.textContent, h.text('accountDeleted'));
+      assert.ok(ui.doc.activeElement === notice, 'focus should move to the confirmation');
+      assert.ok(ui.doc.body.textContent!.includes(h.text('savedSignInPrompt')));
+      assert.equal([...ui.doc.querySelectorAll('button')].some((item) => item.textContent === h.text('authSignIn')), true);
+      // Nothing is loaded again for the deleted account.
+      const requests = h.requests.length;
+      await act(async () => { await tick(); });
+      assert.equal(h.requests.length, requests);
+    } finally { await ui.close(); }
+  });
+}
+
+test('Delete my account after the session expired shows the signed-out state', async () => {
+  const h = harness({ signedIn: true, fetch: async (url, init, next) => new URL(url).pathname === '/me' && init.method === 'DELETE' ? response({}, 401) : next() });
+  const ui = await mount(h);
+  try {
+    await ui.click('accountDelete');
+    await ui.click('accountConfirmDelete');
+    assert.equal(h.stored.sessionToken, undefined);
+    assert.ok(ui.doc.querySelector('#account-form'));
+    assert.ok(ui.doc.querySelector('.account-panel [role="alert"]')!.textContent!.includes(h.text('authSessionExpired')));
+    assert.ok(ui.doc.querySelector('.saved-card') === null, '.saved-card should not be shown');
+    assert.ok(ui.doc.querySelector('.account-confirmation') === null, '.account-confirmation should not be shown');
+    assert.equal(ui.doc.body.textContent!.includes(h.text('accountDeleted')), false);
+  } finally { await ui.close(); }
+});
+
+test('network errors during export or deletion keep the account and can be retried', async () => {
+  let offline = true;
+  const h = harness({ signedIn: true, fetch: async (url, init, next) => {
+    const pathname = new URL(url).pathname;
+    if (offline && (pathname === '/me/export' || (pathname === '/me' && init.method === 'DELETE'))) throw new Error('private-diagnostic');
+    return next();
+  } });
+  const ui = await mount(h);
+  try {
+    await ui.click('accountExport');
+    assert.equal(ui.downloads.length, 0);
+    assert.equal(ui.doc.querySelector('.account-data [role="alert"]')!.textContent, h.text('authNetworkError'));
+    await ui.click('accountDelete');
+    assert.ok(ui.doc.querySelector('.account-data [role="alert"]') === null, 'opening the confirmation clears the old error');
+    await ui.click('accountConfirmDelete');
+    assert.equal(ui.doc.querySelector('.account-data [role="alert"]')!.textContent, h.text('authNetworkError'));
+    assert.equal(ui.doc.body.textContent!.includes('private-diagnostic'), false);
+    assert.equal(h.stored.sessionToken, token);
+    assert.ok(ui.doc.querySelector('.account-summary')!.textContent!.includes(user.email));
+    assert.equal(ui.doc.querySelectorAll('.saved-card').length, 2);
+    const confirmation = ui.doc.querySelector('.account-confirmation')!;
+    assert.ok(confirmation, 'the confirmation stays open for a retry');
+    const cancel = [...confirmation.querySelectorAll('button')].find((item) => item.textContent === h.text('accountCancel'));
+    assert.ok(ui.doc.activeElement === cancel, 'focus should move back to Cancel');
+    offline = false;
+    await ui.click('accountConfirmDelete');
+    assert.equal(h.stored.sessionToken, undefined);
+    assert.ok(ui.doc.body.textContent!.includes(h.text('accountDeleted')));
+  } finally { await ui.close(); }
+});
