@@ -1,6 +1,6 @@
 {
   "extensionDescription": {
-    "message": "Verifică dacă imaginile produselor sunt generate cu IA, identifică semnale de risc privind vânzătorul și analizează oferta în raport cu legislația română privind protecția consumatorilor."
+    "message": "Verifică dacă pozele produselor sunt generate cu IA, semnalele de risc ale vânzătorului și oferta față de legislația consumatorului."
   },
   "productReview": {
     "message": "Evaluarea produsului"
@@ -58,6 +58,9 @@
   },
   "legalDisclaimer": {
     "message": "Aceste informații nu constituie consultanță juridică. Rezultatele necesită verificare umană."
+  },
+  "privacyPolicy": {
+    "message": "Politica de confidențialitate"
   },
   "priceUnavailable": {
     "message": "Preț indisponibil"
