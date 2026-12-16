@@ -84,9 +84,19 @@ When a test fails, `smoke.mjs` saves `<page>-FAILED-popup.png` and
 ### In CI
 
 The `e2e` job in `.github/workflows/ci.yml` runs on every pull request. It starts Redis,
-the backend in mock mode (`AI_MODE=mock`, `ANAF_CHECK=false`) and the demo pages, builds
-the extension, then runs `flow.mjs` and `smoke.mjs` in headless Chromium. When it fails,
-the screenshots and the server logs are uploaded as the `e2e-failure` artifact of the run.
+Postgres (migrated with `alembic upgrade head`), the backend in mock mode
+(`AI_MODE=mock`, `ANAF_CHECK=false`) and the demo pages, builds the extension, then runs
+`flow.mjs`, `accounts.mjs` and `smoke.mjs` in headless Chromium. When it fails, the
+screenshots and the server logs are uploaded as the `e2e-failure` artifact of the run.
+
+### An account from start to end (`accounts.mjs`)
+
+`node --test qa/e2e/accounts.mjs` signs up, analyses a demo page, saves it, finds it in
+the list and opens it, checks that another account gets 404 and that a logged-out token
+stops working, deletes the account, then checks that the token gets 401 and the saved
+page is gone. It needs the same servers as `flow.mjs`, and the backend needs
+`DATABASE_URL`: accounts answer 503 without a database. The security rules behind it
+are tested in `backend/tests/test_account_security.py` (issue #107).
 
 In mock mode every image gets a fixed fake score, so `flow.mjs` skips the
 `aiProbabilityRange` check of `expected.json` for each score marked `[MOCK]`. Real scores
