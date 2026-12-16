@@ -1,6 +1,6 @@
 """Hybrid search over the stored law articles (owner: Lucas).
 
-`retrieve(query, k)` combines three signals:
+`retrieve(query, k)` combines four signals:
 
 1. Exact references. "art. 9 OUG 34/2014" names the article outright, so those
    articles are looked up by (law, article) and always come first.
@@ -8,18 +8,29 @@
    law's own wording ("dreptul de retragere").
 3. Vector similarity with multilingual-e5, for questions in everyday words that
    the law never uses ("returna un produs" vs the law's "retragere ... bunuri").
+4. Full-text search over the article titles only ("Dreptul de retragere",
+   "Răspunderea vânzătorului"). A title says what the article is about, while the
+   body search favours long articles that mention a word many times (OUG 34/2014
+   art. 6, 28 and 29 match almost any question).
 
-Rankings 2 and 3 are merged with Reciprocal Rank Fusion, which only looks at
-positions, so the two very different score scales never have to be compared.
+Before the two full-text searches, a few everyday words are expanded with the law's
+own terms (EVERYDAY_TERMS: "returna" -> "retragere", "defect" -> "neconformitate").
+Without that, adding OUG 140/2021 and Legea 193/2000 pushed OUG 34/2014 art. 9 out of
+the top 5 for "în cât timp pot returna un produs": no body or title contains
+"returna", and the new laws took the places the vector search had given it.
+
+Rankings 2, 3 and 4 are merged with Reciprocal Rank Fusion, which only looks at
+positions, so the very different score scales never have to be compared.
 """
 
 import re
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-from app.ai.rag.articles import LawArticle
+from app.ai.rag.articles import LawArticle, normalize_article_number
 from app.ai.rag.database import FULL_TEXT_CONFIG, connect_database
 from app.ai.rag.text import normalize_diacritics
 from app.config import get_settings
@@ -31,15 +42,29 @@ CANDIDATES_PER_SEARCH = 20
 # an article that ranks well in both searches.
 RRF_CONSTANT = 60
 
+# Everyday words (compared without diacritics) and the law's terms for the same thing.
+# Only added to the full-text searches; the vector search gets the question as asked.
+EVERYDAY_TERMS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern), terms)
+    for pattern, terms in (
+        (r"\breturn\w*|\btrimit\w* inapoi|\bdau inapoi", "retragere retrage"),
+        (r"\bbanii? inapoi", "rambursează sumele"),
+        (r"\bstricat\w*|\bdefect\w*", "neconformitate"),
+        (r"\bmagazin\w*|\bfirm[aei]\w*", "profesionist comerciant"),
+        (r"\bgaran[tț]i\w*", "neconformitate răspunde"),
+    )
+)
 _LAW_REFERENCE = re.compile(
-    r"\b(?P<kind>O\.?\s*U\.?\s*G\.?|O\.?\s*G\.?)\s*(?:nr\.?\s*)?"
+    r"\b(?P<kind>O\.?\s*U\.?\s*G\.?|O\.?\s*G\.?|Leg(?:ea|ii|e)\b|L\.)\s*(?:nr\.?\s*)?"
     r"(?P<number>\d+)\s*/\s*(?P<year>\d{4})\b",
     re.IGNORECASE,
 )
 _ARTICLE_REFERENCE = re.compile(
-    r"\bart(?:icolul|icol|\.)?\s*(?P<number>\d+(?:\s*\^\s*\d+)?)",
+    r"\bart(?:icolul|icol|\.)?\s*(?P<number>\d+(?:\.\d{3})*(?:\s*\^\s*\d+)?)",
     re.IGNORECASE,
 )
+_CIVIL_CODE_REFERENCE = re.compile(r"\bCod(?:ul|ului)?\s+civil\b", re.IGNORECASE)
+CIVIL_CODE = "Codul civil"
 
 
 @dataclass(frozen=True)
@@ -54,6 +79,14 @@ class ArticleReference:
     law_name: str | None = None
 
 
+def _law_kind(spelling: str) -> str:
+    """ "O.U.G." -> "OUG", "OG" -> "OG", "Legii" / "L." -> "Legea", as stored in law_chunks."""
+    lowered = spelling.lower()
+    if lowered.startswith("l"):
+        return "Legea"
+    return "OUG" if "u" in lowered else "OG"
+
+
 def parse_references(query: str) -> list[ArticleReference]:
     """Find explicit article references such as "art. 9 OUG 34/2014".
 
@@ -62,19 +95,29 @@ def parse_references(query: str) -> list[ArticleReference]:
     """
     laws = []
     for match in _LAW_REFERENCE.finditer(query):
-        kind = "OUG" if "u" in match.group("kind").lower() else "OG"
+        kind = _law_kind(match.group("kind"))
         law = f"{kind} {match.group('number')}/{match.group('year')}"
         if law not in laws:
             laws.append(law)
+    if _CIVIL_CODE_REFERENCE.search(query) and CIVIL_CODE not in laws:
+        laws.append(CIVIL_CODE)
     law_name = laws[0] if len(laws) == 1 else None
 
     references: list[ArticleReference] = []
     for match in _ARTICLE_REFERENCE.finditer(query):
-        number = re.sub(r"\s+", "", match.group("number"))
+        number = normalize_article_number(re.sub(r"\s+", "", match.group("number")))
         reference = ArticleReference(article_number=number, law_name=law_name)
         if reference not in references:
             references.append(reference)
     return references
+
+
+def expand_query(query: str) -> str:
+    """The query plus the law's terms for the everyday words in it (see EVERYDAY_TERMS)."""
+    plain = unicodedata.normalize("NFKD", query.lower())
+    plain = "".join(char for char in plain if not unicodedata.combining(char))
+    extra = [terms for pattern, terms in EVERYDAY_TERMS if pattern.search(plain)]
+    return " ".join([query, *extra])
 
 
 def fuse_rankings(
@@ -133,6 +176,16 @@ def find_references(connection: Any, references: Sequence[ArticleReference]) -> 
     return found
 
 
+# The question's stems OR-ed into one tsquery (see full_text_search).
+_STEMS_QUERY = f"""
+    SELECT to_tsquery(
+        'simple',
+        coalesce(string_agg(quote_literal(lexeme), ' | '), '')
+    ) AS query
+    FROM unnest(to_tsvector('{FULL_TEXT_CONFIG}', %s))
+"""
+
+
 def full_text_search(connection: Any, query: str, limit: int) -> list[LawArticle]:
     # websearch_to_tsquery would AND every word, so a long question matches nothing.
     # Instead the question is stemmed with the same Romanian config as the articles
@@ -140,17 +193,38 @@ def full_text_search(connection: Any, query: str, limit: int) -> list[LawArticle
     with connection.cursor() as cursor:
         cursor.execute(
             f"""
-            WITH q AS (
-                SELECT to_tsquery(
-                    'simple',
-                    coalesce(string_agg(quote_literal(lexeme), ' | '), '')
-                ) AS query
-                FROM unnest(to_tsvector('{FULL_TEXT_CONFIG}', %s))
-            )
+            WITH q AS ({_STEMS_QUERY})
             SELECT c.law, c.article, c.text, c.link, ts_rank_cd(c.search_vector, q.query)
             FROM law_chunks AS c, q
             WHERE c.search_vector @@ q.query
             ORDER BY 5 DESC, c.id
+            LIMIT %s
+            """,
+            (query, limit),
+        )
+        return [_row_to_article(row) for row in cursor.fetchall()]
+
+
+def title_search(connection: Any, query: str, limit: int) -> list[LawArticle]:
+    """Full-text search over the first line of each article, its title.
+
+    ts_rank_cd's normalization 2 divides by the title's length, so "Dreptul de
+    retragere" ranks above "Obligațiile consumatorului în cazul retragerii" for a
+    question about withdrawal. A few hundred titles: no index needed.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"""
+            WITH q AS ({_STEMS_QUERY}),
+            titles AS (
+                SELECT c.id, c.law, c.article, c.text, c.link,
+                       to_tsvector('{FULL_TEXT_CONFIG}', split_part(c.text, E'\\n', 1)) AS title
+                FROM law_chunks AS c
+            )
+            SELECT t.law, t.article, t.text, t.link, ts_rank_cd(t.title, q.query, 2)
+            FROM titles AS t, q
+            WHERE t.title @@ q.query
+            ORDER BY 5 DESC, t.id
             LIMIT %s
             """,
             (query, limit),
@@ -210,6 +284,27 @@ def retrieve(
 
     limit = max(k, CANDIDATES_PER_SEARCH)
     exact = find_references(connection, parse_references(query))
-    by_text = full_text_search(connection, query, limit)
+    expanded = expand_query(query)
+    by_text = full_text_search(connection, expanded, limit)
     by_meaning = vector_search(connection, embed_query(query), limit)
-    return fuse_rankings(exact, [by_text, by_meaning], k)
+    by_title = title_search(connection, expanded, limit)
+    return fuse_rankings(exact, [by_text, by_meaning, by_title], k)
+
+
+def lookup_articles(
+    references: Sequence[ArticleReference], *, connection: Any = None
+) -> list[LawArticle]:
+    """Fetch articles by law and number, in the order given; unknown ones are skipped.
+
+    The legal report uses it for the articles each topic always needs (e.g. OUG 34/2014
+    art. 9 for withdrawal), which search alone doesn't reliably rank first.
+    """
+    if not references:
+        return []
+    if connection is None:
+        database_url = get_settings().database_url
+        if not database_url:
+            raise RuntimeError("DATABASE_URL must be set to search the law articles")
+        with connect_database(database_url) as owned_connection:
+            return lookup_articles(references, connection=owned_connection)
+    return find_references(connection, references)

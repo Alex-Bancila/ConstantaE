@@ -420,10 +420,14 @@ def _real_detect(image_url: str) -> ImageResult:
             metadata = _inspect_metadata(raw_bytes, img)
             rgb_image = img.convert("RGB")
     except (UnidentifiedImageError, OSError) as exc:
+        # Full decoder detail (PIL error text) stays in the server log. The signal is a
+        # stable English marker; the user-facing wording comes from the localized photo
+        # summary, which never echoes raw exception text.
+        logger.warning("Invalid image data for %r: %s", image_url, exc)
         return ImageResult(
             url=image_url,
             ai_probability=0.0,
-            signals=[f"{INVALID_IMAGE_SIGNAL}: {exc}"],
+            signals=[INVALID_IMAGE_SIGNAL],
         )
 
     model_score = round(_score_image(rgb_image), 2)

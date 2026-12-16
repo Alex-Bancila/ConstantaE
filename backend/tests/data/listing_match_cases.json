@@ -1,0 +1,52 @@
+[
+  {
+    "image": "qa/images/real/iphone.png",
+    "title": "Apple iPhone, telefon smartphone",
+    "expected": { "matchesTitle": true, "isStockOrCatalogue": true }
+  },
+  {
+    "image": "qa/images/real/bicicleta.png",
+    "title": "Bicicleta de oras, cadru aluminiu",
+    "expected": { "matchesTitle": true, "isStockOrCatalogue": false }
+  },
+  {
+    "image": "qa/images/real/ceas.png",
+    "title": "Ceas de mana barbatesc, curea metalica",
+    "expected": { "matchesTitle": true, "isStockOrCatalogue": true }
+  },
+  {
+    "image": "qa/images/real/espressor.png",
+    "title": "Espressor cafea automat, inox",
+    "expected": { "matchesTitle": true, "isStockOrCatalogue": true }
+  },
+  {
+    "image": "qa/images/real/playstation.png",
+    "title": "Consola PlayStation cu controller",
+    "expected": { "matchesTitle": true, "isStockOrCatalogue": true }
+  },
+  {
+    "image": "qa/images/real/desk.jpg",
+    "title": "Ceas de mana de lux, editie limitata",
+    "expected": { "matchesTitle": false, "isStockOrCatalogue": false }
+  },
+  {
+    "image": "qa/images/real/hat.jpg",
+    "title": "Telefon mobil Samsung Galaxy, sigilat",
+    "expected": { "matchesTitle": false, "isStockOrCatalogue": false }
+  },
+  {
+    "image": "qa/images/ai/perfume.png",
+    "title": "Parfum de dama, apa de parfum 100ml",
+    "expected": { "matchesTitle": true, "isStockOrCatalogue": true }
+  },
+  {
+    "image": "qa/images/ai/stanley.png",
+    "title": "Termos Stanley, cana termica 1L",
+    "expected": { "matchesTitle": true, "isStockOrCatalogue": true }
+  },
+  {
+    "image": "qa/images/ai/car.png",
+    "title": "Geanta de dama din piele, eleganta",
+    "expected": { "matchesTitle": false, "isStockOrCatalogue": true }
+  }
+]

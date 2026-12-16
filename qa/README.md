@@ -5,6 +5,7 @@
 | `pages/` | Product pages saved offline, so the demo doesn't break when a listing disappears. Contains offline demo pages and expected results |
 | `images/real/`, `images/ai/` | Labeled images for measuring the AI detector's accuracy |
 | `e2e/` | End-to-end tests that load the built extension into Chromium |
+| `terms/` | Return-policy and terms texts with the illegal clauses they contain, for the terms check (see `terms/README.md`) |
 
 The repository is public: only commit pages and images you are allowed to publish
 (your own photos, AI images you generated, or openly licensed ones). Keep the rest in
