@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "id": "0b6f3c4e-7a1d-4f5e-9c2b-8d1e6a3f2b48",
+    "analysisId": "mock-0001",
+    "url": "https://www.olx.ro/d/oferta/test-ID123.html",
+    "title": "Example listing",
+    "site": "www.olx.ro",
+    "savedAt": "2026-12-13T20:00:00Z",
+    "scores": {
+      "imageProbability": 0.87,
+      "sellerScore": 40,
+      "legalSources": 2
+    }
+  },
+  "analysis": {
+    "analysisId": "mock-0001",
+    "status": "done",
+    "photoSummary": "[MOCK] Rezumat al verificării fotografiilor: date de test, nu o analiză reală.",
+    "images": [
+      {
+        "url": "https://example.com/product-1.jpg",
+        "aiProbability": 0.87,
+        "signals": ["No camera EXIF data", "Model score 0.87"]
+      },
+      {
+        "url": "https://example.com/product-2.jpg",
+        "aiProbability": 0.12,
+        "signals": ["Camera EXIF data present (Canon EOS 250D)"]
+      }
+    ],
+    "trust": {
+      "score": 40,
+      "notices": [],
+      "checks": [
+        { "id": "https", "passed": true, "message": "The site uses HTTPS." },
+        { "id": "cui_valid", "passed": false, "message": "No company registration number (CUI) was found on the page." },
+        { "id": "anpc_link", "passed": false, "message": "The ANPC link required by law is missing." },
+        { "id": "sol_link", "passed": true, "message": "The SAL/SOL (ANPC or EU online dispute resolution) link is present." },
+        { "id": "return_policy", "passed": false, "message": "No return policy is present." }
+      ]
+    },
+    "legal": {
+      "summary": "[MOCK] When you buy online you can withdraw from the contract within 14 days.",
+      "citations": [
+        {
+          "law": "OUG 34/2014",
+          "article": "Art. 9",
+          "text": "[MOCK] Right of withdrawal: 14 days.",
+          "link": "https://legislatie.just.ro/"
+        },
+        {
+          "law": "OUG 34/2014",
+          "article": "Art. 6",
+          "text": "[MOCK] Information the trader must provide.",
+          "link": "https://legislatie.just.ro/"
+        }
+      ]
+    }
+  }
+}

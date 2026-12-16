@@ -1,11 +1,18 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { browser } from 'wxt/browser';
 import { validateAuthCredentials } from '@/lib/auth-validation';
 import { t } from '@/lib/i18n';
 import { AuthError, sendToBackground, type Message } from '@/lib/messages';
 import type { AccountUser, AuthErrorCode } from '@/lib/types';
 import { Icon } from './sections';
 
-export function AuthPanel() {
+export function AuthPanel({ onSessionChange, signInRequest = 0, signedOutHint, compact = false, children }: {
+  onSessionChange?: (user: AccountUser | null) => void;
+  signInRequest?: number;
+  signedOutHint?: string;
+  compact?: boolean;
+  children?: ReactNode;
+} = {}) {
   const [user, setUser] = useState<AccountUser | null>(null);
   const [mode, setMode] = useState<'login' | 'signup' | null>(null);
   const [email, setEmail] = useState('');
@@ -17,6 +24,31 @@ export function AuthPanel() {
   const activeRequest = useRef(0);
   const inFlight = useRef(false);
   const initialSession = useRef<Promise<AccountUser | null> | null>(null);
+  const sessionCallback = useRef(onSessionChange);
+  sessionCallback.current = onSessionChange;
+
+  useEffect(() => {
+    const listener = (message: Message, sender: { id?: string; url?: string; tab?: unknown }) => {
+      if (message.type !== 'SESSION_CHANGED' || sender.id !== browser.runtime.id || sender.tab
+        || (sender.url && sender.url !== browser.runtime.getURL('/background.js'))) return;
+      setUser(message.user);
+      sessionCallback.current?.(message.user);
+      if (!inFlight.current) { setMode(null); setError(null); setSignedOut(false); }
+      if (message.expired) { setMode('login'); setError('authSessionExpired'); }
+    };
+    browser.runtime.onMessage.addListener(listener);
+    return () => browser.runtime.onMessage.removeListener(listener);
+  }, []);
+
+  useEffect(() => {
+    if (!signInRequest) return;
+    setUser(null);
+    sessionCallback.current?.(null);
+    setMode('login');
+    setPassword('');
+    setError((current) => current === 'authSessionExpired' ? current : null);
+    setSignedOut(false);
+  }, [signInRequest]);
 
   useEffect(() => {
     // StrictMode repeats effects in development; share the initial restore request.
@@ -36,14 +68,17 @@ export function AuthPanel() {
       const account = await (pending ?? sendToBackground<AccountUser | null>(message));
       if (request !== activeRequest.current) return;
       setUser(account);
+      sessionCallback.current?.(account);
       setMode(null);
       setSignedOut(message.type === 'LOG_OUT');
     } catch (failure) {
       if (request !== activeRequest.current) return;
       const code = failure instanceof AuthError ? failure.code : 'authServerError';
       setError(code);
+      if (message.type === 'GET_ME') sessionCallback.current?.(null);
       if (code === 'authSessionExpired') {
         setUser(null);
+        sessionCallback.current?.(null);
         setMode('login');
       }
     } finally {
@@ -77,13 +112,14 @@ export function AuthPanel() {
   }
 
   return (
-    <section className="account-panel" aria-labelledby="account-heading" aria-busy={busy}>
+    <section className={`account-panel${compact ? ' account-panel-compact' : ''}`} aria-labelledby="account-heading" aria-busy={busy}>
       <div className="account-heading">
         <h2 id="account-heading">{t('authAccountTitle')}</h2>
         {!restoring && !user && <button type="button" className="account-toggle" disabled={busy}
           aria-expanded={mode !== null} aria-controls="account-form"
           onClick={() => changeMode(mode ? null : 'login')}>{t(mode ? 'authCloseForm' : 'authSignIn')}</button>}
       </div>
+      {children}
       {busy && <p className="account-loading" role="status"><span className="loading-icon motion-safe:animate-spin"><Icon name="loader" size={16}/></span>{t(restoring ? 'authCheckingSession' : 'authWorking')}</p>}
       {user && <div className="account-summary">
         <p>{t('authSignedInAs', user.email)}</p>
@@ -92,7 +128,7 @@ export function AuthPanel() {
       </div>}
       {error && <p id="account-error" className="account-error" role="alert">{t(error)}</p>}
       {signedOut && <p className="account-notice" role="status">{t('authSignedOut')}</p>}
-      {!restoring && !user && <p className="account-hint">{t('authAnonymousHint')}</p>}
+      {!restoring && !user && (!compact || mode !== null) && <p className="account-hint">{signedOutHint ?? t('authAnonymousHint')}</p>}
       {!user && error && mode === null && <button type="button" className="account-toggle" disabled={busy}
         onClick={() => void run({ type: 'GET_ME' })}>{t('authRetrySession')}</button>}
       {!restoring && !user && mode && <form id="account-form" className="account-form" onSubmit={submit} noValidate>
