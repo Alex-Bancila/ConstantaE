@@ -504,7 +504,32 @@ def test_real_mode_uses_retrieval_lookup_and_the_llm(monkeypatch):
 
     assert legal.summary == "Ai 14 zile (OUG 34/2014, art. 9)."
     assert legal.seller_kind == "trader"
+    # The page sent no policyText, so the terms check had nothing to read.
+    assert legal.terms.status == "unreadable"
     assert "[MOCK]" not in legal.summary
+
+
+def test_real_mode_checks_the_terms_in_a_separate_call(monkeypatch):
+    monkeypatch.setenv("AI_MODE", "real")
+    get_settings.cache_clear()
+    monkeypatch.setattr(report, "retrieve", search_returning())
+    monkeypatch.setattr(report, "lookup_articles", lookup_returning(ART_9))
+    policy = "Nu acceptăm returul produselor desigilate."
+
+    def write(system: str, user: str) -> str:
+        if "<termeni>" in user:
+            return f"[clauza]\ncitat: {policy}\nexplicație: Ai 14 zile [1]."
+        assert policy not in user  # the summary call never sees the page text
+        return "[withdrawal]\n- Ai 14 zile [1]."
+
+    monkeypatch.setattr(llm, "write_summary", write)
+
+    page = PageData(url="https://shop.test", seller_type="shop", policy_text=policy)
+    legal = generate_report(page, [])
+
+    assert legal.terms.status == "checked"
+    assert [c.quote for c in legal.terms.clauses] == [policy]
+    assert legal.rights.withdrawal[0].text == "Ai 14 zile."
 
 
 class FakeMessages:

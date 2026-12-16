@@ -21,6 +21,8 @@ the law articles it comes from.
    the summary couldn't be written, lists every article found as a citation and is
    marked incomplete. It never says "nothing found" for an answer we couldn't read.
    A failed trust check the LLM skipped also marks the report incomplete.
+6. The shop's terms (policyText) are checked by terms.py in a separate LLM call, so
+   page text never reaches the summary prompt.
 
 A citation shows where a claim comes from; it doesn't prove the claim is right. The
 LLM could still misread a cited article, so the citations link to the full text.
@@ -35,6 +37,7 @@ answer_questions() answers a single question in one paragraph; the accuracy scri
 import logging
 import re
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from app.ai.rag.articles import LawArticle, article_label
@@ -310,7 +313,7 @@ def build_report_prompt(
         f"Vânzătorul:\n{SELLER_DESCRIPTIONS[kind]}\n\n"
         f"Probleme găsite pe pagină:\n{problems}\n\n"
         f"Secțiuni de completat, în această ordine:\n{headings}\n\n"
-        f"Articole de lege:\n\n{_numbered(articles)}"
+        f"Articole de lege:\n\n{numbered_articles(articles)}"
     )
 
 
@@ -400,7 +403,7 @@ def _assemble(
             labelled, sources = apply_citations(raw_claim, articles)
             if not sources:
                 continue  # nothing uncited reaches the user
-            plain = _MARKER.sub("", raw_claim).strip()
+            plain = strip_markers(raw_claim)
             citations = [to_citation(article) for article in sources]
             if topic.heading.startswith("warning:"):
                 check_id = topic.heading.removeprefix("warning:")
@@ -473,12 +476,11 @@ def build_prompt(problems: Sequence[str], articles: Sequence[LawArticle]) -> str
     problem_list = "\n".join(f"- {problem}" for problem in problems) or (
         "- Nicio problemă găsită; explică doar dreptul de retragere."
     )
-    return (
-        f"Probleme găsite pe pagină:\n{problem_list}\n\nArticole de lege:\n\n{_numbered(articles)}"
-    )
+    sources = numbered_articles(articles)
+    return f"Probleme găsite pe pagină:\n{problem_list}\n\nArticole de lege:\n\n{sources}"
 
 
-def _numbered(articles: Sequence[LawArticle]) -> str:
+def numbered_articles(articles: Sequence[LawArticle]) -> str:
     return "\n\n".join(
         f"[{index}] {_label(article)}\n{_prompt_text(article)}"
         for index, article in enumerate(articles, start=1)
@@ -493,6 +495,11 @@ def _prompt_text(article: LawArticle) -> str:
 
 def _label(article: LawArticle) -> str:
     return f"{article.law_name}, {article_label(article.article_number).lower()}"
+
+
+def strip_markers(text: str) -> str:
+    """ "Ai 14 zile [1][2]." -> "Ai 14 zile." (the citations are listed separately)."""
+    return _MARKER.sub("", text).strip()
 
 
 def apply_citations(summary: str, articles: Sequence[LawArticle]) -> tuple[str, list[LawArticle]]:
@@ -573,14 +580,27 @@ def generate_report(page: PageData, failed_checks: list[TrustCheck]) -> LegalRep
         return legal
 
     from app.ai.rag.llm import write_summary
+    from app.ai.rag.terms import check_terms
 
-    # Only our own check messages (cut to PROBLEM_TEXT_LIMIT) and the law texts reach
-    # the LLM, never the page text, so the seller cannot steer the summary.
-    return build_report(
-        failed_checks,
-        search=retrieve,
-        write_summary=write_summary,
-        lookup=lookup_articles,
-        kind=seller_kind(page),
-        language=page.language,
-    )
+    kind = seller_kind(page)
+    # The shop's terms are checked in a separate LLM call (see terms.py), at the same
+    # time as the summary. Only our own check messages (cut to PROBLEM_TEXT_LIMIT) and
+    # the law texts reach the summary call, never the page text.
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="terms") as pool:
+        terms = pool.submit(
+            check_terms,
+            page.policy_text,
+            write_summary,
+            lookup=lookup_articles,
+            kind=kind,
+            language=page.language,
+        )
+        legal = build_report(
+            failed_checks,
+            search=retrieve,
+            write_summary=write_summary,
+            lookup=lookup_articles,
+            kind=kind,
+            language=page.language,
+        )
+        return legal.model_copy(update={"terms": terms.result()})

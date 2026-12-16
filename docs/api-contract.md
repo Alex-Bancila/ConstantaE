@@ -68,6 +68,9 @@ still misread an article, which is why every citation links to the full text.
 | `rights.guarantee[]` | `CitedClaim` | Legal guarantee (OUG 140/2021). For private sellers: the Civil Code guarantee against hidden defects |
 | `rights.complaints[]` | `CitedClaim` | Where to complain (ANPC, out-of-court settlement). Empty for private sellers |
 | `warnings[]` | `CitedClaim` + `checkId` | What the law says about one failed trust check; `checkId` is the `trust.checks[].id` |
+| `terms.status` | `"unknown"` \| `"unreadable"` \| `"check-unavailable"` \| `"checked"` | The check of `policyText`: `unknown` = not checked (private seller), `unreadable` = no `policyText` sent, `check-unavailable` = the check failed (LLM or database down, or an answer we couldn't read, and no fixed pattern matched), `checked` = `terms.clauses` is the result. A check that fails is never reported as `checked` with no clauses |
+| `terms.clauses[]` | `{ quote, explanation, appliesTo, citations[] }` | Clauses that break consumer law. `quote` appears in `policyText` (ignoring case, spacing and diacritics; a quote shortened with `…` has its pieces in order), `explanation` is in the request `language`, `citations` is never empty. Empty when `checked` and nothing is wrong |
+| `terms.incomplete` | boolean | `true` when part of the check couldn't be trusted: a flag from the model was dropped (its quote isn't in `policyText` or it cites nothing), the model's answer was unusable and only the fixed patterns ran, or `policyText` tries to instruct the AI. The clauses shown are still valid |
 | `incomplete` | boolean | `true` when the report could not be fully generated: the LLM was down or gave no claim we could cite (`summary` then says so, `citations` lists every article found and `rights`/`warnings` are empty), or a failed trust check has no warning |
 
 `CitedClaim` is `{ text, appliesTo, citations[] }`: `text` is one or two sentences in
@@ -77,6 +80,10 @@ when the seller kind is unknown) and `citations` is never empty.
 `Citation` is `{ law, article, text, link }`: `article` is `"Art. 9"` or `"Anexa"`,
 `text` is the article (cut to 500 characters) and always stays in **Romanian**, the
 only authoritative version, and `link` is the law on legislatie.just.ro.
+
+`policyText` is page content: the backend checks it in a separate LLM call, as data,
+and keeps a flag only if its quote is really in `policyText` and it cites an article
+the backend supplied. See `backend/app/ai/rag/terms.py`.
 
 ## Pending results
 

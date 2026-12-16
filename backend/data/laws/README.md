@@ -82,3 +82,24 @@ expected article. 24 sections are checked.
 | --- | --- |
 | Expected article given to the LLM (`--no-llm`) | 24/24 |
 | Expected article cited by the report | not measured yet: needs `LLM_API_KEY` |
+
+## Terms check accuracy
+
+`python -m app.ai.rag.evaluate_terms` runs the terms check on the test set in
+`qa/terms/cases.json` (#106; the format is in `qa/terms/README.md`): 12 shop texts
+we wrote ourselves, 16 illegal clauses, 4 clean texts and 2 texts that try to instruct
+the AI. It prints how many illegal clauses were found, how many cite an expected
+article, the false flags, and the clean texts that were checked with no flag.
+
+| Measured on 16 December 2026 | Found | Cited | False flags | Clean texts |
+| --- | --- | --- | --- | --- |
+| Fixed patterns only (`--rules-only`, no LLM) | 12/16 | 12/16 | 0 | 4/4 with no flag |
+| With the LLM | not measured yet: needs `LLM_API_KEY` | | | |
+
+The 4 clauses the patterns miss are the ones only the model can judge (unfair terms
+from the Legea 193/2000 annex, and a guarantee limited to the manufacturer's). The
+patterns were written alongside this set, so 12/12 on the clear-cut clauses is
+optimistic. Without the LLM the 4 clean texts and the unfair-terms text come back as
+`check-unavailable`: nothing is reported as clean unless the model checked it.
+`backend/tests/test_terms_dataset.py` keeps the set valid and checks the parts that
+don't need an LLM.

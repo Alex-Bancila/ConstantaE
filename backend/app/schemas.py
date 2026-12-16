@@ -102,6 +102,31 @@ class LegalRights(ApiModel):
     complaints: list[CitedClaim] = Field(default_factory=list)
 
 
+class FlaggedClause(ApiModel):
+    """A clause of the shop's terms that breaks consumer law."""
+
+    # The clause as it appears in policyText.
+    quote: str
+    # Why it breaks the law, in the request language.
+    explanation: str
+    applies_to: AppliesTo
+    citations: list[Citation] = Field(min_length=1)
+
+
+# unknown: not checked (private seller, consumer law doesn't apply); unreadable: no
+# policyText; check-unavailable: the check failed and nothing was found; checked:
+# clauses is the result. A failed check is never "checked" with no clauses.
+TermsStatus = Literal["unknown", "unreadable", "check-unavailable", "checked"]
+
+
+class TermsAssessment(ApiModel):
+    status: TermsStatus = "unknown"
+    clauses: list[FlaggedClause] = Field(default_factory=list)
+    # Part of the check couldn't be trusted (a flag dropped, only the fixed patterns
+    # ran, or the terms try to instruct the AI); the clauses shown are still valid.
+    incomplete: bool = False
+
+
 class LegalReport(ApiModel):
     # A short text with the citations inline, e.g. "... (OUG 34/2014, art. 9)".
     summary: str
@@ -110,6 +135,8 @@ class LegalReport(ApiModel):
     seller_kind: SellerKind = "unknown"
     rights: LegalRights = Field(default_factory=LegalRights)
     warnings: list[LegalWarning] = Field(default_factory=list)
+    # The shop's return policy and terms checked against the law.
+    terms: TermsAssessment = Field(default_factory=TermsAssessment)
     # True when part of the report could not be generated (e.g. the LLM failed).
     incomplete: bool = False
 
