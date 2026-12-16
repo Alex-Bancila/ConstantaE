@@ -32,6 +32,9 @@ if TYPE_CHECKING:
     from transformers import ImageProcessingMixin, PreTrainedModel
 
 MODEL_ID = "haywoodsloan/ai-image-detector-deploy"
+# Part of the image cache key (app/workers/cache.py). Bump the number whenever the
+# scoring changes, so results of the old detector are not served from the cache.
+DETECTOR_VERSION = f"{MODEL_ID}@1"
 DOWNLOAD_TIMEOUT_SECONDS = 10.0
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 CHUNK_SIZE = 64 * 1024

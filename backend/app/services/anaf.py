@@ -18,6 +18,7 @@ from typing import Final
 from redis import RedisError
 
 from app.config import get_settings
+from app.workers import store
 from app.workers.queue import get_redis_connection
 
 logger = logging.getLogger(__name__)
@@ -72,6 +73,8 @@ def _fetch(cui: str, timeout: float) -> CompanyInfo:
 
 
 def _cache_get(cui: str) -> CompanyInfo | None:
+    if store.in_memory():  # running without Redis (ASYNC=false): no cache
+        return None
     try:
         data = get_redis_connection().get(KEY_PREFIX + cui)
         if data is None:
@@ -86,6 +89,8 @@ def _cache_get(cui: str) -> CompanyInfo | None:
 def _cache_set(info: CompanyInfo) -> None:
     ttl = get_settings().anaf_cache_ttl_seconds
     value = json.dumps({"name": info.name, "active": info.active})
+    if store.in_memory():
+        return
     try:
         get_redis_connection().set(KEY_PREFIX + info.cui, value, ex=ttl)
     except RedisError as error:

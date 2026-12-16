@@ -78,10 +78,23 @@ def run_analysis_job(analysis_id: str, page_data: dict[str, Any] | PageData) -> 
         raise exc
 
 
+def run_session_cleanup_job() -> int:
+    """Removes expired sign-in sessions from Postgres."""
+    from app.workers.cleanup import cleanup_expired_sessions
+
+    return cleanup_expired_sessions()
+
+
 def enqueue_test_job(message: str = "ping", connection: Redis | None = None) -> Job:
     """Enqueues a test job on the default queue."""
     q = get_queue(connection=connection)
     return q.enqueue(run_test_job, message)
+
+
+def enqueue_session_cleanup(connection: Redis | None = None) -> Job:
+    """Enqueues an expired-session cleanup job on the default queue."""
+    q = get_queue(connection=connection)
+    return q.enqueue(run_session_cleanup_job)
 
 
 def enqueue(analysis_id: str, page: PageData, connection: Redis | None = None) -> Job:

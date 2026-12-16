@@ -166,3 +166,19 @@ class AuthResponse(ApiModel):
     token: str
     expires_at: datetime
     user: AuthUser
+
+
+class ExportedSavedAnalysis(ApiModel):
+    id: UUID
+    analysis_id: str
+    url: str
+    title: str | None = None
+    site: str | None = None
+    saved_at: datetime
+    result: AnalysisResponse
+
+
+class AccountExport(ApiModel):
+    exported_at: datetime
+    user: User
+    saved_analyses: list[ExportedSavedAnalysis]
