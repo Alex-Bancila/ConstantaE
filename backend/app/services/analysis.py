@@ -13,6 +13,7 @@ import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 from app import db
 from app.ai.rag import generate_report
@@ -57,13 +58,20 @@ class StageTimings:
 
 def start(page: PageData) -> AnalysisResponse:
     analysis_id = uuid.uuid4().hex
+    meta = {
+        "url": page.url,
+        "title": page.title,
+        "site": page.site or urlparse(page.url).hostname,
+    }
     if get_settings().async_jobs:
         pending = AnalysisResponse(analysis_id=analysis_id, status=AnalysisStatus.PENDING)
+        store.save_page(analysis_id, meta)
         store.save(pending)
         queue.enqueue(analysis_id, page)
         return pending
 
     result = run(analysis_id, page)
+    store.save_page(analysis_id, meta)
     store.save(result)
     return result
 
@@ -335,3 +343,7 @@ def get(analysis_id: str) -> AnalysisResponse | None:
             return failed
 
     return result
+
+
+def get_page(analysis_id: str) -> dict[str, str | None] | None:
+    return store.load_page(analysis_id)
