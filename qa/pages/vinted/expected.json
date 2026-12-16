@@ -1,0 +1,56 @@
+{
+  "scenario": "vinted",
+  "description": "Peer-to-peer (C2C) fashion listing on Vinted by an anonymized private seller",
+  "pageData": {
+    "title": "Adidasi alergare marimea 42, stare foarte buna",
+    "price": 140.0,
+    "currency": "RON",
+    "images": ["photo1.jpg", "photo2.png"],
+    "seller": {
+      "name": "Vanzator privat V.",
+      "cui": null
+    },
+    "legalLinks": {
+      "anpc": false,
+      "sol": false
+    },
+    "hasReturnPolicy": false
+  },
+  "expectedAnalysis": {
+    "status": "done",
+    "images": [
+      {
+        "url": "photo1.jpg",
+        "expectedRisk": "low",
+        "aiProbabilityRange": [0.0, 0.3],
+        "signals": []
+      },
+      {
+        "url": "photo2.png",
+        "expectedRisk": "low",
+        "aiProbabilityRange": [0.0, 0.3],
+        "signals": []
+      }
+    ],
+    "trust": {
+      "expectedScore": 0,
+      "checks": {
+        "https": { "passed": false, "note": "Localhost / unencrypted HTTP" },
+        "cui_valid": { "passed": false, "note": "Private seller; no company registration number" },
+        "anpc_link": { "passed": false, "note": "No ANPC link (C2C listing)" },
+        "sol_link": { "passed": false, "note": "No SOL link (C2C listing)" },
+        "return_policy": { "passed": false, "note": "No statutory 14-day return policy" }
+      }
+    },
+    "legal": {
+      "summary": "Private individual C2C listing; statutory consumer withdrawal rights under OUG 34/2014 do not apply.",
+      "citations": [
+        {
+          "law": "OUG 34/2014",
+          "article": "Art. 2",
+          "subject": "Definitia profesionistului"
+        }
+      ]
+    }
+  }
+}

@@ -85,9 +85,30 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .account-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .account-heading h2 { font-size: 13px; font-weight: 600; }
 .account-toggle { min-height: 32px; color: var(--accent); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.saved-pages-button {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  margin-top: 8px;
+  min-height: 32px;
+  padding: 6px 14px;
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  background: var(--selection);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.saved-pages-button:hover { background: var(--separator); border-color: var(--control-outline); }
+.saved-pages-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .account-loading { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--secondary); }
 .account-summary { display: grid; gap: 8px; margin-top: 8px; }
 .account-summary p { overflow-wrap: anywhere; }
+.account-panel-compact .account-summary { display: flex; align-items: center; justify-content: space-between; }
+.account-panel-compact .account-summary p { min-width: 0; }
+.account-panel-compact .account-summary .button { width: auto; min-height: 30px; flex-shrink: 0; padding: 4px 10px; font-size: 12px; }
 .account-form { display: grid; gap: 8px; margin-top: 10px; }
 .account-form label { font-size: 12px; font-weight: 600; }
 .account-form input { width: 100%; min-width: 0; min-height: 36px; padding: 7px 10px; border: 1px solid var(--control-outline); border-radius: 5px; background: var(--canvas); color: var(--ink); font: inherit; }
@@ -97,6 +118,7 @@ p, h1, h2, h3, a { overflow-wrap: anywhere; }
 .account-error { margin-top: 8px; color: var(--risk); }
 .account-notice { margin-top: 8px; color: var(--positive); }
 .account-panel button:disabled, .account-panel input:disabled { cursor: wait; opacity: 0.65; }
+.save-analysis button:disabled { cursor: default; opacity: 0.65; }
 
 .idle-state { padding-top: 12px; border-top: 1px solid var(--separator); color: var(--secondary); }
 .idle-state h2 { margin-bottom: 4px; color: var(--ink); font-size: 14px; font-weight: 600; }
